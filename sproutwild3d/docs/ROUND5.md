@@ -172,7 +172,7 @@ Steps the engine knows (each about 10 lines): `go{at,r}` · `hour{from,to}` · `
 
 **State** `save.d.asks={v:1,on:id|null,s:{id:step},done:{id:day}}`. One ask runs at a time; taking another keeps your step. Stop, sleep, faint, load: back to the start of the step, never further. Nothing expires, nothing repeats, nothing pays.
 **Offering:** at most two people have a "!" at once, in the order of the list. It is one glowing mesh, seen within 40 m. No sound, no message. `T.talk` asks story first, then `G.asks.talk(id)`, then the usual lines. The running ask is one line in the pause menu and one dot on the map; `G.story.objective()` is untouched.
-Corbin only ever asks for a kiss. King Bibi says nothing new. Scout, the Ranger and the Elder: jokes, no story.
+Corbin only ever asks for a kiss. King Bibi is a parody of himself and gets new lines (LORE.md). Scout, the Ranger and the Elder: jokes, no story.
 
 | # | ask | built from | new thing needed | size | if struck |
 |---|---|---|---|---|---|

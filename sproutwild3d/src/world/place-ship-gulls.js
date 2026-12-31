@@ -1,0 +1,25 @@
+/* The gulls of the ship (place-ship.js), one mesh, and what they leave. They sit; whoever comes close sends one off; the horn sends them all. createGulls(root,perch,phone)
+   scare(at,r) those near it go up · all() the lot, and for a few seconds it comes down white: drop(x,y,z) is called for each · update(dt,will) will in the ship's frame. Nothing is allocated per frame. */
+import {THREE,part,merge,cone,toon,damp} from '../core/kit.js';
+const {sin,cos,PI,max,min,hypot,abs,atan2,random:R}=Math,T=PI*2;
+const flat=pts=>{const p=[];for(let i=2;i<pts.length;i++)p.push(...pts[0],...pts[i-1],...pts[i]);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.computeVertexNormals();return g},ell=(x,y,z,a=7,b=5)=>{const g=new THREE.SphereGeometry(1,a,b);g.scale(x,y,z);return g};
+/* wings lie along the body when it sits (aW.x side, aW.y how far out): the shader opens and beats them */
+function bird(){const L=[],add=(g,c,o,s=0)=>{const q=part(g,c,o),n=q.attributes.position.count,a=new Float32Array(n*2);for(let i=0;i<n;i++){a[i*2]=s;a[i*2+1]=s?min(1,abs(q.attributes.position.getX(i))/1.05):0}q.setAttribute('aW',new THREE.BufferAttribute(a,2));L.push(q)},W='#ffffff',G='#a9b6ca',Y='#ffb52e',K='#2c2838';
+ add(ell(.17,.16,.31,8,6),(x,y,z)=>y>.03&&z<.12?G:W,{p:[0,.3,0],r:[-.22,0,0]});add(ell(.125,.125,.135,7,5),W,{p:[0,.53,.2]});add(cone(.045,.19,4),Y,{p:[0,.5,.39],r:[PI/2+.12,0,0]});for(const s of[-1,1]){add(ell(.022,.03,.02,4,3),K,{p:[s*.1,.555,.265]});add(cone(.02,.2,3),Y,{p:[s*.06,.08,.02]});add(flat([[s*.13,.36,.2],[s*.55,.37,.24],[s*1.05,.36,.02],[s*.6,.355,-.12],[s*.13,.35,-.14]].map(p=>p)),(x)=>abs(x)>.82?K:G,{},s);add(flat([[s*.13,.35,-.14],[s*.6,.345,-.12],[s*1.05,.35,.02],[s*.55,.36,.24],[s*.13,.35,.2]]),(x)=>abs(x)>.82?K:W,{},s)}
+ add(flat([[-.09,.3,-.24],[.09,.3,-.24],[.13,.27,-.47],[-.13,.27,-.47]]),W,{});return merge(L)}
+export function createGulls(root,PERCH,phone){const N=phone?16:22,mat=toon({side:THREE.DoubleSide}),A=[],aF=new THREE.InstancedBufferAttribute(new Float32Array(N*2),2).setUsage(THREE.DynamicDrawUsage),g=bird();g.setAttribute('aF',aF);
+ mat.onBeforeCompile=s=>{s.vertexShader='attribute vec2 aW;attribute vec2 aF;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  if(aW.x!=0.0){float o=aF.x,k=aW.y;vec3 f=vec3(aW.x*(.15+.05*k),.36-.05*k,.12-.52*k-(.12-transformed.z)*.35);transformed.y+=o*aF.y*k*k*.75;transformed=mix(f,transformed,o);}`)};mat.customProgramCacheKey=()=>'ship-gull';
+ const m=new THREE.InstancedMesh(g,mat,N);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.castShadow=!phone;m.frustumCulled=true;m.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,9,0),44);root.add(m);
+ for(let i=0;i<N;i++){const p=PERCH[i%PERCH.length];A.push({i,at:i%PERCH.length,x:p[0],y:p[1],z:p[2],yaw:R()*T,st:'sit',t:R()*3,look:R()*T,a:R()*T,r:9+R()*9,h:9+R()*8,w:.5+R()*.35,o:0,ph:R()*T,vx:0,vy:0,vz:0,k:0,s:.95+R()*.3,poo:0,bank:0})}
+ const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(0,0,0,'YXZ'),v=new THREE.Vector3(),sc=new THREE.Vector3();
+ const G={mesh:m,A,N,storm:0,drop:null,up:0,go(b,w=0){if(b.st!=='sit')return;b.st='wait';b.t=w},scare(x,y,z,r){for(const b of A)if(b.st==='sit'&&hypot(b.x-x,b.z-z)<r&&abs(b.y-y)<r+2)G.go(b,R()*.25)},all(){G.storm=1;for(const b of A){G.go(b,R()*.5);b.stay=9+R()*9;b.poo=.7+R()*1.6;b.left=2}},
+  still(){for(const b of A){const p=PERCH[b.at];b.st='sit';b.x=p[0];b.y=p[1];b.z=p[2];b.o=0;b.poo=0}G.storm=0},
+  update(dt,t,w){let up=0;for(const b of A){const p=PERCH[b.at];
+   if(b.st==='sit'){b.o=damp(b.o,0,9,dt);if((b.t-=dt)<0){b.t=1+R()*4;b.look=b.yaw+(R()-.5)*2.4;if(R()<.12)b.k=.35}b.k=max(0,b.k-dt);b.yaw+=(b.look-b.yaw)*min(1,dt*9);b.x=p[0];b.y=p[1]+sin(b.k*9)*.1;b.z=p[2];b.bank=0;if(w&&hypot(w.x-b.x,w.z-b.z)<2.3&&abs(w.y-b.y)<2.6){G.go(b,0);b.stay=5+R()*5}}
+   else if(b.st==='wait'){if((b.t-=dt)<=0){b.st='fly';b.t=0;b.vy=5.5;const a=R()*T;b.vx=sin(a)*3;b.vz=cos(a)*3;b.a=atan2(b.x,b.z);if(!b.stay)b.stay=6}}
+   else{b.t+=dt;up++;b.o=damp(b.o,1,8,dt);let tx,ty,tz,sp=9;if(b.t<b.stay){b.a+=b.w*dt;tx=sin(b.a)*b.r;tz=cos(b.a)*b.r*1.5;ty=b.h+sin(t*.7+b.ph)*1.5}else{tx=p[0];ty=p[1];tz=p[2];const d=hypot(tx-b.x,ty-b.y,tz-b.z);sp=min(9,1.2+d*1.4);if(d>4)ty+=1.4;if(d<.35){b.st='sit';b.t=1;b.stay=0;b.look=b.yaw;continue}}
+    const dx=tx-b.x,dy=ty-b.y,dz=tz-b.z,l=hypot(dx,dy,dz)||1,k=min(1,dt*2.6);b.vx+=(dx/l*sp-b.vx)*k;b.vy+=(dy/l*sp-b.vy)*k;b.vz+=(dz/l*sp-b.vz)*k;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;const y=atan2(b.vx,b.vz);let da=(y-b.yaw)%T;if(da>PI)da-=T;if(da<-PI)da+=T;b.yaw+=da*min(1,dt*6);b.bank=damp(b.bank,max(-.7,min(.7,-da*2.2)),5,dt);
+    if(b.poo>0&&(b.poo-=dt)<=0){if(G.drop)G.drop(b);if(--b.left>0)b.poo=.6+R()*1.8}}
+   e.set(b.st==='sit'?0:max(-.5,min(.5,-b.vy*.05)),b.yaw,b.bank);m4.compose(v.set(b.x,b.y,b.z),q.setFromEuler(e),sc.setScalar(b.s));m.setMatrixAt(b.i,m4);aF.setXY(b.i,b.o,sin(t*(b.vy>1?17:9)+b.ph)*(b.vy>-1||b.t<1?1:.25))}
+   G.up=up;if(!up)G.storm=0;m.instanceMatrix.needsUpdate=true;aF.needsUpdate=true}};return G}

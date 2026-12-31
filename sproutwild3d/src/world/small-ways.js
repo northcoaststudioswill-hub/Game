@@ -1,7 +1,7 @@
 /* What each kind of small animal does. A company has: ok(C,g) may it be out now · find(C,g) looks once for a place and puts them there · step(C,g,a,dt,t) one animal, one frame
    · group(C,g,dt,t) the company as a whole · far: gone beyond this many metres · back: seconds until the next company. C is in small.js.
    a.s: the size. Beside Will (1.7 m) a ladybug is 14 cm, a mantis 30, a bird 40: bigger than in life, so a phone shows them, and clearly small */
-import {roadDist,riverAt,LAKES} from '../core/height.js';import {HOUSES,LAMPS} from '../home/town-models.js';
+import {roadDist,riverAt,LAKES} from '../core/height.js';import {HOUSES,LAMPS} from '../home/town-models.js';import {PERCH} from './terrain-rocky.js';
 const Q={x:0,z:0},sin=Math.sin,cos=Math.cos,FL=[];
 const lawn=C=>!(C.id==='GLOOM'&&C.dome),day=(C,a=6,b=19.3)=>C.hour>a&&C.hour<b,steep=(C,x,z,h)=>Math.max(Math.abs(C.W.heightAt(x+1,z)-h),Math.abs(C.W.heightAt(x,z+1)-h))>.5;
 const shadowAt=(C,a)=>{a.gy=C.W.groundAt(a.x,a.z,a.y+.1)};
@@ -14,9 +14,12 @@ function perch(C,g,a,dt,t){a.pitch*=1-Math.min(1,dt*8);a.t-=dt;folded(a);
  if(a.st==='hop'){if(C.move(a,dt,14))a.st='';return}
  if(a.t<=0){const r=C.R();a.hp=0;if(!g.high&&!C.W.free(a.x,a.z,.03)){/* somebody put something here: a camp, a table */C.flee(a,C.R()*6.283,34,12,8);return}if(r<.42&&!g.high){const q=C.R()*6.283,d=.3+C.R()*.7,x=a.x+sin(q)*d,z=a.z+cos(q)*d;if(Math.hypot(x-g.x,z-g.z)<2.6&&C.dry(x,z,.25)&&!steep(C,x,z,C.W.heightAt(x,z))){a.bx=x;C.go(a,x,C.ground(x,z,a.y+.5),z,.16+d*.22,.07+d*.08,'hop');a.st='hop';a.next='';a.t=.2+C.R()*.5}else a.t=.3}else if(r<.72){a.peck=2+(C.R()*3|0);a.t=a.peck*.3}else{a.peck=0;a.hy=(C.R()-.5)*2;a.t=.5+C.R()*1.4}}
  if(a.peck&&a.t>0){a.hp=.95*Math.max(0,sin(a.t*21));a.hy=0}a.tail=Math.max(0,sin(t*1.3+a.seed*9)-.93)*5}
+/* along the Rocky River they like a dry stone with water round it */
+const stoneFor=C=>{const L=PERCH.filter(p=>{const d=C.dist(p[0],p[2]);return d>6&&d<30});return L[C.R()*L.length|0]};
 const flock=(o)=>({far:58,back:[7,16],ok:o.ok,
- find(C,g){const roof=o.roof&&C.id==='TOWN'&&C.R()<.45,wall=o.roof&&C.id==='BASE'&&C.R()<.4;let n=g.L.length,x,z,y,dx=0,dz=0;g.high=roof||wall;
+ find(C,g){const roof=o.roof&&C.id==='TOWN'&&C.R()<.45,wall=o.roof&&C.id==='BASE'&&C.R()<.4,rock=o.roof&&!roof&&!wall&&C.R()<.75&&stoneFor(C);let n=g.L.length,x,z,y,dx=0,dz=0;g.high=roof||wall||!!rock;
   if(roof){const h=HOUSES[C.R()*HOUSES.length|0];if(C.dist(h.x,h.z)>38||h.id==='elder')return false;x=h.x;z=h.z;y=C.W.heightAt(x,z)+h.f*h.h+h.rh+.13;const a=h.yaw+((h.ridge||'x')==='z'?0:Math.PI/2);dx=sin(a);dz=cos(a);n=Math.min(n,3+(C.R()*2|0))}
+  else if(rock){[x,y,z]=rock;const a=C.R()*3.14,k=Math.min(1,rock[3]*1.5);n=rock[3]>.9?4:rock[3]>.55?3:2;dx=sin(a)*k;dz=cos(a)*k}
   else if(wall){const a=(C.R()-.5)*6.283;x=sin(a)*43.5;z=-40+cos(a)*43.5;y=C.ground(x,z,40);const e=y-C.W.heightAt(x,z);if(C.dist(x,z)>34||e<.6||e>1.4)return false;dx=cos(a);dz=-sin(a);n=3}
   else{C.ahead(...o.at,Q);x=Q.x;z=Q.z;if(!C.dry(x,z,1.5)||C.G.flora.inTallGrass(x,z))return false;y=C.ground(x,z,C.py+4);if(steep(C,x,z,C.W.heightAt(x,z))||o.place&&!o.place(C,x,z,y))return false;n=Math.max(3,n-(C.R()*3|0))}
   g.x=x;g.z=z;g.y=y;const from=C.R()*6.283;let m=0;for(let i=0;i<n&&i<g.L.length;i++){const a=g.L[i];let X=x,Z=z,Y=y;if(g.high){const k=(i-(n-1)/2)*.55+(C.R()-.5)*.25;X+=dx*k;Z+=dz*k;if(wall){Y=C.ground(X,Z,40);if(Math.abs(Y-y)>.25)continue}}else{const q=C.R()*6.283,d=.4+C.R()*1.7;X+=sin(q)*d;Z+=cos(q)*d;if(!C.dry(X,Z,.25))continue;Y=C.ground(X,Z,y+.6)}

@@ -34,7 +34,7 @@ export function createPlayerCamera(G,P){
  const TOP={round:[5.2,2.1,2.9],tall:[6.2,3,1.7],blossom:[4.1,1.4,2.9],fruit:[3.3,1.2,2],oak:[7,2.6,4.7],pine:[6.4,3.6,2.3],twist:[6,1.6,3.8]},DEF=[5,2,2.4],near=[];
  function trees(r){near.length=0;const N=G.flora&&G.flora.nodes;if(N)for(let i=0;i<N.length&&near.length<12;i++){const o=N[i];if(o.kind!=='tree'||o.alive===false||!o.pos)continue;const x=o.pos.x-piv.x,z=o.pos.z-piv.z;if(x*x+z*z<r*r)near.push(o)}}
  function inTop(x,y,z){for(let i=0;i<near.length;i++){const o=near[i],T=TOP[o.shape]||DEF,s=o.s||1,w=T[2]*s*.92,h=T[1]*s*.92,dx=(x-o.pos.x)/w,dy=(y-o.pos.y-T[0]*s)/h,dz=(z-o.pos.z)/w;if(dx*dx+dy*dy+dz*dz<1)return true}return false}
- C.update=dt=>{
+ C.update=dt=>{if(G.inside&&G.inside.cam(dt,cam,C))return;
   const inp=G.input,lk=inp.look,mode=G.mode,play=mode==='play'||mode==='build',tall=cam.aspect<1,b=P.bonded,h=P.bodyHeight,fast=Math.hypot(P.vel.x,P.vel.z);
   const baseFov=tall?68:56,aim=P.aim.active,lock=P.locked,bat=G.battle&&G.battle.active;
   if(play&&!P.dead){

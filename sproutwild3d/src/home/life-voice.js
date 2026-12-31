@@ -34,7 +34,7 @@ export function createVoice(G){
  function clear(scene){const u=G.ui,g=G.guardians,s=G.story;return(G.mode==='play'||scene&&G.mode==='scene')&&!(G.battle&&(G.battle.active||G.battle.guardian))&&!(g&&g.event)&&!(u&&(u.talking||u.meeting))&&!(G.joins&&G.joins.busy)&&!(P()&&P().dead)&&(scene||!(s&&s.busy)&&!(G.town&&(G.town.moving||G.town.waiting)))}
  /* ---- where a head is ---- */
  function model(id){if(id==='WILL')return P().model;const n=npc(id);if(!n||n.hidden||id!=='LOUIE'&&!n._m)return null;const m=n.model;return m&&m.root.visible!==false?m:null}
- function spot(id,out){if(id==='WILL'||npc(id)){const m=model(id);if(!m)return null;let h=heads.get(m);if(h===undefined){h=m.root.getObjectByName('head')||null;heads.set(m,h)}if(h){h.getWorldPosition(out);out.y+=id==='LOUIE'?.34:(id==='BIBI'||id==='BAKER')?.62:.46}else{out.copy(m.root.position);out.y+=(m.height||1.6)+.12}return out}
+ function spot(id,out){if(id==='WILL'||npc(id)){const m=model(id);if(!m)return null;let h=heads.get(m);if(h===undefined){h=m.root.getObjectByName('head')||null;heads.set(m,h)}if(h){h.getWorldPosition(out);out.y+=id==='LOUIE'?.34:(id==='BIBI'||id==='BAKER')?.62:id==='GUARD'?.56:.46}else{out.copy(m.root.position);out.y+=(m.height||1.6)+.12}return out}
   const a=anchors[id];if(!a)return null;const q=a();return q?out.copy(q):null}
  const feet=id=>{if(id==='WILL')return P().pos;const n=npc(id);if(n)return n.hidden?null:n.pos;const a=anchors[id];return a?a():null};
  const dist=id=>{const p=feet(id);return p?Math.hypot(p.x-P().pos.x,p.z-P().pos.z):1e9};
@@ -64,7 +64,7 @@ export function createVoice(G){
   if(id){lastSaid[id]=G.time;left[id]=0;if(id==='RUBY'||id==='THORN'){const L=G.life&&G.life.D;if(L)(L.met=L.met||{})[id]=1}const m=cur.m;if(m){m.setExpression&&m.setExpression(o.face||(id==='BOTTIE'?'angry':mood(id,text)));if(o.act)m.play&&m.play(o.act);else if(id!=='LOUIE'&&!o.still&&!m.playing&&m.play){m.play('talk');cur.talk=true}else if(id==='LOUIE'&&/woof|arf/i.test(text))m.play('talk')}}
   if(o.mute){snd('mumble',{pos:feet(id),vol:.9});cur.blips=0;return}show(id,text);if(o.tap)el.classList.add('tap')}
  function shut(){const c=cur;if(!c)return;cur=null;hide();const m=c.m;if(m&&c.id){if(c.talk&&m.playing==='talk')m.play(null);m.setExpression&&m.setExpression('neutral')}}
- const PITCH={MARCUS:.8,BIBI:.75,PIP:1.5,ERIN:1.25,MAMA:1.1,ELDER:.7,GUARD:.85,RUBY:2,THORN:.45,BAKER:.7,LAMPER:.9,HATS:1.3,GYM:.95,SAV:.85,GASGUY:.65,SCOUT:1.3,DEREK:.75,RANGER:.8,KISS:.95};
+ const PITCH={MARCUS:.8,BIBI:.75,PIP:1.5,ERIN:1.25,MAMA:1.1,ELDER:.7,GUARD:1.0,GVIR:.72,RUBY:2,THORN:.45,BAKER:.7,LAMPER:.9,HATS:1.3,GYM:.95,SAV:.85,GASGUY:.65,SCOUT:1.3,DEREK:.75,RANGER:.8,KISS:.95};
  const snd=(n,o)=>{try{G.audio.play(n,o)}catch(e){}};
  function blip(dt){if(cur.t<cur.blips&&(cur.bl-=dt)<=0){cur.bl=.105;const p=feet(cur.id);snd('talk',{who:cur.id,pitch:PITCH[cur.id]||1,vol:.42,pos:cur.id==='WILL'?undefined:p||undefined})}}
  /* ---- a play ---- */

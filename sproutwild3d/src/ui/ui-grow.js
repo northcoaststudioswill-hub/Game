@@ -11,7 +11,7 @@ export function createGrow(G,{from,to,onSwap}){
  try{a=G.creatures.make(from,{dark:0,parent:scene});b=G.creatures.make(to,{dark:0,parent:scene})}catch(e){for(const m of[a,b])try{m&&m.dispose()}catch(x){}throw e}
  for(const m of[a,b]){if(m.root.parent!==scene)scene.add(m.root);m.root.position.set(0,0,0);m.root.rotation.y=.42;m.setMove&&m.setMove(0,{})}b.root.visible=false;
  /* how much room each needs */
- const room=m=>{m.root.visible=true;m.root.updateMatrixWorld(true);const B=new THREE.Box3().setFromObject(m.mesh||m.root,false),s=B.getSize(new THREE.Vector3());return{h:Math.max(m.height||1,s.y||0,.4),w:Math.max(.5,Math.min(Math.hypot(s.x,s.z)*.86,(m.height||1)*1.7))}},A=room(a),Bz=room(b);b.root.visible=false;const ratio=Bz.h/A.h;
+ const room=m=>{m.root.visible=true;m.root.updateMatrixWorld(true);const B=new THREE.Box3().setFromObject(m.mesh||m.root,false),s=B.getSize(new THREE.Vector3());return{h:Math.max(m.height||1,s.y||0,.4),w:Math.max(.5,Math.min(Math.hypot(s.x,s.z)*.86,Math.max((m.height||1)*1.7,/* a hole in the road is all width: never past the edges */s.x*.84)))}},A=room(a),Bz=room(b);b.root.visible=false;const ratio=Bz.h/A.h;
  /* the sky behind: rays in its own colour, brighter as the light gathers */
  const C=h=>{const v=parseInt(h.slice(1),16);return new THREE.Vector3((v>>16)/255,(v>>8&255)/255,(v&255)/255)};
  const bg=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{c:{value:C(ty.c)},l:{value:C(ty.l)},d:{value:C(ty.d)},o:{value:new THREE.Vector2(.5,.5)},asp:{value:1},spin:{value:0},lit:{value:0},glow:{value:0}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,1.,1.);}',

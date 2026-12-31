@@ -13,7 +13,7 @@ const press=async n=>ev(`off();run(2);btn('${n}',1);run(1);const a=acts();off();
 /* on foot: as it always was */
 const foot={};for(const n of['RT','RB','LT','LB','X','R3','UP','RIGHT','DOWN','LEFT'])foot[n]=await press(n);
 ok('on foot nothing has changed',JSON.stringify(foot)===JSON.stringify({RT:'throw',RB:'swap',LT:'lock',LB:'type',X:'act',R3:'whistle',UP:'m1',RIGHT:'m2',DOWN:'m3',LEFT:'m4'}),foot);
-await ev(`off();G.player.bondEnergy=1;G.player.bond();run(45);0`);ok('bonded',await ev('!!G.player.bonded'));
+await ev(`off();/* the cross opens his phone: put it away */if(G.phoneUI&&G.phoneUI.close)G.phoneUI.close();run(40);G.player.bondEnergy=1;G.player.bond();run(45);0`);ok('bonded',await ev('!!G.player.bonded'));
 const me={};for(const n of['RT','RB','LT','LB','R3','UP','RIGHT','DOWN','LEFT','A','B'])me[n]=await press(n);
 ok('as a buddy: RT RB LT LB are the four moves, R3 holds on to a foe, the cross still works',JSON.stringify(me)===JSON.stringify({RT:'m1',RB:'m2',LT:'m3',LB:'m4',R3:'lock',UP:'m1',RIGHT:'m2',DOWN:'m3',LEFT:'m4',A:'jump',B:'dodge'}),me);
 /* a real move leaves the buddy, quick and strong */

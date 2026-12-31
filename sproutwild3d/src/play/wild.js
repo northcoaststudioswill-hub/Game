@@ -4,14 +4,17 @@
    w.sign is what the UI may draw over it: null, notice, spotted, warn, sleep, eat, happy.
    wild-sense.js: the numbers (what it sees, what light does). wild-quirks.js: habits and reactions. wild-bait.js: food. wild-big.js: the one that is twice your size (w.big), which runs its own mind.
    For others: W.lightFor, W.throwsLeft, W.first (the buddy staged for the first lesson), W.quiet (places where nobody new turns up), W.note, W.placeBait. */
-import {THREE,damp,clamp,angDiff,dist2} from '../core/kit.js';import {sp as spOf,statsOf,WILDS,BANKS,SPECIES,TYPES,SPOTS,POSTS} from '../core/data.js';import {REGIONS,regionAt,ROADS} from '../core/height.js';
-import {senseRate,offNose,landBetween,badSpot,pickSpecies,pickBank,onBanks,isOut,NOCTURNAL,SWIMMERS,SIDE,inArena,nearHome,CAUGHT,SLIDES,need,points,stir,family,landLight} from './wild-sense.js';
+import {THREE,damp,clamp,angDiff,dist2} from '../core/kit.js';import {sp as spOf,statsOf,WILDS,SPECIES,TYPES,SPOTS,POSTS} from '../core/data.js';import {REGIONS,regionAt,ROADS,riverside,riverAt} from '../core/height.js';
+import {senseRate,offNose,landBetween,badSpot,pickSpecies,pickRiver,levelsOf,shore,WATER,MOST,isOut,NOCTURNAL,SWIMMERS,SIDE,inArena,nearHome,CAUGHT,SLIDES,need,points,stir,family,landLight} from './wild-sense.js';
 import {createBait} from './wild-bait.js';import {createQuirks} from './wild-quirks.js';import {createBig,BIGS} from './wild-big.js';import {FAV} from './battle-buddy-stroke.js';
 /* a newer kind carries its favourite spot in its own row of the species table */
 for(const s of SPECIES)if(s.fav&&!FAV[s.id])FAV[s.id]=s.fav;
+/* how deep, in heights, before it swims. These two stand in it for a living */
+const WADES={RIVETROUT:.7,HAGWASH:.5};
 const CAP=16,ZONE=35,NEAR=45,FAR=110,GONE=140,AHEAD=84,PASSED=62;
-/* open country round Sunkeep belongs to the nearest wild place, so no road is empty */
-const wildReg=(x,z)=>{const r=regionAt(x,z).id;if(WILDS[r])return r;let b='MEADOW',bd=1e9;for(const q of REGIONS)if(WILDS[q.id]){const d=Math.hypot(x-q.x,z-q.z)/q.r;if(d<bd){bd=d;b=q.id}}return b};
+/* open country round Sunkeep belongs to the nearest wild place, so no road is empty. The Rocky River is a place of its own, whatever land it runs through,
+   and the open grass on both sides of it is Meadow folk: it is the first walk out of the west gate, not the foot of the Peak */
+const wildReg=(x,z)=>{if(riverside(x,z))return'RIVER';const q=regionAt(x,z),r=q.id;if(z>-140&&x<-40&&x>-230&&Math.hypot(x-q.x,z-q.z)>q.r&&riverAt(x,z).d<95)return'MEADOW';if(WILDS[r])return r;let b='MEADOW',bd=1e9;for(const q of REGIONS)if(WILDS[q.id]){const d=Math.hypot(x-q.x,z-q.z)/q.r;if(d<bd){bd=d;b=q.id}}return b};
 export function createWild(G){
  const R=Math.random,list=[],friends=[],fading=[],quiet=[];let first=null,myZone=null,kinFam=null,kinLead=null,kinT=0,strayT=0,uid=1,frame=0,spawnT=0,lastX=0,lastZ=0,friendT=0,rush=0;
  const v=new THREE.Vector3(),head=new THREE.Vector3(),fwd=new THREE.Vector3(),SW={swim:false,air:false},sense={noise:0,sneaking:false,hidden:false,cloak:0},ws={sleep:false,eat:false};
@@ -25,7 +28,7 @@ export function createWild(G){
  function body(id,lv,x,z,dark,scale){const s=spOf(id),st=statsOf(s,lv),model=G.creatures.make(id,scale?{dark,scale}:{dark}),y=G.world.heightAt(x,z);
   const w={id:uid++,sp:id,lv,pos:new THREE.Vector3(x,y,z),yaw:R()*6.28,hp:st.hp,maxHp:st.hp,stats:st,light:1-dark,darkShown:dark,state:'roam',act:'look',model,guardian:false,awareness:0,sign:null,temper:s.temper,types:s.t,height:model.height||s.h,radius:model.radius||s.h*.45,swims:!!SWIMMERS[id],
    speed:0,run:4.9+s.spd*.17,t:R()*3,goal:new THREE.Vector3(x,y,z),home:new THREE.Vector3(x,y,z),leader:null,cool:0,shineT:99,animT:0,acc:0,senseT:R()*.1,tick:0,stuck:0,gone:false,lit:0,familiar:0,seenBy:0,watchT:0,bait:null,calmT:0,wet:false,fightT:0,turn:0,near:false,eyes:false,
-   d:99,fam:family(id),base:0,far:15,caught:0,shutT:0,hold:0,nap:0,hopTo:0,hop:0,qt:0,qd:0,qb:0,qn:0,qs:0,qr:0,qa:0,qz:1,yaw0:0,peek:0,soft:0,snub:0,rocky:0,shell:null,seenW:0,gather:null,staged:false};
+   d:99,fam:family(id),base:0,far:15,caught:0,shutT:0,hold:0,nap:0,hopTo:0,hop:0,snuck:0,qt:0,qd:0,qb:0,qn:0,qs:0,qr:0,qa:0,qz:1,yaw0:0,peek:0,soft:0,snub:0,rocky:0,shell:null,seenW:0,gather:null,staged:false};
   {const D=G.world.dome;w.inn=!!D&&D.standing&&D.inside(x,z)}model.root.position.copy(w.pos);model.root.rotation.y=w.yaw;return w}
  function spawn(id,lv,x,z,o={}){const base=o.guardian||o.dark!==undefined?0:landLight(wildReg(x,z),G.save.d.sigils||[]),w=body(id,lv,x,z,o.dark??1-base,o.scale);w.base=base;w.big=o.big?1:0;w.guardian=!!o.guardian;w.acc=(w.id%5)/60;if(o.leader){w.leader=o.leader;w.home=o.leader.home}
   if(o.gather){w.gather=o.gather;w.home.set(o.gather.x,0,o.gather.z)}list.push(w);return w}
@@ -45,15 +48,20 @@ export function createWild(G){
    const w=spawn(id,lv[0]+Math.floor(R()*(lv[1]-lv[0]+1)),X,Z,{leader:lead});if(!lead)lead=w;if(sleepy(w)&&R()<.75)doze(w)}
   return true}
  const room=(x,z)=>{for(const w of list)if(Math.hypot(w.pos.x-x,w.pos.z-z)<16)return false;return true};
- /* those along the water (BANKS). They wait until you have shown the light once and walked your first light trail, so the lessons stay easy */
- function tryBank(fresh){const p=G.player.pos,near=fresh?32:NEAR;if(list.length>=CAP+(Big.now?1:0)||!(G.save.d.shown>0)||learning())return false;let here=0;for(const w of list)if(onBanks[w.sp]&&!w.guardian)here++;if(here>=BANKS.most)return false;const q=pickBank(G,G.sky.hour,R,p,AHEAD+20);if(!q)return false;const d=Math.hypot(q.x-p.x,q.z-p.z);
-  if(d<near||d>AHEAD+30||!fresh&&d<AHEAD&&inView(q.x,q.z)||hushed(q.x,q.z)||ironed(q.x,q.z)||badSpot(G,q.x,q.z,q.id)||!room(q.x,q.z))return false;return pack(q.id,R()<.3?2:1,q.x,q.z,q.lv,near,fresh)}
- function trySpawn(fresh){if(R()<.25&&tryBank(fresh))return true;if(list.length>=CAP+(Big.now?1:0))return false;const p=G.player.pos,near=fresh?32:NEAR,mv=Math.hypot(p.x-trX,p.z-trZ),ahead=!fresh&&mv>1.2&&R()<.7,a=ahead?Math.atan2(p.x-trX,p.z-trZ)+(R()-.5)*1.5:R()*6.283,d=ahead?AHEAD+R()*30:near+R()*(FAR-near);let x=p.x+Math.sin(a)*d,z=p.z+Math.cos(a)*d;
-  if(!fresh&&d<AHEAD&&inView(x,z))return false;const reg=wildReg(x,z),W=WILDS[reg];if(!W)return false;let here=0;for(const w of list)if(!w.guardian&&!w.big&&wildReg(w.pos.x,w.pos.z)===reg)here++;if(here>=W.n)return false;
-  const id=pickSpecies(reg,G.sky.hour,R);/* a pothole is where the road is, if there is one at all near */if(id==='TOADHOLE'){const[rx,rz]=roadNear(x,z),l=Math.hypot(x-rx,z-rz);if(l>4&&l<95){const k=(2.6+R()*1.6)/l;x=rx+(x-rx)*k;z=rz+(z-rz)*k;const D=Math.hypot(x-p.x,z-p.z);if(D<near||D>AHEAD+34||!fresh&&D<AHEAD&&inView(x,z)||wildReg(x,z)!==reg)return false}}
-  if(!id||hushed(x,z)||ironed(x,z)||badSpot(G,x,z,id)||!room(x,z))return false;
-  const s=spOf(id),n=Math.min(CAP+(Big.now?1:0)-list.length,W.n-here,s.h>1.4||s.temper==='fierce'||id==='TOADHOLE'?1+(R()<.3&&s.h<2?1:0):1+Math.floor(R()*2.7));
-  return pack(id,n,x,z,W.lv,near,fresh)}
+ const best=()=>{let m=1;for(const b of G.save.d.party.concat(G.save.d.box))m=Math.max(m,b.lv||1);return m},wants={best:1,seen:null};
+ /* the Rocky River waits until you have shown the light once and walked your first light trail, so the lessons stay easy */
+ /* how many may be out at once. A gathering close by keeps room for its four */
+ const cap=()=>{const F=G.finds,g=F&&F.gathering;return CAP+(Big.now?1:0)-(g&&dist2(g,G.player.pos)<125?Math.max(0,Math.min(4,g.left)-F.gathered.length):0)};
+ const trySpawn=fresh=>{if(list.length>=cap())return false;if(G.save.d.shown>0&&!learning()&&R()<.5)for(let i=fresh?4:2;i--;)if(tryOne(fresh,true))return true;return tryOne(fresh,false)};
+ function tryOne(fresh,river){if(list.length>=cap())return false;const p=G.player.pos,near=fresh?32:NEAR,shown=G.save.d.shown>0;let x,z;const q=river?pickRiver(R,p,near,AHEAD+28):null;if(river&&!q)return false;
+  if(q){x=q.x;z=q.z}else{const mv=Math.hypot(p.x-trX,p.z-trZ),ahead=!fresh&&mv>1.2&&R()<.7,a=ahead?Math.atan2(p.x-trX,p.z-trZ)+(R()-.5)*1.5:R()*6.283,d=ahead?AHEAD+R()*30:near+R()*(FAR-near);x=p.x+Math.sin(a)*d;z=p.z+Math.cos(a)*d}
+  const seen=(X,Z)=>{const D=Math.hypot(X-p.x,Z-p.z);return D<near||D>AHEAD+34||!fresh&&D<AHEAD&&inView(X,Z)};if(seen(x,z))return false;const reg=wildReg(x,z),W=WILDS[reg];if(!W||reg==='RIVER'&&!shown)return false;let here=0;for(const w of list)if(!w.guardian&&!w.big&&wildReg(w.pos.x,w.pos.z)===reg)here++;if(here>=W.n)return false;
+  wants.best=best();wants.seen=shown?G.save.d.seen:null;const id=pickSpecies(reg,G.sky.hour,R,wants);if(!id)return false;/* no more than three of a kind along the river, or it is all DRIZZLETs */let most=MOST[id]||(reg==='RIVER'?3:9);if(most<9){for(const w of list)if(w.sp===id&&!w.big)most--;if(most<1)return false}
+  /* a pothole is where the road is. No road, no pothole */if(id==='TOADHOLE'){const[rx,rz]=roadNear(x,z),l=Math.hypot(x-rx,z-rz);if(l>=95)return false;if(l>4){const k=(2.6+R()*1.6)/l;x=rx+(x-rx)*k;z=rz+(z-rz)*k;if(seen(x,z)||wildReg(x,z)!==reg)return false}}
+  /* and some want to stand in the water */if(WATER[id]){const o=shore(G,x,z,id,R,reg==='RIVER'?26:44);if(!o||seen(o.x,o.z)||wildReg(o.x,o.z)!==reg&&!(id==='HAGWASH'))return false;x=o.x;z=o.z}
+  if(hushed(x,z)||ironed(x,z)||badSpot(G,x,z,id)||!room(x,z))return false;
+  const s=spOf(id),n=Math.min(cap()-list.length,W.n-here,most,id==='FLAMINGONE'?2+Math.floor(R()*2.6):s.h>1.4||s.temper==='fierce'||id==='TOADHOLE'?1+(R()<.3&&s.h<2?1:0):1+Math.floor(R()*2.7));
+  return pack(id,n,x,z,levelsOf(reg,id),near,fresh)}
 
  const sleepy=w=>G.sky.isNight&&!NOCTURNAL[w.sp]&&!w.gather;
 
@@ -77,6 +85,8 @@ export function createWild(G){
  const mate=w=>{for(const o of w.kept?friends:list)if(o!==w&&!o.big&&o.state==='roam'&&(w.kept||o.sp===w.sp)&&o.act!=='play'&&o.act!=='wonder'&&dist2(o.pos,w.pos)<9)return o;return null};
  /* what next? */
  function think(w){w.act='look';w.t=1.5+R()*2.5;w.turn=0;w.stuck=0;w.yawTo=undefined;const l=w.leader;if(w.gather){w.act='ring';w.t=9;return}if(!w.kept&&sleepy(w)&&R()<.55&&(!l||l.state==='sleep'||R()<.3))return doze(w);
+  /* a guest of one of the places (places-kit.js, K.guest): it goes to its post and stands there, being itself */
+  if(w.post){const q=w.post;if(Math.hypot(q.x-w.pos.x,q.z-w.pos.z)>(q.y===undefined?.9:2.6)){w.goal.set(q.x,0,q.z);w.act='walk';w.t=12;return}if(q.act==='habit'&&R()<.75&&Q.habit(w))return;w.act='post';w.t=2+R()*2;w.yawTo=q.yaw;w.home.set(q.x,0,q.z);if(typeof q.act==='string'&&q.act!=='habit')anim(w,q.act);return}
   if(w.staged){if(R()<.6)return Q.habit(w);w.act=R()<.6?'graze':'look';w.t=2+R()*2;w.animT=0;return}
   if(l&&dist2(l.pos,w.pos)>6){w.act='follow';w.t=6;return}
   if(!w.kept&&Q.has(w.sp)&&R()<Q.likes(w)&&Q.habit(w))return;
@@ -85,7 +95,7 @@ export function createWild(G){
  function roam(w,dt){w.t-=dt;const spd=1.05+w.stats.spd*.015;if(w===kinLead)return trot(w,dt);if(w.t<=0||w.stuck>9){if(w.stuck>9&&!w.leader&&!w.kept)w.home.copy(w.pos);return think(w)}
   switch(w.act){case'walk':if(go(w,w.goal.x,w.goal.z,spd,dt))w.t=0;break;
    case'follow':{const l=w.leader;if(!l||l.gone||dist2(l.pos,w.pos)<2.6){w.t=0;break}go(w,l.pos.x,l.pos.z,spd*1.5,dt);break}
-   case'quirk':Q.run(w,dt);break;case'ring':if(w.gather)ring(w,dt);else w.t=0;break;
+   case'quirk':Q.run(w,dt);break;/* an OOMPAPAW is playing. It would rather not */case'dance':stop(w,dt);if(w.dance&&!w.dance.gone)face(w,w.dance.pos,dt,3);w.hopTo=.3*Math.abs(Math.sin(G.time*3.25+w.id*.2));break;case'ring':if(w.gather)ring(w,dt);else w.t=0;break;
    case'graze':stop(w,dt);anim(w,'eat',1.4+w.id%3*.3);break;
    case'toDrink':if(go(w,w.goal.x,w.goal.z,spd,dt)){w.act='drink';w.t=5;w.animT=0}break;case'drink':stop(w,dt);anim(w,'eat',1.5);break;
    case'play':{const m=w.pal;if(!m||m.gone||m.state!=='roam'){w.t=0;break}const c=(w.pos.x+m.pos.x)/2,e=(w.pos.z+m.pos.z)/2,a=Math.atan2(w.pos.x-c,w.pos.z-e)+1.1;go(w,c+Math.sin(a)*2.2,e+Math.cos(a)*2.2,3.4,dt);if(w.t<.6){anim(w,'happy');w.t=0}break}
@@ -102,7 +112,7 @@ export function createWild(G){
   if(w.hold>0)return;sense.noise=p.noise||0;sense.sneaking=p.sneaking;sense.hidden=p.hidden;sense.cloak=G.save.d.items.cloak;ws.sleep=w.state==='sleep'||!!w.bg&&w.bg.lie>0;ws.eat=w.state==='eat';
   let k=d<20?senseRate(d,offNose(w,p.pos),sense,ws,G.sky.isNight):0;if(k>0&&d>7&&landBetween(G,w.pos,w.height*.8,p.pos,1.2))k=0;if(k>0&&(w.staged||knows(w)))k*=.67;
   if(k>0){w.awareness=Math.min(1,w.awareness+k*dt);w.lit=0}else{w.lit+=dt;if(w.lit>1.2)w.awareness=Math.max(0,w.awareness-dt*.16)}
-  if(w.familiar>0)w.awareness=1;if((w.state==='eat'||w.q6&&w.act==='quirk'&&d>6)&&d>2.6)w.awareness=Math.min(w.awareness,.95);
+  if(w.familiar>0)w.awareness=1;if((w.state==='eat'||w.q6&&w.act==='quirk'&&d>w.q6)&&d>2.6)w.awareness=Math.min(w.awareness,.95);
   if(w.big)return Big.felt(w);
   if(w.state==='sleep'){if(w.awareness<=.75)return;w.state='roam';w.act='wonder';w.t=2;w.sign='notice';w.nap=0;w.animT=0;w.model.play('notice')}
   if(w.awareness>=.4&&w.sign!=='notice'&&w.state==='roam'&&!w.familiar){w.sign='notice';if(!(w.q6&&w.act==='quirk')){w.act='wonder';w.t=2.5;w.animT=0;w.model.play('notice')}talk(w,'ask','notice');G.emit('notice',{wild:w})}
@@ -127,7 +137,7 @@ export function createWild(G){
  const settle=(w,cool,familiar)=>{if(w.big)return Big.settle(w,cool);w.state='roam';w.act='look';w.t=1.5;w.sign=null;w.awareness=Math.min(w.awareness,.3);w.cool=cool;w.familiar=familiar||0;w.turn=0;w.caught=0;w.soft=0;w.hopTo=0;w.flying=false;if(!w.leader&&!w.gather&&!nearHome(w.pos.x,w.pos.z)&&!inArena(w.pos.x,w.pos.z))w.home.copy(w.pos)};
  function alert(w,dt,d){const p=G.player.pos;if(w.act==='react'){if(Q.step(w,dt)&&w.act==='react'&&w.state==='alert')temper(w);return}w.t-=dt;
   if(w.act==='aid'){const o=w.pal;if(!o||o.gone||o.state==='calm'||o.state==='roam')return settle(w,4);if(dist2(o.pos,w.pos)<3.4||w.t<=0||d<4)return temper(w);go(w,o.pos.x,o.pos.z,w.run*.85,dt);return}
-  if(w.act==='warn'){stop(w,dt);face(w,p,dt,7);if(d>19||w.awareness<.5)return settle(w,3);if(w.t<=0){if(learning())settle(w,7);else if(fighting()<2)fight(w);else w.t=1.5}return}
+  if(w.act==='warn'){stop(w,dt);face(w,p,dt,7);if(d>19||w.awareness<.5)return settle(w,3);if(w.t<=0){if(learning()&&!w.gang)settle(w,7);else if(fighting()<2)fight(w);else w.t=1.5}return}
   if(w.act==='come'){w.cameT+=dt;if(w.sp==='LANTERNWISP'){w.hopTo=.25;if(G.player.sneaking&&w.cameT<30)w.t=Math.max(w.t,3)}if(d>24||w.t<=0)return settle(w,4,16);if(G.player.noise>.85&&d<4.5){w.state='flee';w.t=1.6;return}if(d>3.4)go(w,p.x,p.z,d>8?2.4:1.3,dt);else{stop(w,dt);face(w,p,dt);if(w.animT<=0&&R()<dt*.6)anim(w,'happy')}return}
   stop(w,dt);if(!w.snub)face(w,p,dt,3);if(w.t<=0){w.snub=0;settle(w,3,14)}}
  function flee(w,dt,d){const p=G.player.pos;w.t-=dt;if(w.staged){if(go(w,w.goal.x,w.goal.z,w.run*.8,dt)||Math.hypot(w.goal.x-w.pos.x,w.goal.z-w.pos.z)<.9||w.t<0){settle(w,2.5);w.awareness=0;w.cameT=0;Q.habit(w);w.yaw0=w.yawTo=Math.atan2(w.pos.x-p.x,w.pos.z-p.z)}return}if(w.t<=0&&d>w.far||w.t<-5)return settle(w,2.5);const a=Math.atan2(w.pos.x-p.x,w.pos.z-p.z)+Math.sin(G.time*2.1+w.id)*.45;go(w,w.pos.x+Math.sin(a)*8,w.pos.z+Math.cos(a)*8,w.t>0?w.run:3.2,dt)}
@@ -202,7 +212,7 @@ export function createWild(G){
   /* a first of its kind gets its own moment: ui.js queues that on 'joined' */
   if(!first)G.ui.toast(to==='party'?w.sp+' walks with you now.':w.sp+' is on its way to Sunkeep.',{icon:'heart'})}
  function rejoin(){const L=G.save.d.joining;if(!L||!L.length)return;for(const e of L.slice()){if(list.some(w=>w.won===e))continue;if(!e||!e.b||!spOf(e.b.sp)){L.splice(L.indexOf(e),1);continue}const w=body(e.b.sp,e.b.lv,e.x,e.z,0);w.won=e;w.yaw=e.yaw;w.state='calm';w.wasUnseen=!!e.un;w.xpDone=!!e.paid;w.ringed=!!e.ring;join(w)}}
- function hit(w,o){if(!w||w.gone||w.state==='calm')return 0;if(w.onHit&&w.onHit(o))return o.dmg;const n=Math.max(0,o.dmg||0);w.hp=Math.max(w.staged?Math.ceil(w.maxHp*.3):0,w.hp-n);if(o.by==='buddy'||o.by==='bond')w.cross=1;
+ function hit(w,o){if(!w||w.gone||w.state==='calm')return 0;if(w.onHit&&w.onHit(o))return o.dmg;const n=Math.max(0,o.dmg||0);w.hp=Math.max(w.staged||w.spare?Math.ceil(w.maxHp*.3):0,w.hp-n);if(o.by==='buddy'||o.by==='bond')w.cross=1;
   if(w.guardian)return n;if(o.by!=='buddy'){w.model.flash&&w.model.flash('#ffffff');w.model.play('hurt')}w.animT=.4;if(w.hp<=0){lose(w);return n}
   w.awareness=1;w.familiar=0;w.bait=null;w.nap=0;w.hopTo=0;w.flying=false;if(w.staged){w.cross=0;if(w.state!=='flee'){G.emit('spotted',{wild:w});refuge(w)}return n}if(w.state==='fight')return n;if(w.temper==='timid'){if(w.state!=='flee'){w.state='flee';w.act='run';w.sign='spotted';w.t=3;w.caught=0;G.emit('spotted',{wild:w})}}else fight(w);return n}
  function lose(w){const i=list.indexOf(w);if(i>=0)list.splice(i,1);for(const o of list)if(o.leader===w)o.leader=null;w.gone=true;w.state='lost';w.sign=null;Q.tidy(w);w.model.root.rotation.x=0;w.model.lookAt&&w.model.lookAt(null);w.model.play('faint');fading.push({w,t:0});G.save.d.lost++;snd('lost',w.pos);G.emit('lostBuddy',{wild:w})}
@@ -215,18 +225,18 @@ export function createWild(G){
   for(const w of friends){w.near=true;w.animT-=dt;if(w.act==='look'&&dist2(w.pos,G.player.pos)<5){face(w,G.player.pos,dt);if(R()<dt*.25)anim(w,'happy')}roam(w,dt);place(w,dt)}}
 
  /* ---- every frame ---- */
- function place(w,dt){w.tick++;if(w.near&&w.speed>.2&&w.state!=='fight')G.world.collide(w.pos,w.radius*.8);{const D=G.world.dome;if(D&&D.standing&&!w.kept&&!w.guardian)w.inn=D.hold(w.pos,w.radius*.8,w.height,w.inn)}if(w.tick%4===1){const L=G.world.waterAt(w.pos.x,w.pos.z);w.wl=L;w.wet=L!==null&&L-G.world.heightAt(w.pos.x,w.pos.z)>w.height*.35}
+ function place(w,dt){w.tick++;if(w.near&&w.speed>.2&&w.state!=='fight')G.world.collide(w.pos,w.radius*.8);{const D=G.world.dome;if(D&&D.standing&&!w.kept&&!w.guardian)w.inn=D.hold(w.pos,w.radius*.8,w.height,w.inn)}if(w.tick%4===1){const L=G.world.waterAt(w.pos.x,w.pos.z);w.wl=L;w.wet=L!==null&&L-G.world.heightAt(w.pos.x,w.pos.z)>w.height*(WADES[w.sp]||.35)}
   let y=G.world.groundAt(w.pos.x,w.pos.z,w.pos.y+1);if(w.wet&&w.wl!==null)y=Math.max(y,w.wl-w.height*.3);
   if(!w.free){w.pos.y=damp(w.pos.y,y,w.near?16:30,dt);if(w.pos.y<y-1.5)w.pos.y=y}const r=w.model.root;r.position.copy(w.pos);r.rotation.y=w.yaw;if(w.hop>.004||w.hopTo){w.hop=damp(w.hop,w.hopTo,14,dt);r.position.y+=w.hop}
   /* rolled up and rolling: over its own middle, not over its feet */if(w.roll||r.rotation.x){const a=w.roll||0,q=w.height*.42;r.rotation.order='YXZ';r.rotation.x=a;if(a){const f=-q*Math.sin(a);r.position.y+=q-q*Math.cos(a);r.position.x+=Math.sin(w.yaw)*f;r.position.z+=Math.cos(w.yaw)*f}}SW.swim=w.wet&&!w.flying;SW.air=!!w.flying;w.model.setMove(w.speed,SW);SW.air=false;w.model.update(dt)}
- function one(w,dt,d){w.animT-=dt;w.cool=Math.max(0,w.cool-dt);if(w.familiar>0&&(w.familiar-=dt)<=0){w.familiar=0;w.awareness=.35}w.shineT+=dt;w.near=d<60;w.d=d;w.hopTo=0;if(w.shutT>0)w.shutT-=dt;if(w.hold>0)w.hold-=dt;w.q6=w.sp==='BOULDERHOUND'||w.sp==='TOADHOLE';if((w.roll||w.model.stay||w.bit)&&(w.state==='fight'||w.state==='calm'||w.act!=='quirk'&&w.act!=='react'))Q.tidy(w);
+ function one(w,dt,d){w.animT-=dt;w.cool=Math.max(0,w.cool-dt);if(w.familiar>0&&(w.familiar-=dt)<=0){w.familiar=0;w.awareness=.35}w.shineT+=dt;w.near=d<60;w.d=d;w.hopTo=0;if(w.shutT>0)w.shutT-=dt;if(w.hold>0)w.hold-=dt;w.q6=w.sp==='BOULDERHOUND'||w.sp==='TOADHOLE'?6:w.sp==='FLAMINGONE'?3:0;if((w.roll||w.model.stay||w.bit||w.keep||w.off||w.model.still||w.flying&&w.sp==='BLIMPLE')&&(w.state==='fight'||w.state==='calm'||w.act!=='quirk'&&w.act!=='react'))Q.tidy(w);
   if(w.guardian){place(w,dt);return}
   /* far off, a buddy's shadow is a speck that costs as much as the buddy */
   {const sh=d<(w.casts===false?30:33);if(sh!==w.casts){w.casts=sh;w.model.root.traverse(o=>{if(o.isMesh){if(o.sh0===undefined)o.sh0=o.castShadow;o.castShadow=sh&&o.sh0}})}}
   if(w.shineT>7&&w.light>w.base&&w.state!=='calm'&&!w.staged)setLight(w,Math.max(w.base,w.light-dt*(w.state==='fight'?.008:w.big?.011:.022)));
   if(w.state==='calm'){G.flora.bend&&G.flora.bend(w.pos,w.radius*2+1);calmStep(w,dt);if(!w.gone&&!w.joinHeld)place(w,dt);return}
   if(w.state!=='fight'){if(w.fought){w.fought=0;settle(w,5)}w.senseT-=dt;if(w.senseT<=0){const s=.1-w.senseT;w.senseT=.1;look(w,Math.min(s,.25),d)}}
-  if(w.big&&(w.state==='roam'||w.state==='sleep'||w.state==='alert'||w.state==='flee'))Big.run(w,dt,d);else switch(w.state){case'roam':if(w.act==='wonder'){w.t-=dt;stop(w,dt);if(w.awareness>.3)face(w,G.player.pos,dt,1.6);if(w.t<=0)think(w)}else roam(w,dt);break;
+  if(w.big&&(w.state==='roam'||w.state==='sleep'||w.state==='alert'||w.state==='flee'))Big.run(w,dt,d);else switch(w.state){case'roam':/* a lawn ornament does not walk while you look at it */if(w.sp==='FLAMINGONE'&&w.act!=='quirk'&&d<46&&inView(w.pos.x,w.pos.z)){w.speed=0;w.t-=dt;w.model.still=true;if(w.awareness<.3&&w.act!=='ring')w.act='look'}else if(w.act==='wonder'){w.t-=dt;stop(w,dt);if(w.awareness>.3)face(w,G.player.pos,dt,1.6);if(w.t<=0)think(w)}else roam(w,dt);break;
    case'sleep':stop(w,dt);anim(w,'sleep',2);if(w.nap>0?(w.nap-=dt)<=0:!sleepy(w)&&R()<dt*.2){w.state='roam';w.nap=0;w.sign=null;w.animT=0;think(w)}
     if(d<14&&!w.watched&&(w.watchT+=dt)>3){w.watched=1;note(w.sp,'watched');G.emit('watched',{wild:w})}break;
    case'eat':bait.eat(w,dt);break;case'alert':alert(w,dt,d);break;case'flee':flee(w,dt,d);break;
@@ -236,7 +246,7 @@ export function createWild(G){
   if(!w.seenBy&&d<26&&inView(w.pos.x,w.pos.z)){w.seenBy=1;G.save.d.seen[w.sp]=1;note(w.sp,'seen')}
   if(!w.nightBy&&d<26&&G.sky.isNight&&inView(w.pos.x,w.pos.z)){w.nightBy=1;note(w.sp,'night')}
   /* you have watched it be itself for 3 s, from close enough to see, and it has no idea */
-  if(!w.quirkNote&&!w.big&&d<Q.SEE&&(w.state==='roam'&&w.act==='quirk'||w.nap>0&&w.state==='sleep')&&w.awareness<.4&&!isKin(w)&&inView(w.pos.x,w.pos.z)&&(w.seenW+=dt)>3){w.quirkNote=1;note(w.sp,'quirk');v.copy(w.pos);v.y+=w.height+.35;fx('burst','star',v,{n:4,size:.6});snd('twinkle',w.pos,.5)}
+  if(!w.quirkNote&&!w.big&&(w.sp!=='FLAMINGONE'||w.turned)&&d<Q.SEE&&(w.state==='roam'&&w.act==='quirk'||w.nap>0&&w.state==='sleep')&&w.awareness<.4&&!isKin(w)&&inView(w.pos.x,w.pos.z)&&(w.seenW+=dt)>3){w.quirkNote=1;note(w.sp,'quirk');v.copy(w.pos);v.y+=w.height+.35;fx('burst','star',v,{n:4,size:.6});snd('twinkle',w.pos,.5)}
   if(d<36&&G.flora.bend)G.flora.bend(w.pos,w.radius*1.5+.5);
   place(w,dt)}
  function update(dt){if(G.mode==='title'||G.mode==='menu')return;frame++;const p=G.player.pos;head.set(p.x,p.y+1.35,p.z);
@@ -251,7 +261,7 @@ export function createWild(G){
   for(let i=0;i<list.length;i++){const a=list[i];if(!a.near||a.guardian||a.state==='fight')continue;for(let j=i+1;j<list.length;j++){const b=list[j];if(!b.near||b.guardian||b.state==='fight')continue;const dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,m=a.radius+b.radius,q=dx*dx+dz*dz;if(q<m*m&&q>1e-6){const l=Math.sqrt(q),k=(m-l)/l*.5*Math.min(1,dt*8),ka=a.big?0:b.big?2:1,kb=b.big?0:a.big?2:1;/* the big one stays where it is */a.pos.x-=dx*k*ka;a.pos.z-=dz*k*ka;b.pos.x+=dx*k*kb;b.pos.z+=dz*k*kb}}}
   if(!W.off){if(jumped){rush=30;Big.jumped()}if(rush>0){rush--;trySpawn(true)||trySpawn(true)}else if((spawnT-=dt)<=0){spawnT=.35;trySpawn(false)}}
   if(!W.off||Big.now)Big.update(dt);bait.update(dt);Q.update(dt);fade(dt);keepFriends(dt)}
- const bait=createBait(G,{list,go,stop,face,anim,settle,note,unseen,blocked,fx,snd}),Q=createQuirks(G,{list,go,stop,face,anim,bolt,aid,doze,blocked,talk,fx,snd}),
+ const bait=createBait(G,{list,go,stop,face,anim,settle,note,unseen,blocked,fx,snd}),Q=createQuirks(G,{list,go,stop,face,anim,bolt,aid,doze,blocked,inView,talk,fx,snd}),
   Big=createBig(G,{list,spawn,remove,bolt,go,stop,face,anim,fight,spotted,talk,fx,snd,blocked,isKin,trot,kinLead:()=>kinLead,inView,setLight,note,quiet,lesson:lessonSpot});
  const W={list,friends,big:Big,baits:bait.baits,quiet,quirks:Q,get first(){return first},lightFor,throwsLeft,habit:(w,t)=>Q.habit(w,t),spot:spotted,off:false,spawn,remove,clear(){const L=waiting();for(const w of list){const i=L.indexOf(w.won);if(i>=0)L.splice(i,1)}clear()},hit,shine,calm:w=>shine(w,999,{unseen:false}),unseen,note,need:x=>typeof x==='object'&&x?needOf(x):need(x),placeBait:bait.place,update,
   nearest(pos,r,filter){let b=null,m=r;for(const w of list){if(w.state==='calm'||filter&&!filter(w))continue;const d=dist2(w.pos,pos);if(d<m){m=d;b=w}}return b}};

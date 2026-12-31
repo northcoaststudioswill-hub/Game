@@ -1,5 +1,5 @@
-/* Sea, the Crooked River, the lakes and the Peak's waterfall. One shader, two draw calls (sea; everything else) plus the mist. */
-import {THREE,rng} from '../core/kit.js';import {heightAt,waterAt,RIVER,riverAt,LAKES,sm} from '../core/height.js';import {U,FOG,fogU,noiseTex} from './terrain-paint.js';
+/* Sea, the Rocky River, the lakes and the Peak's waterfall. One shader, two draw calls (sea; everything else) plus the mist. */
+import {THREE,rng} from '../core/kit.js';import {heightAt,waterAt,RIVER,riverAt,LAKES,sm} from '../core/height.js';import {U,FOG,fogU,noiseTex} from './terrain-paint.js';import {foam} from './terrain-rocky.js';
 export const FALL={x:-60,z0:-262,z1:-226,w:7}; /* where the river comes off the Peak */
 const uLight={value:new THREE.Color(1,1,1)},uSky={value:new THREE.Color('#bfe6fa')},uSun={value:new THREE.Vector3(.4,.8,.3)};
 let mat=null;const makeMat=()=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,fog:true,uniforms:Object.assign(fogU(),{uN:U.uN,uT:U.uT,uHaze:U.uHaze,uLight,uSky,uSun}),
@@ -58,6 +58,8 @@ export function createWater(G){U.uN.value=noiseTex();mat=makeMat();
  const cols=17;W.grid(L.length,cols,(j,i)=>{const p=L[j],s=(i/(cols-1)*2-1)*15.9,x=p.x-p.dz*s,z=p.z+p.dx*s,R=riverAt(x,z),a=Math.max(0,j-1),b=Math.min(L.length-1,j+1),slope=(riverAt(L[a].x,L[a].z).y-riverAt(L[b].x,L[b].z).y)/8,sp=.9+Math.min(2.6,slope*22);
   const mouth=1-sm(-385,-415,x);W.v(x,R.y+.02,z,R.y-heightAt(x,z),p.dx*sp,p.dz*sp,0,mouth)});
  for(const[lx,lz,lr,ly]of LAKES){const n=40;W.grid(13,n+1,(j,i)=>{const r=lr*1.5*j/12,a=i/n*6.28319,x=lx+Math.cos(a)*r,z=lz+Math.sin(a)*r;W.v(x,ly,z,ly-heightAt(x,z),.12,.08)})}
+ /* white water in the rocky stretch: round every stone, and over the three lips */
+ foam(W,(x,z)=>{let j=0,m=1e9;for(let i=0;i<L.length;i++){const d=(L[i].x-x)**2+(L[i].z-z)**2;if(d<m){m=d;j=i}}const p=L[j],a=L[Math.max(0,j-1)],b=L[Math.min(L.length-1,j+1)],sp=.9+Math.min(2.6,(riverAt(a.x,a.z).y-riverAt(b.x,b.z).y)/8*22);return[p.dx*sp,p.dz*sp]});
  /* the fall hugs the cliff: never below the ground, and never climbing back up */
  {const N=30,f=FALL,ys=[];let y=1e9;for(let j=0;j<=N;j++){const z=f.z0+(f.z1-f.z0)*j/N;let h=-1e9;for(let k=-2;k<=2;k++)h=Math.max(h,heightAt(f.x+k*f.w*.4,z));y=Math.min(y,h+.7);ys.push(y)}for(let j=N-1;j>=0;j--)ys[j]=Math.max(ys[j],ys[j+1]);for(let j=0;j<=N;j++){const z=f.z0+(f.z1-f.z0)*j/N;let h=-1e9;for(let k=-2;k<=2;k++)h=Math.max(h,heightAt(f.x+k*f.w*.4,z));ys[j]=Math.max(26,h+.7)}
   let run=0;W.grid(N+1,9,(j,i)=>{if(i===0&&j)run+=Math.hypot((f.z1-f.z0)/N,ys[j]-ys[j-1]);const s=i/4-1,z=f.z0+(f.z1-f.z0)*j/N,x=f.x+s*f.w*(1+.25*j/N);W.v(x,Math.max(ys[j]-Math.abs(s)*.35,heightAt(x,z)+.25),z,3,0,0,1,run,s)})}

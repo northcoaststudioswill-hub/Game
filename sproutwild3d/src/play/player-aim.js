@@ -10,7 +10,7 @@ export function createPlayerAim(G,P,I){
  const m4=new THREE.Matrix4(),v=V(),c=V(),best={t:null,wild:false},col=new THREE.Color();let hold=-1,t=0,unlockedByHand=false,lastBattle=false,lost=0,low=0,look=0,redK=0,skipA=null,skipB=null;
  const fire={on:false,t:0,target:null,point:V(),played:false},probe=V(),q0=V(),RED=new THREE.Color('#8f3a30'),PINK=new THREE.Color('#ff8fb4');
  const alive=w=>w&&w.pos&&!(w.hp<=0)&&w.state!=='calm'&&w.state!=='gone'&&!w.gone;
- const centre=(o,out)=>{out.copy(o.pos);const h=o.height||o.model&&o.model.height||(o.gate?1.6:o.kind==='tree'?3.2:1.2); /* same heights as sprouts.js, so the preview is the throw */return out.setY(o.pos.y+Math.min(h*.55,2.2))};
+ const centre=(o,out)=>{out.copy(o.pos);if(o.mark){/* a mark: its exact point, or the middle of its near side if it is big */out.y+=Math.min(o.h*.55,2);const d=o.r>1?Math.hypot(P.pos.x-out.x,P.pos.z-out.z):0,k=d>1?Math.min(o.r*.8,d-1)/d:0;out.x+=(P.pos.x-out.x)*k;out.z+=(P.pos.z-out.z)*k;return out}const h=o.height||o.model&&o.model.height||(o.gate?1.6:o.kind==='tree'?3.2:1.2); /* same heights as sprouts.js, so the preview is the throw */return out.setY(o.pos.y+Math.min(h*.55,2.2))};
  A.centre=centre;
  /* point along the arc, k 0..1. The sprout systems can use the same curve so the preview tells the truth. */
  const bow=d=>.5+d*.13;
@@ -30,7 +30,8 @@ export function createPlayerAim(G,P,I){
   const test=(o,wild,rad)=>{if(o===skipA||o===skipB)return;centre(o,c);let ax=c.x-ox,ay=c.y-oy,az=c.z-oz;if(flat)ay=0;const d=Math.hypot(ax,ay,az);if(d<.4||d>range)return;
    if(Math.hypot(c.x-P.pos.x,c.z-P.pos.z)>RANGE)return;
    const ang=Math.acos(clamp((ax*dx+ay*dy+az*dz)/d,-1,1)),size=Math.atan((wild?(o.model&&o.model.radius||.6):rad||.6)/d),off=Math.max(0,ang-size);if(off>cone)return;
-   const s=off/cone+d/range*(flat?1.3:.35)+(wild?0:.45);if(s<bs){bs=s;best.t=o;best.wild=wild}};
+   const s=off/cone+d/range*(flat?1.3:.35)+(wild?0:.45-(o.pri||0)*.5);if(s<bs){bs=s;best.t=o;best.wild=wild}};
+  const mk=G.sprouts&&G.sprouts.marks||[];for(let i=0;i<mk.length;i++){const m=mk[i];if(m.aim&&(!thing()||m.src.things!==false)){const p=m.pos;if(Math.abs(p.x-P.pos.x)<m.range&&Math.abs(p.z-P.pos.z)<m.range)test(m,false,m.r)}}if(thing())return best.t;
   for(const w of G.wild&&G.wild.list||[])if(alive(w))test(w,true);
   const gd=G.battle&&G.battle.guardian;if(gd&&gd.pos&&alive(gd)&&!(G.wild.list||[]).includes(gd))test(gd,true);
   const N=G.flora&&G.flora.nodes||[];for(let i=0;i<N.length;i++){const n=N[i];if(n.alive===false||!n.pos)continue;const x=n.pos.x-P.pos.x,z=n.pos.z-P.pos.z;if(x*x+z*z<324)test(n,false)}
@@ -41,13 +42,14 @@ export function createPlayerAim(G,P,I){
  /* where it leaves the hand: a fixed spot off his shoulder, turned towards the point, so the dots and the throw always agree */
  function hand(out){let y=P.yaw;const p=fire.on?fire.point:A.active?A.point:null;if(p){const dx=p.x-P.pos.x,dz=p.z-P.pos.z;if(dx*dx+dz*dz>.5)y=Math.atan2(dx,dz)}const s=Math.sin(y),k=Math.cos(y);return out.set(P.pos.x-k*.42+s*.3,P.pos.y+1.42-low*.28,P.pos.z+s*.42+k*.3)}
  A.hand=hand;
+ const thing=()=>G.sprouts&&G.sprouts.item&&G.sprouts.item(); /* a pie: only marks are worth a pie */
  const noBerry=()=>!(G.sprouts&&G.sprouts.berry);
  function release(target){if(fire.on)launch();fire.on=true;fire.t=Math.max(FIRE,G.sprouts.cooling||0);fire.target=target;fire.point.copy(A.point);fire.played=false;swing();P.noise=Math.max(P.noise,.25)}
  /* his arm starts forward from the wound-up pose, and the sprout goes with it */
  function swing(){if(fire.played||fire.t>FIRE+.001)return;fire.played=true;const m=P.model;if(m.play)m.play('throw',m.wound||0);G.audio.play&&G.audio.play('throw',{pos:P.pos,vol:.7})}
- function launch(){if(!fire.on)return;swing();hand(A.origin);const o=fire.target,S=G.sprouts;if(S.berry&&S.throwBerry)S.throwBerry(fire.point);else S.throwAt(o&&alive(o)?o:fire.point.clone());fire.on=false;fire.target=null;if(P.nudge)P.nudge(.6)}
- function quick(){let o=P.locked&&alive(P.locked)?P.locked:null;const fx=-Math.sin(P.camYaw),fz=-Math.cos(P.camYaw);
-  if(!noBerry()){/* a berry goes down on the grass: just short of whoever is ahead */const w=o||search(P.pos.x,P.pos.y,P.pos.z,fx,0,fz,.6,18,true)&&best.wild&&best.t;let x=P.pos.x+fx*8,z=P.pos.z+fz*8;if(w){const dx=w.pos.x-P.pos.x,dz=w.pos.z-P.pos.z,d=Math.hypot(dx,dz)||1,k=Math.max(2,d-1.8)/d;x=P.pos.x+dx*k;z=P.pos.z+dz*k}A.target=null;A.point.set(x,G.world.groundAt(x,z,P.pos.y+2),z);face(x,z,true);release(null);return}
+ function launch(){if(!fire.on)return;swing();hand(A.origin);const o=fire.target,S=G.sprouts;if(thing())S.throwBerry(o&&alive(o)&&o.mark?o:fire.point,thing());else if(S.berry&&S.throwBerry)S.throwBerry(fire.point);else S.throwAt(o&&alive(o)?o:fire.point.clone());fire.on=false;fire.target=null;if(P.nudge)P.nudge(.6)}
+ function quick(){let o=!thing()&&P.locked&&alive(P.locked)?P.locked:null;const fx=-Math.sin(P.camYaw),fz=-Math.cos(P.camYaw);
+  if(!noBerry()&&!thing()){/* a berry goes down on the grass: just short of whoever is ahead */const w=o||search(P.pos.x,P.pos.y,P.pos.z,fx,0,fz,.6,18,true)&&best.wild&&best.t;let x=P.pos.x+fx*8,z=P.pos.z+fz*8;if(w){const dx=w.pos.x-P.pos.x,dz=w.pos.z-P.pos.z,d=Math.hypot(dx,dz)||1,k=Math.max(2,d-1.8)/d;x=P.pos.x+dx*k;z=P.pos.z+dz*k}A.target=null;A.point.set(x,G.world.groundAt(x,z,P.pos.y+2),z);face(x,z,true);release(null);return}
   /* the nearest thing ahead that it can really reach; if nothing can be reached, the nearest anyway */
   if(!o){skipA=skipB=null;for(let i=0;i<3;i++){const q=search(P.pos.x,P.pos.y,P.pos.z,fx,0,fz,.75,18,true);if(!q)break;if(!o)o=q;centre(q,A.point);A.solve(hand(A.origin),A.point,q);if(!A.blocked){o=q;break}if(i)skipB=q;else skipA=q}skipA=skipB=null}
   if(o){centre(o,A.point);A.target=o}else{A.target=null;const x=P.pos.x+fx*9,z=P.pos.z+fz*9;A.point.set(x,G.world.groundAt(x,z,P.pos.y+2),z)}
@@ -57,7 +59,7 @@ export function createPlayerAim(G,P,I){
  /* wound up while a finger is down; the rig eases in and out by itself */
  function pose(k){const m=P.model;if(!m.setAim)return;if(!k){m.setAim(0,P.yaw,0);return}let y=P.yaw,e=.25;if(A.active){const dx=A.point.x-A.origin.x,dz=A.point.z-A.origin.z,d=Math.hypot(dx,dz);if(d>.5){y=Math.atan2(dx,dz);e=Math.atan2(A.point.y-A.origin.y+A.h*2.4,d)}}look=damp(look,e,9,G.dt||.016);m.setAim(k,y,look)}
  A.update=(dt,can)=>{const inp=G.input;t+=dt;low=damp(low,P.sneaking?1:0,10,dt);
-  if(!can||P.bonded||P.swimming||P.gliding){if(hold>=0||A.active||fire.on)A.cancel();else if(P.model.aimed>.01)pose(0);A.ready=false;return}
+  if(!can||P.bonded||P.swimming||P.gliding&&!A.air){if(hold>=0||A.active||fire.on)A.cancel();else if(P.model.aimed>.01)pose(0);A.ready=false;return}
   if(fire.on){fire.t-=dt;if(!fire.played)swing();if(fire.t<=0||I.dodge>0)launch();else if(fire.played)face(fire.point.x,fire.point.z,true)}
   if(I.dodge>0){if(hold>=0||A.active)stop();pose(0);A.ready=false;return}
   if(inp.pressed('throw')){hold=0;look=.25}
@@ -69,7 +71,7 @@ export function createPlayerAim(G,P,I){
  /* after the camera has moved: work out where the throw goes and draw it */
  A.draw=dt=>{if(!A.active)return;const cam=G.camera,dev=G.input.device,touch=dev==='touch',cone=touch?.2:dev==='pad'?.14:.06;
   A.dir.set(-Math.sin(P.camYaw)*Math.cos(P.camPitch),-Math.sin(P.camPitch),-Math.cos(P.camYaw)*Math.cos(P.camPitch));
-  const berry=!noBerry(),o=berry?null:search(cam.position.x,cam.position.y,cam.position.z,A.dir.x,A.dir.y,A.dir.z,cone,RANGE+4,false);A.target=o;
+  const berry=!noBerry()&&!thing(),o=berry?null:search(cam.position.x,cam.position.y,cam.position.z,A.dir.x,A.dir.y,A.dir.z,cone,RANGE+4,false);A.target=o;
   if(o){centre(o,A.point);
    /* pull the view softly towards it unless the thumb is moving fast */
    const k=(touch?3.2:dev==='pad'?2:0)*(best.wild?1:.45);if(k){const dx=A.point.x-cam.position.x,dy=A.point.y-cam.position.y,dz=A.point.z-cam.position.z,e=1-Math.exp(-k*dt);P.camYaw+=angDiff(P.camYaw,Math.atan2(-dx,-dz))*e;P.camPitch+=(-Math.atan2(dy,Math.hypot(dx,dz))-P.camPitch)*e}}

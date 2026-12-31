@@ -77,11 +77,12 @@ export function createSky(G){const {scene,renderer}=G,low=()=>G.q.low===true;
    const kind=W==='clear'?null:W;fall.update(dt,kind,1,t%3600,airT,low()?.5:1,.6+S.wind.k*.6,FALL);
    let mk,am=1;if(id==='WASTES')mk='sparks';else if(id==='GLOOM'&&S.dome)mk='spores';else if(id==='PEAK')mk='ice';else if(night>.4){mk='fire';am=wet>.2?0:1}else{mk='pollen';am=wet>.2?0:.9}
    mote.update(dt,mk,am,t%3600,airT,low()?.5:1,.6+S.wind.k,FALL);
-   glows.update(dt,t,Math.max(night,id==='GLOOM'&&S.dome?.7:0,moodK*(mood==='dark'?.7:0),wet*.35));
+   glows.update(dt,t,Math.max(night,id==='GLOOM'&&S.dome?.7:0,moodK*(mood==='dark'?.7:0),wet*.35,G.inside?G.inside.dark:0));
    /* picture */
    lit.update(dt,t,night);
    if(post){const u=post.U;u.k.value=.5+.35*night+gold*.12;u.sat.value=(1-wet*.12)*cur.sat+night*.03;u.con.value=.1+gold*.04;u.vig.value=.17+night*.07+moodK*.08;
     u.sh.value.setRGB(.004+gold*.012,.004+night*.004,.012+night*.022);u.hi.value.setRGB(1+gold*.03-night*.02,1,1-gold*.045+night*.015)}
+   if(G.inside)G.inside.sky({sun,hemi,dome,clouds,fall:fall.mesh,mote:mote.mesh,fog:f,FOG,post,night,hour:vh,haze(c){hazeN.copy(c);hazeM.copy(c)}});/* inside: no rain, no sky, its own light */
    snap=false},
   /* ---- the picture ---- */
   render(){const i=renderer.info;i.reset();const now=performance.now();if(!G.dev&&lastT){const d=now-lastT;if(document.hidden||d>400)steady.rest(1500);else if(steady.feed(d,G.q.fps,calmNow()))apply()}lastT=now;

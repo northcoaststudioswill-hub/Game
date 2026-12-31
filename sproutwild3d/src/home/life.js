@@ -3,10 +3,11 @@
    claim(id,by) -> bool (by 'tale'|'moment'; false while pinned, gone or taken) · release(id,by): they walk back, or are put there if nobody sees it
    send(id,to,{speed,act,item,face}) -> Promise<bool>  to: place key, [x,z] or [[x,z],...]. false: taken over, or the clock jumped · bring(id,{r=2.2,from=16}) -> Promise<bool> comes from out of sight up to Will
    put(id,to,{act,item,face}) at once · act(id,act,item) for somebody claimed · seat(key) -> id|null · road(i|name) · way(ax,az,bx,bz) round walls and water · jump(h) set the hour, everybody in place · D what is saved
-   supper: null or {ids,keys} · ctx: what the tables see · on an npc: n.go {v} while life walks them, n.hello pose|null, n.still, n.off (left out, far away), n.by who has them */
+   quick(n,block): be there at once · supper: null or {ids,keys} · ctx: what the tables see · on an npc: n.go {v} while life walks them, n.hello pose|null, n.still, n.off (left out, far away), n.by who has them */
 import {THREE,clamp,damp,angDiff} from '../core/kit.js';import {POSTS} from '../core/data.js';
-import {DAYS,PLACES,DOORS,SEATS,RAIN,QUESTS,NOTES,VIEWS,LAST,CHAIRS,guests,HOUSE_OF} from './life-days.js';import {createRoutes,track,len,PATHS} from './life-paths.js';import {createHabits} from './life-habits.js';
+import {DAYS,PLACES,DOORS,SEATS,RAIN,QUESTS,NOTES,VIEWS,LAST,CHAIRS,ROYAL,guests,HOUSE_OF} from './life-days.js';import {createRoutes,track,len,PATHS} from './life-paths.js';import {createHabits} from './life-habits.js';
 import {slots,createFinale} from './life-ending.js';import {createVoice} from './life-voice.js';import {createThings} from './life-things.js';import {createPack} from './life-pack.js';import {createMoments} from './life-moments.js';import {createTales} from './life-tales.js';import {createSmall} from '../world/small.js';
+import {createVan} from './life-van.js';
 /* seconds of play from midnight to h */
 const ND=270/9.5,DD=570/14.5,secs=h=>h<5.5?h*ND:h<20?5.5*ND+(h-5.5)*DD:5.5*ND+14.5*DD+(h-20)*ND;
 export function createLife(G,T){
@@ -18,21 +19,21 @@ export function createLife(G,T){
  for(const id in DAYS){const n=npcs[id];if(!n)continue;n.L={id,tab:null,w:null,st:'at',key:'',act:'',item:null,place:null,path:null,i:0,res:null,cyc:0,cycT:0,q:0,o:{},out:{x:0,z:0,key:'',act:'',in:false}};list.push(n)}
  /* ---- what the tables look at ---- */
  function look(){const d=G.save.d,day=sky().day,q=quest(),h=sky().hour,n=d.sigils.length,O=D();if(q>=9&&!O.sd)O.sd=day;
-  const c={day,odd:day%2===1,n,q,ended:!!d.flags.ended,dome:!d.flags.dome,D:O,sd:O.sd||0,rd:(day-1)%4,auri:!!(G.guardians&&G.guardians.today==='AURICORN'),cot:cottage(),site,scout:null,gas:null,seat:null};
+  const c={day,odd:day%2===1,n,q,ended:!!d.flags.ended,dome:!d.flags.dome,shut:!!(W.dome&&W.dome.closed),D:O,sd:O.sd||0,rd:(day-1)%4,auri:!!(G.guardians&&G.guardians.today==='AURICORN'),cot:cottage(),tub:!!(d.asks&&d.asks.done&&d.asks.done.tub),site,scout:null,gas:null,seat:null};
   {const L=NOTES.filter(p=>d.posts[W.regionAt(p[0],p[1]).id]||Math.hypot(p[0]-14.5,p[1]-151)<1);const g=G.finds&&G.finds.gathering,gp=g&&(g.pos||g),pick=gp&&gp.x!==undefined?beside(gp.x,gp.z,15):null,p=pick||L[(day*7+1)%L.length];c.scout=[p[0],p[1],p[2]||0,{},'notes']}
   {const L=VIEWS.filter(p=>d.regions[p[0]]);if(L.length){const p=L[(day*5+2)%L.length],k=p[4]&&PLACES[p[4]];c.gas=k?[k[0],k[1],k[2],k[3],'view:'+p[0]]:[p[1],p[2],p[3],{h:.46,chair:1},'view:'+p[0]]}}
   /* supper: the evening after each Sigil, and every fourth evening once the story is over */
   const s=O.sup||(O.sup={n:0,day:0});if(h<17&&q!==13){if(n>s.n){s.n=n;s.day=day}else if(c.ended&&day%4===0&&s.day<day)s.day=day}
-  L.supper=null;if(s.day===day&&n>0){const ids=guests({...c}),keys={};ids.forEach((id,i)=>keys[id]=CHAIRS[i]);L.supper={ids,keys};for(const id of ids)if(npcs[id])npcs[id].L.home=0;c.seat=id=>keys[id]===undefined?null:''+keys[id]}
+  L.supper=null;if(s.day===day&&n>0){const ids=guests({...c}),keys={};ids.forEach((id,i)=>keys[id]=ROYAL[id]??CHAIRS[i]);L.supper={ids,keys};for(const id of ids)if(npcs[id])npcs[id].L.home=0;c.seat=id=>keys[id]===undefined?null:''+keys[id]}
   return c}
  const beside=(x,z,r)=>{for(let i=0;i<14;i++){const a=i*.9+1,X=x+Math.sin(a)*r,Z=z+Math.cos(a)*r;if(R.ok(X,Z,.6)&&Math.abs(H(X,Z)-H(x,z))<4)return[X,Z,Math.atan2(x-X,z-Z)]}return null};
  function cottage(){const b=(G.save.d.builds||[]).find(b=>b.k==='cottage'&&!b.con);if(!b)return null;const a=b.yaw||0,s=Math.sin(a),c=Math.cos(a);return[b.x+3.9*s,b.z+3.9*c,a+Math.PI,[b.x+2.7*s,b.z+2.7*c]]}
  /* three metres from the nearest building site or somebody at work: for those who only watch */
- function site(){const h=G.home;if(!h)return null;const s=h.sites&&h.sites[0],b=s?s.r&&s.r.b:(G.save.d.builds||[]).find(b=>b.worker);if(!b)return null;for(let i=0;i<16;i++){const a=(b.yaw||0)+(i%2?1:-1)*(i>>1)*.42,x=b.x+Math.sin(a)*6.4,z=b.z+Math.cos(a)*6.4;if(R.ok(x,z,.5))return[x,z,a+Math.PI,{},'site']}return null}
+ function site(){const h=G.home;if(!h)return null;const s=h.sites&&h.sites[0]||G.works&&G.works.sites.find(c=>!c.chalk),b=s?s.r?s.r.b:s:(G.save.d.builds||[]).find(b=>b.team&&b.team.length||b.worker);if(!b)return null;for(let i=0;i<16;i++){const a=(b.yaw||0)+(i%2?1:-1)*(i>>1)*.42,x=b.x+Math.sin(a)*6.4,z=b.z+Math.cos(a)*6.4;if(R.ok(x,z,.5))return[x,z,a+Math.PI,{},'site']}return null}
  /* ---- places ---- */
- const door=h=>h==='cottage'?cottage()||[...PLACES.firebed.slice(0,3),PLACES.firebed]:h==='van'?[263.7,61.6,1.05,[264.3,61.8]]:h==='yukon'?[-335.6,-21.4,-1.9,[-336.2,-21.8]]:h==='tent'?[18,157.9,2.2,[18.6,157.4]]:DOORS[h];
- const GATE=()=>{const o=W.dome&&W.dome.gates&&W.dome.gates[0];return o?[o.x+o.nx*6.6-o.nz*4.6,o.z+o.nz*6.6+o.nx*4.6,Math.atan2(o.nx,o.nz)+.25]:[182.4,-264.6,1.2]};
- function place(key){let p,k='';if(typeof key==='function'){p=key(ctx)||PLACES.loaf;k=p[4]||'loaf'}else if(Array.isArray(key))p=key;else if(key==='gate'){p=GATE();k=key}else if(key==='play'){p=[-331.5,-12.4,.4];k=key}else{p=PLACES[key];k=key}if(!p)return null;
+ const door=h=>h==='cottage'?cottage()||[...PLACES.firebed.slice(0,3),PLACES.firebed]:h==='van'?G.van&&G.van.door()||[263.7,61.6,1.05,[264.3,61.8]]:h==='yukon'?[-335.6,-21.4,-1.9,[-336.2,-21.8]]:h==='tent'?[18,157.9,2.2,[18.6,157.4]]:DOORS[h];
+ /* one man on each side of the road at the east gate: s 1 Ben Gvir, -1 the King's Servant */const GATE=s=>{const o=W.dome&&W.dome.gates&&W.dome.gates[0];return o?[o.x+o.nx*6.6-o.nz*4.6*s,o.z+o.nz*6.6+o.nx*4.6*s,Math.atan2(o.nx,o.nz)+.25*s]:s>0?[182.4,-264.6,1.2]:[179.2,-257.4,1.2]};
+ function place(key){let p,k='';if(typeof key==='function'){p=key(ctx)||PLACES.loaf;k=p[4]||'loaf'}else if(Array.isArray(key))p=key;else if(key==='gate'||key==='gate2'){p=GATE(key==='gate'?1:-1);k=key}else if(key==='play'){p=[-331.5,-12.4,.4];k=key}else{p=PLACES[key];k=key}if(!p)return null;
   const o=p[3]||{},q={x:p[0],z:p[1],yaw:p[2]===undefined?null:p[2],h:o.h===undefined?null:o.h,near:o.near||null,lift:o.lift||0,deck:o.deck||0,chair:o.chair||0,set:o.set||0,key:k||(typeof key==='string'?key:'')};
   if(q.h===null&&!q.lift&&!q.deck&&!q.set&&!R.ok(q.x,q.z,.3)){const f=R.nearFree(q.x,q.z,3);if(f){q.x=f[0];q.z=f[1]}}return q}
  const floor=q=>(q.h!==null||q.set)&&!q.deck?H(q.x,q.z):W.groundAt(q.x,q.z,H(q.x,q.z)+.4);
@@ -56,6 +57,7 @@ export function createLife(G,T){
  const RP={};
  function want(n){const l=n.L,id=l.id,p=pinned(id);if(p)return p;const h=sky().hour,B=l.tab;let b=B[0];for(const x of B)if(x[0]<=h)b=x;
   if(!inside(b)&&HOUSE_OF(id)&&(l.home||G.phone&&L.supper&&h>=18.9&&h<21.5&&!L.supper.ids.includes(id)&&!(id==='LAMPER'&&h<20.1)&&(id!=='RANGER'||ctx.rd%3===0)))return pin(id,'in:'+HOUSE_OF(id),'');
+  if(G.van){const w=G.van.want(n,b);if(w)return w}
   if(l.flee)return l.flee;
   if(l.wet){const r=RAIN[id];
    /* ten seconds of it first, with her face up. Then under her own awning */
@@ -78,7 +80,7 @@ export function createLife(G,T){
  const near=(n,r)=>{const c=G.camera.position;return(n.pos.x-c.x)**2+(n.pos.z-c.z)**2<r*r};
  function shutDoor(n,h){const t=G.things;if((DOORS[h]||h==='cottage')&&t.door){t.door(h,true);setTimeout(()=>t.door(h,false),900)}G.audio.play('door',{pos:n.pos,vol:.5})}
  /* set somebody on their way to a block's place. quick: be there now */
- function begin(n,w,quick){const l=n.L,o=w[3]||{},was=l.key,wasIn=l.st==='in';l.w=w;l.back=null;l.resume=undefined;l.a0=w[2]||'';l.i0=o.item||null;l.cy=o.cyc||null;l.v=o.v||1.6;l.put=!!o.put;l.tr=null;l.lead=0;/* he may have been on his way to a line */l.plain=!!o.plain||/^table/.test(w[1]);settle(l,false);l.asked=0;
+ function begin(n,w,quick){const l=n.L,o=w[3]||{},was=l.key,wasIn=l.st==='in';l.w=w;l.back=null;l.resume=undefined;l.a0=w[2]||'';l.i0=o.item||null;l.cy=o.cyc||null;l.v=o.v||1.6;l.put=!!o.put;l.tr=null;/* on the way to a line that is no longer wanted: do not start walking it on arrival */l.lead=0;l.lead=0;/* he may have been on his way to a line */l.plain=!!o.plain||/^table/.test(w[1]);settle(l,false);l.asked=0;
   if(typeof w[1]==='string'&&w[1].startsWith('on:')){const name=w[1].slice(3),t=line(name);if(t){const h0=since(sky().hour,w[0]);l.tr=t;l.key=name;l.kind='on';l.place=null;if(!o.loop&&h0>=t.T&&o.then){finishTrack(n,quick);return}l.o.i=0;at(t,h0,o.loop,l.o);l.stop=null;l.item=l.i0;l.act=l.a0;n.lift=0;l.side=0;HB.track(n,name,true);
     if(quick||!vis(n)&&!seen(l.o.x,l.o.z,1.7,95)){hide(n,false);n.sit=null;l.q=h0;setPos(n,l.o.x,l.o.z);n.yaw=n.face=l.o.yaw||0;l.st='track';n.go={v:0}}else{/* walk to where the line is now, and go on from there */hide(n,false);l.q=h0>8?h0+8:0;at(t,l.q,o.loop,l.o);l.st='go';l.lead=1;go(n,l.o.x,l.o.z)}still(n);return}}
   const k=w[1];l.house=null;if(typeof k==='string'&&(k.startsWith('in:')||k==='away'||k==='carried')){l.kind='in';l.key=k;const h=k.startsWith('in:')?k.slice(3):null;l.house=h;const p=k==='away'||k==='carried'?null:door(h);l.place=p?{x:p[0],z:p[1],yaw:p[2],h:null,near:null,lift:0,deck:0,key:k,step:p[3]}:null;
@@ -146,17 +148,17 @@ export function createLife(G,T){
  function crowd(){const c=G.camera.position,cap=G.phone?arcOn||L.supper&&sky().hour>18.6&&sky().hour<21.6?8:7:14;order.length=0;for(const n of T.list){if(n.hidden||n.none)continue;n._d=Math.hypot(n.pos.x-c.x,n.pos.z-c.z);if(n._d<(n.far||92)+6)order.push(n);else n.off=false}order.sort((a,b)=>a._d-b._d);let close=0;for(let i=0;i<order.length;i++){const n=order[i];if(n._d<40)close++;const off=i>=cap&&n._d>40;if(off!==!!n.off)n.off=off}
   if(close>cap){for(const id of RANK){const n=npcs[id],l=n&&n.L;if(l&&!l.home&&!n.by&&!n.hidden&&n._d<60&&HOUSE_OF(id)&&!(L.supper&&L.supper.ids.includes(id)&&sky().hour>17)){l.home=1;break}}}else if(close<cap-1)for(const n of list)if(n.L.home&&!(L.supper&&sky().hour>18.4&&sky().hour<21.5)&&!seen(...door(HOUSE_OF(n.L.id)).slice(0,2))){n.L.home=0;break}}
  /* a fight: they get out of the way, indoors if that is near */
- function fights(){const B=G.battle,on=!!(B&&(B.active||B.guardian));if(on){fightT=0;const f=B.foes&&B.foes[0],p=f&&f.pos||P();fx=p.x;fz=p.z}for(const n of list){const l=n.L;if(n.hidden||n.by||/^(BIBI|GUARD|GUARD2)$/.test(l.id)){if(!on)l.flee=null;continue}if(on&&!l.flee&&Math.min(Math.hypot(n.pos.x-fx,n.pos.z-fz),Math.hypot(n.pos.x-P().x,n.pos.z-P().z))<15){const h=HOUSE_OF(l.id),dr=h&&door(h);if(dr&&Math.hypot(dr[0]-n.pos.x,dr[1]-n.pos.z)<30&&Math.hypot(dr[0]-fx,dr[1]-fz)>6){l.flee=[0,'in:'+h,'',{v:4}];continue}
+ function fights(){const B=G.battle,on=!!(B&&(B.active||B.guardian));if(on){fightT=0;const f=B.foes&&B.foes[0],p=f&&f.pos||P();fx=p.x;fz=p.z}for(const n of list){const l=n.L;if(n.hidden||n.by||/^(BIBI|GUARD|GVIR)$/.test(l.id)){if(!on)l.flee=null;continue}if(on&&!l.flee&&Math.min(Math.hypot(n.pos.x-fx,n.pos.z-fz),Math.hypot(n.pos.x-P().x,n.pos.z-P().z))<15){const h=HOUSE_OF(l.id),dr=h&&door(h);if(dr&&Math.hypot(dr[0]-n.pos.x,dr[1]-n.pos.z)<30&&Math.hypot(dr[0]-fx,dr[1]-fz)>6){l.flee=[0,'in:'+h,'',{v:4}];continue}
      let b=null,bs=-1;for(let i=0;i<14;i++){const a=i*.449,x=fx+Math.sin(a)*21,z=fz+Math.cos(a)*21;if(!R.ok(x,z,.5)||Math.abs(H(x,z)-n.pos.y)>6)continue;const s=30-Math.hypot(x-n.pos.x,z-n.pos.z);if(s>bs){bs=s;b=[x,z,Math.atan2(fx-x,fz-z),{},'safe']}}if(b)l.flee=[0,b,'',{v:4}]}else if(!on&&fightT>3.5&&l.flee)l.flee=null}}
  /* ---- everything set up ---- */
  function tables(){ctx=look();for(const n of list){const l=n.L;l.tab=DAYS[l.id](ctx)}arcL=null}
- function all(){for(const n of list){n.by=null;const l=n.L;l.flee=null;l.home=0;l.wetT=-99;settle(l,false);l.w=null;l.st='at';n.go=null;l.path=null;l.lead=0;l.side=0;l.hold=0}queue.length=0;arcOn=G.save.d.quest==='end';tables();HB.reset();sig=signOf();for(const n of list)think(n,true);calmT=0}
- const signOf=()=>{const d=G.save.d;return sky().day+d.quest+d.sigils.length+(d.flags.dome?1:0)+(d.flags.ended?1:0)+(D().mom.savbeam?1:0)+(cottage()?1:0)+(sky().hour>=17?1:0)};
+ function all(){for(const n of list){n.by=null;const l=n.L;l.flee=null;l.home=0;l.wetT=-99;settle(l,false);l.w=null;l.st='at';n.go=null;l.path=null;l.lead=0;l.side=0;l.hold=0}queue.length=0;arcOn=G.save.d.quest==='end';tables();HB.reset();sig=signOf();if(G.van)G.van.snap();for(const n of list)think(n,true);calmT=0}
+ const signOf=()=>{const d=G.save.d;return sky().day+d.quest+d.sigils.length+(d.flags.dome?1:0)+(W.dome&&W.dome.closed?1:0)+(d.flags.ended?1:0)+(d.asks&&d.asks.done&&d.asks.done.tub?1:0)+(D().mom.savbeam?1:0)+(cottage()?1:0)+(sky().hour>=17?1:0)};
  const L=G.life={get D(){return D()},get ctx(){return ctx},supper:null,list,_:{R,line,PLACES,queue,npcs,look,vis,dress},
   calm:()=>calmT,seen,road:R.line,way:R.way,
   where(id){const n=npcs[id];if(!n||n.none)return null;const l=n.L,o=l?l.out:(n.out||(n.out={}));o.x=n.pos.x;o.z=n.pos.z;o.key=l?l.key:'';o.act=l?l.act:'';o.in=!!n.hidden;return o},
   seat(key){for(const n of list)if(!n.hidden&&n.L.place&&n.L.place.key===key&&n.L.kind==='at')return n.L.id;return null},
-  claim(id,by){const n=npcs[id];if(!n||!n.L||n.none||pinned(id)||n.by&&n.by!==by&&n.by!=='self')return false;if(n.L.mine)HB.drop(n);n.by=by;return true},
+  claim(id,by){const n=npcs[id];if(!n||!n.L||n.none||pinned(id)||n.by&&n.by!==by&&n.by!=='self')return false;if(n.L.mine)HB.drop(n);if(G.van)G.van.let(id);n.by=by;return true},
   release(id,by){const n=npcs[id];if(!n||!n.L||n.by!==by)return false;n.by=null;settle(n.L,false);n.L.w=null;if(n.L.st==='at')n.L.up=n.L.place&&n.L.place.near||null;think(n,false);return true},
   send(id,to,{speed=1.6,act='',item=null,face,sit}={}){const n=npcs[id];if(!n||!n.L||n.none)return Promise.resolve(false);const l=n.L;settle(l,false);l.back=null;l.resume=undefined;if(l.tr){HB.track(n,l.key,false);l.tr=null}l.up=l.st==='at'&&l.place&&l.place.near||null;if(l.st==='at'&&typeof to==='string'&&l.key===to&&!n.hidden&&l.place){l.act=act;l.item=item;l.cy=null;still(n);return Promise.resolve(true)}const pts=Array.isArray(to)&&Array.isArray(to[0])?to:null,e=pts?pts[pts.length-1]:null,p=pts?{x:e[0],z:e[1],yaw:null,h:null,near:null,lift:0,deck:0,key:''}:place(to);if(!p)return Promise.resolve(false);
    if(n.hidden){hide(n,false);n.pos.y=W.groundAt(n.pos.x,n.pos.z,H(n.pos.x,n.pos.z)+.4)}if(typeof face==='number')p.yaw=face;else if(face)p.yaw=Math.atan2(face.x-p.x,face.z-p.z);if(p.yaw===undefined)p.yaw=null;l.kind='at';l.house=null;l.place=p;l.key=p.key;l.a0=act;l.i0=item;l.cy=null;l.v=speed;l.put=false;l.lead=0;l.st='go';l.act='';l.item=item;l.w=l.w||null;l.plain=false;l.pts=pts?[[n.pos.x,n.pos.z],...pts]:null;const pr=new Promise(ok=>{l.res=ok});if(p.near)go(n,p.near[0],p.near[1]);else go(n,p.x,p.z);
@@ -169,6 +171,7 @@ export function createLife(G,T){
   arc:()=>arcList(),gather(){arcOn=true;arcAway=0;arcL=null;for(const id of arcList()){const n=npcs[id],l=n.L;if(l.mine)HB.drop(n);n.by=null;l.flee=null;l.home=0;l.w=null;n.off=false;think(n,true);n.model.root.visible=true}},
   jump(h){const s=sky();if(s.setHour)s.setHour(h);sig='';age=99;all()},
   reset(){booted=true;age=0;arcAway=0;const had=D();if(had.sd===undefined&&quest()>=9)had.sd=1;for(const k in TR)delete TR[k];R.clear();all()},
+  quick(n,w){begin(n,w,true);n.L.w=w},
   /* Will leans on somebody: they step aside */
   aside(n){const l=n.L;if(!l||l.st!=='at'||n.sit!==null&&n.sit!==undefined||n.lift||l.hold>0||n.by)return;const c=P(),a=Math.atan2(n.pos.x-c.x,n.pos.z-c.z);for(const k of[.9,-.9,1.5,-1.5,0]){const x=n.pos.x+Math.sin(a+k)*1.1,z=n.pos.z+Math.cos(a+k)*1.1;if(R.ok(x,z,.35)){const cy=l.cy,q=l.place;l.place={...(q||{}),x,z,near:null,step:null,h:null,yaw:q&&q.yaw!==null?q.yaw:n.face};l.st='go';l.act='';l.cy=cy;l.back=q;l.backT=5;go(n,x,z);return}}},
   update(dt){age+=dt;const on=live(),pl=G.mode==='play'||G.mode==='build';if(!booted&&G.save.d&&G.time>.05){booted=true;all()}
@@ -184,7 +187,7 @@ export function createLife(G,T){
     HB.update(dt,pl)}
    else for(const n of list)dress(n,dt);
    sculpt(dt);FIN.update(dt);
-   for(const k of['voice','things','pack','small','moments','tales'])if(G[k]&&G[k].update)try{G[k].update(dt)}catch(e){if(!L.err){L.err=1;console.error('life '+k,e)}}}};
+   for(const k of['voice','things','van','pack','small','moments','tales'])if(G[k]&&G[k].update)try{G[k].update(dt)}catch(e){if(!L.err){L.err=1;console.error('life '+k,e)}}}};
  const q0=()=>quest();
  /* bodies are made ahead of time while a menu, a talk or the title is up, never two in one frame */
  function sculpt(dt){if(G.mode==='play'||G.mode==='build'||(sculptT-=dt)>0)return;sculptT=.35;let b=null,bd=1e9;for(const n of T.list){if(n._m||n.none)continue;const d=Math.hypot(n.pos.x-P().x,n.pos.z-P().z)+(n.hidden?60:0);if(d<bd){bd=d;b=n}}if(b&&(turn=!turn))b.model.root.visible=false;else{/* and the long walks are worked out then too */const k=WALKS.find(k=>!TR[k]);if(k&&booted)line(k)}}
@@ -194,4 +197,4 @@ export function createLife(G,T){
  const HB=createHabits(G,T,L,{R,H,secs,since,place,begin,think,go,arrive,cycle,hide,setPos,vis,seen,near,line,still,PLACES,LAMPT,door,want,list,settle});L.habits=HB;
  const FIN=createFinale(G,T,L);L.finale=FIN.finale;
  G.on('waited',all);G.on('slept',all);G.on('built',()=>{R.clear();for(const k of['toTea','toCamp2','toLodge','homeRun'])delete TR[k]});G.on('quest',()=>{sig=''});
- G.moments=createMoments(G);G.tales=createTales(G);return L}
+ G.moments=createMoments(G);G.tales=createTales(G);G.van=createVan(G,T,L);return L}

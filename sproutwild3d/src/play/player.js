@@ -16,7 +16,7 @@ export function createPlayer(G){
  I.jump=j=>{vel.y=j;P.grounded=false;P.swimming=false;P.diving=false;I.coyote=0;I.buf=0;I.air=0;I.peak=pos.y;I.jumped=true;P.noise=Math.max(P.noise,.4);snd('jump',{pos});fx('burst','dust',pos,{n:6,size:.6})};
  const aim=createPlayerAim(G,P,I),bond=createPlayerBond(G,P,I),cam=createPlayerCamera(G,P);
  const pic={pos:V(),look:V(),fov:0},put=(v,a,d)=>{a=a?a.position||a.pos||a:d;Array.isArray(a)?v.set(a[0],a[1],a[2]):v.set(a.x,a.y===undefined?H(a.x,a.z)+1.4:a.y,a.z)};
- P.bond=b=>bond.start(b);P.unbond=()=>bond.stop('you');P.shot=(o,back)=>{if(o){put(pic.pos,o.pos,G.camera.position);put(pic.look,o.look,pos);pic.fov=o.fov||0}cam.shot(o,back)};Object.defineProperty(P,'picture',{get:()=>cam.hold()?pic:null});P.resetCam=()=>cam.behind();P.arcAt=aim.arcAt;P.nudge=k=>cam.nudge(k);P.view=(t,o)=>cam.view(t,o);Object.defineProperty(P,'stood',{get:()=>bond.stood});
+ P.bond=(b,o)=>bond.start(b,o);P.unbond=()=>bond.stop('you');P.shot=(o,back)=>{if(o){put(pic.pos,o.pos,G.camera.position);put(pic.look,o.look,pos);pic.fov=o.fov||0}cam.shot(o,back)};Object.defineProperty(P,'picture',{get:()=>cam.hold()?pic:null});P.resetCam=()=>cam.behind();P.arcAt=aim.arcAt;P.nudge=k=>cam.nudge(k);P.view=(t,o)=>cam.view(t,o);Object.defineProperty(P,'stood',{get:()=>bond.stood});
 
  /* ---- small sequences (fades) that run on game time ---- */
  const run=list=>{I.seq=list;I.seqT=0};
@@ -52,7 +52,7 @@ export function createPlayer(G){
  function slip(dt){const n=Math.min(8,Math.max(1,Math.ceil(Math.hypot(vel.x,vel.z)*dt/.22))),h=dt/n;let bumped=false;
   for(let i=0;i<n;i++){const ox=pos.x,oz=pos.z,oy=pos.y;let dx=vel.x*h,dz=vel.z*h;if(!dx&&!dz){G.world.collide(pos,P.radius);iron();if(bad())pos.set(ox,oy,oz);continue}
    if(wall(ox,oz,dx,dz)){/* take the uphill part out and go along the cliff */grade(ox+dx*2,oz+dz*2);const s=I.slope||1,ux=I.gx/s,uz=I.gz/s,k=dx*ux+dz*uz;if(k>0){dx-=ux*k*1.02;dz-=uz*k*1.02;const kv=vel.x*ux+vel.z*uz;if(kv>0){vel.x-=ux*kv;vel.z-=uz*kv}}if(wall(ox,oz,dx,dz)){dx=dz=0;bumped=true}}
-   pos.x=clamp(ox+dx,-EDGE,EDGE);pos.z=clamp(oz+dz,-EDGE,EDGE);const wx=pos.x,wz=pos.z;G.world.collide(pos,P.radius);if(iron()){bumped=true;G.world.collide(pos,P.radius);iron()}if(bad())pos.set(ox,oy,oz);
+   pos.x=ox+dx;pos.z=oz+dz;if(ox<1000){pos.x=clamp(pos.x,-EDGE,EDGE);pos.z=clamp(pos.z,-EDGE,EDGE)}const wx=pos.x,wz=pos.z;G.world.collide(pos,P.radius);if(iron()){bumped=true;G.world.collide(pos,P.radius);iron()}if(bad())pos.set(ox,oy,oz);
    /* being pushed by a wall must not lift you up a cliff either */
    if((Math.abs(pos.x-wx)>.01||Math.abs(pos.z-wz)>.01)){bumped=true;if(P.grounded&&ground(pos.x,pos.z,pos.y)-oy>STEP+.3){pos.x=ox;pos.z=oz}}
    if(P.grounded){const g=ground(pos.x,pos.z,pos.y);if(g>pos.y)pos.y=g}}
@@ -184,7 +184,7 @@ export function createPlayer(G){
 
  G.on('newgame',()=>{I.seq=null;if(P.bonded)bond.stop('reset');if(I.blackout)fade(0,.01);P.hp=100;P.dead=false;P.stamina=100;P.bondEnergy=1;P.sneaking=false;P.frozen=false;P.camPitch=cam.rest();P.teleport(SPOTS.spawn[0],SPOTS.spawn[1],Math.PI);cam.behind()});
  G.on('loaded',()=>{I.seq=null;if(P.bonded)bond.stop('reset');if(I.blackout)fade(0,.01);const d=G.save.d,q=d.pos;P.dead=false;P.frozen=false;P.hp=d.player&&d.player.hp>0?d.player.hp:100;P.stamina=100;P.bondEnergy=d.player&&d.player.bond!==undefined?d.player.bond:1;bond.stood=!!(d.player&&d.player.stood);P.camPitch=cam.rest();if(q&&isFinite(q[0])&&isFinite(q[1]))P.teleport(q[0],q[1],q[2]||0);else P.teleport(SPOTS.spawn[0],SPOTS.spawn[1],Math.PI);cam.behind()});
- G.on('saving',d=>{const w=P.swimming||P.diving||!P.grounded?shore:pos;d.pos=[+w.x.toFixed(2),+w.z.toFixed(2),+P.yaw.toFixed(2)];d.player={hp:P.hp,bond:+P.bondEnergy.toFixed(2)};if(bond.stood)d.player.stood=1});
+ G.on('saving',d=>{const w=P.swimming||P.diving||!P.grounded?shore:pos,q=G.inside&&G.inside.door;d.pos=q?q.map(n=>+n.toFixed(2)):[+w.x.toFixed(2),+w.z.toFixed(2),+P.yaw.toFixed(2)];d.player={hp:P.hp,bond:+P.bondEnergy.toFixed(2)};if(bond.stood)d.player.stood=1});
  G.on('mode',({to})=>{if(to!=='play'){aim.cancel();if(to!=='menu'){vel.x=vel.z=0}}});
  G.on('healed',()=>{P.hp=P.maxHp});
  pos.y=H(pos.x,pos.z);return P}

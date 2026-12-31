@@ -5,7 +5,7 @@
      book.ph[sp]=1..3         how far its fight got   book.own[page][key]  things your first buddy did with you
      book.kept[sp]=1          a Guardian's page that was finished before there were greetings and days out. It stays finished: the two new notes are added only once they are done
    A page belongs to a family: a grown form that never roams shares the page of the small one, so growing loses nothing. */
-import {WILDS,BANKS,livesIn,EVO,SPECIES,GUARDIANS,sp as spOf} from '../core/data.js';import * as SENSE from '../play/wild-sense.js';
+import {WILDS,livesIn,EVO,SPECIES,GUARDIANS,sp as spOf} from '../core/data.js';import * as SENSE from '../play/wild-sense.js';
 export const PAY=4,PAY_STAR=10;
 /* what to do, and what it says once you have done it. Meant to be read aloud, so short */
 const SAY={seen:['See one','Saw one'],calmed:['Calm one','Calmed one'],calmed2:['Calm two','Calmed two'],calmed3:['Calm three','Calmed three'],unseen:['Calm one that never saw you','Calmed one that never saw you'],behind:['Light one from behind','Lit one from behind'],
@@ -33,27 +33,42 @@ const PAGES={
  HONKOLITH:['fed','watched','behind','kin',['Watch one direct traffic','Watched a HONKOLITH direct traffic']],
  CODPIECE:['open','unseen','asleep','calmed2',['Watch one open and shut for no reason','Watched a CODPIECE open and shut for no reason']],
  NEIGHSAYER:['perfect','open','kin','unseen',['Watch a body and a head disagree','Watched a NEIGHSAYER disagree with itself']],
- TOADHOLE:['calmed3','fed','asleep','night',['Watch one burp up a boot','Watched a TOADHOLE burp up a boot']]};
+ TOADHOLE:['calmed3','fed','asleep','night',['Watch one burp up a boot','Watched a TOADHOLE burp up a boot']],
+ RIVETROUT:['perfect','calmed2','behind','fed',['Watch one lose to the river','Watched a RIVETROUT lose to the river']],
+ DANGIT:['fed','unseen','watched','night',['Watch one eat a bumper','Watched a DANGIT eat a bumper']],
+ FLAMINGONE:['calmed2','behind','asleep','fed',['Look away from one. Look back','Looked back at a FLAMINGONE. It was closer']],
+ HAGWASH:['perfect','open','behind','calmed2',['Listen to one sing','Listened to a HAGWASH sing. And the rest']],
+ NICKELKID:['calmed3','unseen','watched','fed',['Watch one charge the wrong thing','Watched a NICKELKID charge the wrong thing']],
+ SOURPUFF:['fed','behind','kin','calmed3',['Watch one push something off','Watched a SOURPUFF push something off']],
+ OHFER:['calmed2','watched','kin','night',['Watch one swing and miss','Watched an OHFER swing and miss']],
+ BLIMPLE:['unseen','fed','asleep','night',['Watch one leak','Watched a BLIMPLE leak']],
+ RETCHLING:['calmed2','fed','behind','unseen',['Watch one be sick politely','Watched a RETCHLING be sick politely']],
+ OOMPAPAW:['calmed3','kin','night','asleep',['Sit through the song','Sat through the whole OOMPAPAW song']]};
 /* the same for all four: they live in one place each and never roam */
 const GUARDIAN=['shield','knees','lit','greet'],LATER={greet:1,day:1},BEFORE=['seen','shield','knees','lit'],START=['bond','lv10'];
 /* ---- who is who ---- */
-const FROM={};for(const k in EVO)FROM[EVO[k]]=k;
-const WILD=new Set();for(const k in WILDS)for(const q of livesIn(k))WILD.add(q[0]);for(const q of BANKS.t)WILD.add(q[0]);
+const FROM={};for(const k in EVO)FROM[EVO[k]]=k;for(const s of SPECIES)if(s.base&&!FROM[s.id])FROM[s.id]=s.base;
+const WILD=new Set();for(const k in WILDS)for(const q of livesIn(k))WILD.add(q[0]);
+/* everybody who can really be found somewhere. A kind with a page of its own that lives nowhere yet keeps that page, and is not counted until it has a home */
+const HOME=new Set(WILD);for(const id in PAGES)WILD.add(id);
 const GUARD=new Set(GUARDIANS.map(g=>g.sp)),line=id=>{const L=[id];while(EVO[L[L.length-1]])L.push(EVO[L[L.length-1]]);return L};
 export const STARTERS=SPECIES.map(s=>s.id).filter(id=>EVO[id]&&!FROM[id]&&!WILD.has(id)&&!GUARD.has(id));
 /* the page a kind is written on */
 export const pageOf=id=>{while(FROM[id]&&!WILD.has(id)&&!GUARD.has(id))id=FROM[id];return id};
-const note=(k,star)=>{const three=/^(\w+?)([23])$/.exec(k),key=three&&k!=='lv10'?three[1]:k;return{key,need:key!==k?+three[2]:1,todo:SAY[k][0],past:SAY[k][1],star:!!star}};
+/* the two that need the BOND say nothing before the patch */let shut=()=>false;
+const note=(k,star)=>{const three=/^(\w+?)([23])$/.exec(k),key=three&&k!=='lv10'?three[1]:k;return{key,need:key!==k?+three[2]:1,get todo(){return(key==='bond'||key==='kin')&&shut()?'???':SAY[k][0]},past:SAY[k][1],star:!!star}};
 const BOOK={};for(const s of SPECIES){const id=pageOf(s.id);if(BOOK[id])continue;const wild=WILD.has(id);let L;
  if(GUARD.has(id))L=[{...note('meet'),key:'seen'},...GUARDIAN.map(k=>note(k)),note('day',1)];
  else if(wild){const p=PAGES[id]||['calmed','unseen','fed','behind',['Watch its habit','Watched its habit']],q=p[p.length-1];L=[note('seen'),...p.slice(0,-1).map(k=>note(k)),{key:'quirk',need:1,todo:q[0],past:q[1],star:true}]}
  else L=[note('seen'),...START.map(k=>note(k)),note('grew',1)];
  BOOK[id]=L}
 export const pageIds=()=>Object.keys(BOOK);
+/* a few who keep hours of their own, in words of their own */
+const WHEN={RETCHLING:'Mornings. It is never late.',SOURPUFF:'Up all night. Asleep on your things by day.'};
 /* where and when one can be found, straight from the rules that put it there */
-export function habitat(id){const at=h=>{try{return SENSE.isOut(id,h)}catch(e){return false}};const where=Object.keys(WILDS).filter(r=>livesIn(r).some(q=>q[0]===id));if(BANKS.t.some(q=>q[0]===id))where.push('BANKS');let day=0,dark=0,n=0;for(let h=.25;h<24;h+=.5){let o=true;try{o=SENSE.isOut?SENSE.isOut(id,h):true}catch(e){}if(o){n++;h>=9&&h<=15?day++:h<4||h>21.5?dark++:0}}
- return{where,only:n<47,night:n<47&&dark>0&&!day,when:n>=47?'Up by day, asleep at night.':dark&&!day?at(18)&&at(5)?'Out from dusk to dawn.':'Only out at night.':!dark&&!day?'Only out at dawn and at dusk.':'Comes and goes.'}}
-export function createNotes(G){
+export function habitat(id){const at=h=>{try{return SENSE.isOut(id,h)}catch(e){return false}};const where=Object.keys(WILDS).filter(r=>livesIn(r).some(q=>q[0]===id));let day=0,dark=0,n=0;for(let h=.25;h<24;h+=.5){let o=true;try{o=SENSE.isOut?SENSE.isOut(id,h):true}catch(e){}if(o){n++;h>=9&&h<=15?day++:h<4||h>21.5?dark++:0}}
+ return{where,only:n<47,night:n<47&&dark>0&&!day||!!(SENSE.NOCTURNAL||{})[id],when:WHEN[id]?WHEN[id]:n>=47?'Up by day, asleep at night.':dark&&!day?at(18)&&at(5)?'Out from dusk to dawn.':'Only out at night.':!dark&&!day?'Only out at dawn and at dusk.':'Comes and goes.'}}
+export function createNotes(G){shut=()=>!!G.bond&&!G.bond.on;
  const D=()=>G.save.d,gold=new Set();let ready=false,turn=0,t=0,owed=0,oweT=0;const ids=pageIds();
  const book=()=>{const b=D().book=D().book||{};for(const k of['paid','met','ph','own','kept'])if(!b[k])b[k]={};return b};
  const mine=()=>D().party.concat(D().box),lit=id=>GUARDIANS.some(g=>g.sp===id&&D().sigils.includes(g.sigil));
@@ -77,7 +92,7 @@ export function createNotes(G){
  function settleAll(){let s=0;for(const id of ids)s+=settle(id,true);if(s)G.save.give('petal',s,true);return s}
  const starters=()=>{const p=STARTERS.filter(id=>line(id).some(q=>D().caught[q]||mine().some(b=>b.sp===q)));return p};
  /* every kind that can really be met in this valley. Before you choose, one of the three counts, whichever it will be */
- const real=()=>{const s=new Set(),add=id=>{for(const q of line(id))s.add(q)};for(const id of WILD)add(id);for(const id of GUARD)s.add(id);const p=starters();for(const id of p.length?p:STARTERS.slice(0,1))add(id);return s};
+ const real=()=>{const s=new Set(),add=id=>{for(const q of line(id))s.add(q)};for(const id of HOME)add(id);for(const id of GUARD)s.add(id);const p=starters();for(const id of p.length?p:STARTERS.slice(0,1))add(id);return s};
  const N={
   list(id){id=pageOf(id);return page(id).map(q=>{const done=!!paid(id)[q.key];return{key:q.key,text:done?q.past:q.todo,n:done?q.need:Math.min(q.need,count(id,q.key)),need:q.need,star:q.star,done}})},
   knows:id=>gold.has(id)||gold.has(pageOf(id)),left,

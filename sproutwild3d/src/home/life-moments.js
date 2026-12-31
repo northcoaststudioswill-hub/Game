@@ -82,7 +82,7 @@ export function createMoments(G){const P=()=>G.player,W=G.world,npc=id=>G.town&&
   if(n>0&&since('shells')>0&&(o.mom.shells!==undefined||h>10)&&(h>=10||since('shells')>1)&&(h>=10||far(...PICNIC)>70))shell(Math.min(3,Math.max(1,Math.min(since('shells'),3))));
   if(run)return;
   if(n>=2&&!o.mom.savbeam&&h>=8.5&&h<21&&c>=4&&far(...SQ)<27&&P().grounded){go('sav',sav);return}
-  if(L().supper&&h>=18.95&&h<21.4&&far(...TABLE)<60){go('supper',supper);return}
+  if(L()&&L().supper&&h>=18.95&&h<21.4&&far(...TABLE)<60){go('supper',supper);return}
   if(c<8||busyT<40)return;
   if(n>0&&since('shells')>0&&h>=6.2&&h<9.8&&far(...PICNIC)<42&&far(...PICNIC)>2.5){go('shells',shells);return}
   if(day()%2===0&&since('escape')>=4&&day()>=2&&h>=16&&h<17.9&&far(0,-20)<52&&!['wake','berries','starter','meadow','first','bond'].includes(q)&&(G.sky.wet||0)<.3){go('escape',escape);return}

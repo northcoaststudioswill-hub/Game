@@ -1,0 +1,40 @@
+/* 6. THE SMILE IN THE WOODS. The Elder's false teeth have run off. In the dark of Squire's Woods something grins at you at knee height, clacks, giggles, and is gone again. Three sprouts of light and it is the
+   happiest CLOVERIMP in the valley, and it is still wearing them. Afterwards they share: one day he has the teeth, the next day it sits on his porch rail and has the teeth. */
+import {THREE,MAT,GLOWMAT,damp,clamp} from '../core/kit.js';
+const WOODS=[22,246],NIGHT=[20.2,4.8],sin=Math.sin,cos=Math.cos;
+/* a pair of teeth on a head. o: {on: the head bone, y, z: where the mouth is, in metres from it, s: how big}. open 0..1 */
+export function teethOn(K,q){const g=new THREE.Group(),u=K.make('teethUp'),l=K.make('teethLow');g.add(u,l);K.add(g);const p=new THREE.Vector3(),r=new THREE.Quaternion(),off=new THREE.Vector3(),T={g,open:0,k:0,n:0,t:1,
+  /* n quick bites */clack(n=3){T.n=n;T.k=1},set(o){Object.assign(q,o)},/* in the dark they shine by themselves */shine(on){u.material=l.material=on?GLOWMAT:MAT},dt(dt){if(T.k>0){T.k-=dt*(q.fast||9);if(T.k<=0&&--T.n>0)T.k=1;if(T.k<=0||T.k>.5&&T.hit){T.hit=0}if(T.k<.5&&!T.hit){T.hit=1;if(!q.quiet&&K.near(g.position,30))K.snd('clack',g.position,{vol:q.vol||.7,rate:q.rate||1})}}
+   T.open=damp(T.open,T.k>0?Math.sin(Math.min(1,T.k)*3.14):q.gap||0,40,dt);l.rotation.x=T.open*.55;u.rotation.x=-T.open*.28;const b=q.on&&q.on();if(!b){g.visible=false;return}g.visible=!(q.off&&q.off());b.getWorldPosition(p);b.getWorldQuaternion(r);off.set(0,q.y||0,q.z||0).applyQuaternion(r);g.position.copy(p).add(off);g.quaternion.copy(r);g.scale.setScalar(q.s||1)}};g._on=1;return T}
+const imp=(K,x,z,dark)=>{const b=K.body('CLOVERIMP',x,z,{dark,yaw:Math.atan2(K.P.pos.x-x,K.P.pos.z-z)}),t=teethOn(K,{on:()=>b.model.head,...GRIN,off:()=>!b.model.root.parent});b.teeth=t;b.veil=()=>{t.g.visible=false};b.after=dt=>t.dt(dt);return b};
+const chatter=(K,b,a=.8,c=2.6)=>{let t=.5;K.every(dt=>{if((t-=dt)>0)return;t=K.rnd(a,c);b.teeth.clack(1+(Math.random()*4|0));if(Math.random()<.3&&b.speed<.5)b.play('happy')})};
+/* on the way home, and while the Elder gets them back */
+const home=K=>{const p=K.mem.at,q=p&&K.near(p,40)?p:K.spot(K.P.pos.x+sin(K.P.camYaw)*8,K.P.pos.z+cos(K.P.camYaw)*8,4)||[K.P.pos.x+1,K.P.pos.z+1],b=K.imp=imp(K,q[0],q[1],0);b.play('happy');K.follow(b);chatter(K,b);const g=K.glow(b.pos,{color:'#ffb0dc',r:3.5,k:.22,y:.9})};
+export default {id:'teeth',who:'ELDER',name:'The smile in the woods',when:c=>c.n>=1&&c.q>=10,
+ open:['Thomething ran off with my teef.','It wath THMILING.'],yes:['I will find them','Not now'],todo:'Get the Elder his teeth back',
+ steps:[
+  {do:'hour',hour:NIGHT,at:WOODS,r:62,text:"Squire's Woods, after dark. Follow the clacking"},
+  {do:'play',hour:NIGHT,at:WOODS,r:62,leash:95,text:'Throw sprouts at the grin in the dark',run:async K=>{
+   const at=K.spot(...WOODS,7)||WOODS,b=imp(K,at[0],at[1],1),T=b.teeth,mesh=b.model.root.children,gl=K.glow(b.pos,{color:'#ffe9ee',r:2.6,k:0,y:.45});let hits=0,shy=0,busy=false;
+   /* far off you only see the teeth */
+   K.every(dt=>{const d=K.far(b.pos),see=d<7.5||hits>0;for(const m of mesh)m.visible=see;if(!b.to)b.yaw=Math.atan2(K.P.pos.x-b.pos.x,K.P.pos.z-b.pos.z)+sin(K.G.time*2.3)*.25;b.up=b.to?0:Math.abs(sin(K.G.time*3.1))*.05;T.shine(!see);T.set({s:GRIN.s+(see?0:clamp(1+(d-7)*.18,0,3.6))});gl.set({k:see?0:.32})});chatter(K,b,.7,1.9);
+   const flit=async()=>{if(busy)return;busy=true;T.clack(9);K.snd('giggle',b.pos,{vol:.8});await K.wait(.25);let p=null;for(let i=0;i<14&&!p;i++){const a=Math.atan2(b.pos.x-K.P.pos.x,b.pos.z-K.P.pos.z)+K.rnd(-1.3,1.3),r=K.rnd(9,13),x=b.pos.x+sin(a)*r,z=b.pos.z+cos(a)*r;if(Math.hypot(x-WOODS[0],z-WOODS[1])<44)p=K.spot(x,z,2.5)}p=p||K.spot(...WOODS,14)||at;K.fx('burst','leaf',b.pos,{n:8});await b.go(p[0],p[1],8.5);b.play('notice');await K.wait(.3);busy=false};
+   b.pos.up=1.15;K.point(()=>K.far(b.pos)<30?b.pos:null);K.mark({pos:()=>b.pos,r:.75,h:.9,pri:3,when:()=>hits<3,hit(s){if(busy&&hits>=3)return'back';hits++;b.model.setDark(1-hits/3);b.model.flash('#fff0a8',1);K.fx('burst','light',b.pos.clone().setY(b.pos.y+.5),{color:'#fff0a8',n:16});K.snd('shine',b.pos);if(hits<3)flit();return'back'}});
+   K.every(()=>{if(busy||hits>=3||shy>2)return;const d=K.far(b.pos);if(d<(K.P.sneaking?2.6:6)){shy++;flit()}});
+   await K.until(()=>hits>=3);b.stop();busy=true;K.mem.at=null;
+   K.scene(1);const P=K.P.pos,a=Math.atan2(P.x-b.pos.x,P.z-b.pos.z),y=b.pos.y;b.yaw=a+.12;const o=K.tall?2.7:2.35;K.cam({pos:[b.pos.x+sin(a+.35)*o,y+.75,b.pos.z+cos(a+.35)*o],look:[b.pos.x,y+.5,b.pos.z],fov:K.tall?44:36,t:.6});
+   b.model.setDark(0);T.set({s:GRIN.s});K.snd('calm',b.pos);K.fx('ring',b.pos,{color:'#ffd0ee',r:5,t:1});const g=K.glow(b.pos,{color:'#ffc0e6',r:4,k:0,y:1.1});K.during(1.2,k=>g.set({k:k*.35}));await K.wait(.7);K.fx('burst','light',b.pos.clone().setY(y+.6),{color:'#fff0a8',n:30});K.fx('burst','heart',b.pos.clone().setY(y+.9),{n:8});b.play('happy');T.clack(3);await K.wait(1.1);b.play('happy');T.clack(12);K.snd('giggle',b.pos);await K.wait(1.5);
+   K.mem.at=[+b.pos.x.toFixed(2),+b.pos.z.toFixed(2)];K.scene(0)}},
+  {do:'back',text:'Take the smile home to the Elder',also:home,then:async K=>{const n=K.npc('ELDER'),b=K.imp,P=K.P.pos;b.held=1;b.stop();K.scene(1);
+   /* the two of them from the side: the old man left, the grin right */
+   const a=Math.atan2(P.x-n.pos.x,P.z-n.pos.z),s=[n.pos.x+sin(a)*1.2,n.pos.z+cos(a)*1.2];const q=Math.atan2(s[0]-n.pos.x,s[1]-n.pos.z),mx=(s[0]+n.pos.x)/2,mz=(s[1]+n.pos.z)/2,y=n.pos.y,R=K.tall?4.3:3.3,C=K.G.camera.position,side=cos(q+1.57-Math.atan2(C.x-n.pos.x,C.z-n.pos.z))>0?1.45:-1.45;b.stop();b.pos.set(s[0],n.pos.y,s[1]);n.yaw=n.face=q;b.yaw=q+Math.PI;K.stand(mx-sin(q+side)*1.5,mz-cos(q+side)*1.5,q+side);
+   K.cam({pos:[mx+sin(q+side)*R,y+1.35,mz+cos(q+side)*R],look:[mx,y+(K.tall?1:.9),mz],fov:K.tall?50:40,t:0});K.face('ELDER',{x:s[0],z:s[1]});await K.wait(.8);b.yaw=Math.atan2(n.pos.x-b.pos.x,n.pos.z-b.pos.z);b.teeth.clack(5);await K.wait(.9);
+   /* they fly over, end over end, and he catches them where they belong */
+   const T=b.teeth,g=T.g,A=g.position.clone(),h=n.model.root.getObjectByName('head'),B=new THREE.Vector3();b.after=null;b.play('strong');K.snd('sprout_throw',A);const s0=g.scale.x;await K.during(.75,k=>{h.getWorldPosition(B);B.x+=sin(n.yaw)*.17;B.z+=cos(n.yaw)*.17;B.y+=.04;g.position.lerpVectors(A,B,k);g.position.y+=sin(k*3.14)*.9;g.rotation.set(k*12.56,n.yaw,0);g.scale.setScalar(s0+(MOUTH.s-s0)*k)});
+   K.snd('clang',n.pos,{vol:.5});K.snd('clack',n.pos);const E=teethOn(K,{on:()=>h,...MOUTH});g._on=0;g.visible=false;K.every(dt=>E.dt(dt));E.clack(4);K.once('ELDER','laugh');K.fx('burst','star',B,{n:10,color:'#ffffff',size:.6});b.play('happy');K.mood('ELDER','joy');await K.wait(.8);n._m.play(null);await K.wait(.45);h.getWorldPosition(B);const z=n.yaw+(sin(q+side-n.yaw)>0?.42:-.42),c=K.tall?1.95:1.7;K.cam({pos:[B.x+sin(z)*c,B.y+.12,B.z+cos(z)*c],look:[B.x,B.y+(K.tall?.02:-.02),B.z],fov:K.tall?44:36,t:0});
+   await K.say([['ELDER','Ahh.',{wait:.5}],()=>{E.clack(2)},['ELDER','...Still warm.',{wait:.6}]],{});await K.wait(.3)}}],
+ end:null,
+ keep(K){/* one day his, one day its */const n=K.npc('ELDER'),his=()=>K.day%2===1;let E=null,b=null,t=1;K.every(dt=>{if(!E)E=teethOn(K,{on:()=>n._m&&n._m.root.visible?n._m.root.getObjectByName('head'):null,off:()=>!his(),...MOUTH});if(his())E.dt(dt);else E.g.visible=false;E.g._on=E.g.visible?1:0;
+   const by=!his()&&K.near(RAIL,75);if(by&&!b){b=imp(K,RAIL[0],RAIL[1],0);b.ghost=1;b.yaw=.12;const a=b.after,top=K.W.heightAt(-184.6,71.8)+.945;b.after=dt=>{b.up=top-b.pos.y;a(dt)}}else if(!by&&b){K.drop(b.teeth.g);b.gone();b=null}
+   if((t-=dt)<0){t=K.rnd(1.2,3.6);const w=b||n,d=K.far(w.pos);if(d<16){(b?b.teeth:E).clack(b?1+(Math.random()*4|0):1+(Math.random()*2|0));if(b){b.look(d<9?K.P.pos.clone().setY(K.P.pos.y+1.4):null);if(d<6&&Math.random()<.5)b.play('happy')}}}})}};
+export const GRIN={y:.012,z:.135,s:1.6},MOUTH={y:.035,z:.165,s:.95},/* the front rail of his porch, left of the steps */RAIL=[-186.76,77.5];

@@ -10,12 +10,12 @@ const ROAD=[[1.1,1.4],[.4,7],[0,30],[-8,70],[4,120]],SIGN=[4.4,1.2],HOME=[0,-40]
 export function createOut(G,S,T){const live=new Map(),v=new THREE.Vector3(),D=()=>G.save.d,fx=(n,...a)=>G.fx[n]&&G.fx[n](...a),snd=(n,p)=>G.audio.play&&G.audio.play(n,{pos:p});
  const H=(x,z,y=99)=>G.world.groundAt?G.world.groundAt(x,z,y):G.world.heightAt(x,z),fromHome=()=>Math.hypot(G.player.pos.x-HOME[0],G.player.pos.z-HOME[1]);
  const out=()=>D().exp||[],open=()=>{const L=G.story&&G.story.STEPS;if(!L)return false;const q=L.findIndex(s=>s.id===D().quest);return q>L.findIndex(s=>s.id==='home')};
- const max=()=>G.home&&G.home.has&&G.home.has('barn')?2:1,parties=()=>out().filter(e=>e.n>0).length;
+ const max=()=>!(G.home&&G.home.has&&G.home.has('barn'))?1:G.home.level>=5?3:2,parties=()=>out().filter(e=>e.n>0).length;
  /* the game's own voice: the caption if there is one, else a small message. Answers whether it was really read */
  async function tell(text){const V=G.voice;if(V&&V.play){const r=await Promise.race([V.play([['',text]]),new Promise(ok=>setTimeout(()=>ok('cut'),15000))]);return r==='done'}G.ui.toast(text,{icon:'sprout'});return true}
- function why(i){if(!open())return'Get a roof on Sunkeep first. Then the Lantern can send them.';if(parties()>=max())return max()>1?'Two parties are out already.':'A party is out already. A BUDDY BARN lets you send two.';
+ function why(i){if(!open())return'Get a roof on Sunkeep first. Then the Lantern can send them.';if(parties()>=max())return max()>2?'Three parties are out already.':max()>1?'Two parties are out already.':'A party is out already. A BUDDY BARN lets you send two.';
   const n=S.counts()[i]||0;if(!FAR[i]||n<PARTY)return'It takes '+PARTY+' '+(TYPES[i]||TYPES[0]).n+' sprouts to make a party.';if(S.count()-PARTY<KEEP)return'Keep a couple of sprouts with you.';return''}
- function send(i){const no=why(i);if(no)return no;const got=S.pull(i,PARTY),e={i,n:got.length,t:AWAY,s:got.map(s=>s.stage)};(D().exp=out()).push(e);
+ function send(i){const no=why(i);if(no)return no;const got=S.pull(i,PARTY),e={i,n:got.length,t:AWAY,s:got.map(s=>s.stage)},big=G.home&&G.home.dash?G.home.dash():0;/* a fast one from home runs ahead of them: back sooner, and more in the bag */if(big>0){e.t=AWAY*(1-.1*big);e.d=Math.max(1,Math.floor(big))}(D().exp=out()).push(e);
   const L=got.map((s,k)=>{const w=walker(s.model,s.pos.x,s.pos.y,s.pos.z,s.yaw);w.stage=s.stage;w.wait=k*.42;w.i=0;load(w,k?'bundle':null);w.m.play('carry');w.hop=.001;return w});live.set(e,{e,L,st:'line',t:0,k:0});snd('sprout_throw',got[0]&&got[0].pos);G.emit('out',{i,back:false});G.save.write();return''}
  function forget(P){for(const w of P.L)drop(w);live.delete(P.e)}
  const seen=(x,z,y)=>{const p=G.player.pos;return Math.hypot(x-p.x,z-p.z)<70&&(!G.life||!G.life.seen||G.life.seen(x,z,.6))};
@@ -54,8 +54,8 @@ export function createOut(G,S,T){const live=new Map(),v=new THREE.Vector3(),D=()
   if(P.gave){P.gave+=dt;if(P.gave>.75)hand(P)}}
  /* first the find and the heart, a hop each; then they are the squad's own again */
  function pay(P){const e=P.e,[,k,q]=FAR[e.i];P.L.forEach((w,j)=>{load(w,null);w.m.play('cheer');w.hop=.001;v.copy(w.pos).y+=.75;fx('projectile',{from:v.clone(),target:G.player,speed:7,kind:'light',color:TYPES[e.i].l,size:.7,arc:.7+j*.15,quiet:true})});
-  if(!e.paid){e.paid=1;G.save.give(k,q);G.save.give('heart',1)}v.copy(G.player.pos).y+=1.5;fx('burst','heart',v,{n:4});snd('pick',P.L[0]?P.L[0].pos:G.player.pos);snd('heart',G.player.pos);G.save.write()}
- function hand(P){const e=P.e;P.L.forEach((w,k)=>{take(e.i,w.stage,w.pos,w.yaw)});e.n=0;e.s=[];forget(P);if(!e.stay)strike(e);G.emit('out',{i:e.i,back:true});G.save.write()}
+  if(!e.paid){e.paid=1;G.save.give(k,q+(e.d||0));G.save.give('heart',1)}v.copy(G.player.pos).y+=1.5;fx('burst','heart',v,{n:4});snd('pick',P.L[0]?P.L[0].pos:G.player.pos);snd('heart',G.player.pos);G.save.write()}
+ function hand(P){const e=P.e;P.L.forEach((w,k)=>{take(e.i,w.stage,w.pos,w.yaw)});e.n=0;e.s=[];const Q=D().home;if(Q)Q.trips=(Q.trips||0)+1;/* parties home, for Sunkeep's next levels */forget(P);if(!e.stay)strike(e);G.emit('out',{i:e.i,back:true});G.save.write()}
  const strike=e=>{const L=out(),i=L.indexOf(e);if(i>=0)L.splice(i,1)};
  /* into the squad; no room: into the Lantern's soil; no room there either: the squad bulges a little. Never nowhere */
  function take(type,stage,pos,yaw){if(S.count()<S.cap()||!S.garden.plant(type,S.GROW[stage],pos.clone())){const s=S.add(type,pos,stage);if(yaw!==undefined)s.yaw=yaw}}

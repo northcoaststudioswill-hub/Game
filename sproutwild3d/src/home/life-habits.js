@@ -1,8 +1,9 @@
 /* Habits: the small things people do by themselves at the places life.js brings them to. Corbin asks, the guard nods off, Ruby runs, the sprout lover hands out hats, the lamps come on.
    Each is a short script (a generator): yield a number of seconds, or a promise. It has the person only as 'self', so a tale or a moment may take them at any time. */
-import {angDiff} from '../core/kit.js';import {TABLE} from './life-days.js';import {KISSES,LINES} from './life-lines.js';
+import {angDiff} from '../core/kit.js';import {TABLE} from './life-days.js';import {KISSES,LINES} from './life-lines.js';import {createRiver} from './life-river.js';import {createGuards} from './life-guards.js';
 export function createHabits(G,T,L,X){const{R,H,since,place,think,cycle,seen,vis,near,still,PLACES,LAMPT}=X,N=T.npcs,P=()=>G.player,on=id=>{const n=N[id];return n&&n.L&&!n.none&&!n.hidden?n:null},d2=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
  const shut=j=>{try{j.g.return()}catch(e){}};/* what it borrowed is given back, however it ends */
+ const river=createRiver(G,{seen:(...a)=>X.seen(...a),near:(...a)=>X.near(...a),set:(n,a,i)=>L.act(n.L.id,a,i)});
  const jobs=[];let t1=0,t2=0,day=0,lampS='';const cool={};let camp='';
  const safe=()=>G.mode==='play'&&!(G.battle&&(G.battle.active||G.battle.guardian))&&!(G.guardians&&G.guardians.event)&&!(G.story&&G.story.busy)&&!(G.ui&&(G.ui.talking||G.ui.meeting))&&!T.talking;
  const at=(n,key)=>n&&n.L.st==='at'&&n.L.key===key&&!n.by;
@@ -36,7 +37,8 @@ export function createHabits(G,T,L,X){const{R,H,since,place,think,cycle,seen,vis
  const bare=()=>(G.sprouts&&G.sprouts.list||[]).filter(s=>s._hat).length>2?[]:(G.sprouts&&G.sprouts.list||[]).filter(s=>!s.hat&&!s._hat&&s.pos&&d2(s.pos,P().pos)<7);
  const HATLINE=LINES.HATS.over.find(l=>/^Hold still/.test(l.t)).t;
  function*hats(n){n.mum=1;try{let told=0;const L0=bare().slice(0,3-G.sprouts.list.filter(s=>s._hat).length);for(const s of L0){n.face=Math.atan2(s.pos.x-n.pos.x,s.pos.z-n.pos.z);const dx=s.pos.x-n.pos.x,dz=s.pos.z-n.pos.z,d=Math.hypot(dx,dz)||1;if(d>1.3&&d<7)yield L.send('HATS',[n.pos.x+dx/d*(d-.8),n.pos.z+dz/d*(d-.8)],{speed:2,item:'needles'});set(n,'',null);yield .1;set(n,'hatput',null);if(!told&&G.voice){if(G.voice.now==='HATS'&&!G.voice._.job)G.voice.stop();for(let i=0;i<8&&G.voice.busy;i++)yield .3;told=G.voice.over('HATS',HATLINE,{now:1,face:'happy'})?1:0}yield 1.1;s._hat=1;L.D.hats++;G.sprouts.hat&&G.sprouts.hat(s,true);if(G.fx.burst)G.fx.burst('puff',s.pos,{n:4,size:.5});yield 1.1}set(n,'')}finally{n.mum=0}}
- /* ---- the guard sleeps on his feet until you are near ---- */
+ const guards=createGuards(G,T,L,{run,set,at,on,near,d2,safe});
+ /* ---- the King's Servant sleeps on his feet until you are near ---- */
  function*nod(n){set(n,'doze');for(let t=0;t<14;t+=.25){if(d2(P().pos,n.pos)<9)break;yield .25}set(n,'');if(n._m)n._m.play('straighten');yield 1.2}
  /* somebody at his feet: he comes out from under the van until they have gone */
  function*out(n){set(n,'');do yield 1;while(d2(P().pos,n.pos)<7);yield 2}
@@ -45,8 +47,8 @@ export function createHabits(G,T,L,X){const{R,H,since,place,think,cycle,seen,vis
  /* the supper table comes out of the house with the big kitchen */
  function carry(){A.trips=1;A.tripT=40;A.got=0;const who=['BAKER','LAMPER'].map(on).filter(n=>n&&!n.by);if(!who.length){A.tripT=6;return}who.forEach((n,i)=>run(n,trip(n,i)))}
  function*trip(n,i){for(let k=0;k<2;k++){if(!(yield L.send(n.L.id,[-177.4+i*.9,117.3],{speed:2.4})))return;yield .6;n.L.item='crate';if(!(yield L.send(n.L.id,[TABLE[0]+1.6-i*3.4+k*.6,TABLE[1]+1.9],{speed:1.7,item:'crate',face:{x:TABLE[0],z:TABLE[1]}})))return;yield .5;n.L.item=null;if(n._m)n._m.play('straighten');if(A.trips){A.got++;G.things.table&&G.things.table(A.got);if(A.got>3)A.trips=0;R.clear()}yield 1.2}}
- const A={trips:0,tripT:0,got:0,
-  reset(){for(const j of jobs.splice(0)){shut(j);j.n.L.job=null;j.n.L.mine=0;j.n.by=null}for(const k in cool)delete cool[k];lampS='';day=0;t1=0;A.out=A.ev=undefined;A.trips=0;camp='';if(G.save.d.life){A.camps();A.lamps()}},drop,
+ const A={trips:0,tripT:0,got:0,guards,
+  reset(){guards.reset();for(const j of jobs.splice(0)){shut(j);j.n.L.job=null;j.n.L.mine=0;j.n.by=null}for(const k in cool)delete cool[k];lampS='';day=0;t1=0;A.out=A.ev=undefined;A.trips=0;camp='';river.reset();if(G.save.d.life){A.camps();A.lamps()}},drop,
   /* Sav takes the beam. (id,x,z,{up}) is the tales' */
   begin(n,w,quick,wasIn){if(n.L.id!=='SAV'||quick||!wasIn)return false;const l=n.L,q=l.place;if(!seen(q.x,q.z,8,95)||!G.moments||!G.moments.beam)return false;const x=q.near?q.near[0]:q.x,z=q.near?q.near[1]:q.z;n.by='self';l.mine=1;l.beam=1;n.pos.set(x,G.world.groundAt(x,z,H(x,z)+.4),z);n.face=n.yaw=q.yaw||0;const done=()=>{l.beam=0;if(n.by!=='self')return;l.mine=0;n.by=null;n.hidden=false;l.st='at';l.act='';n.sit=null;l.w=null;think(n,false)};let r;try{r=G.moments.beam('SAV',x,z,{up:false})}catch(e){console.error('beam',e)}r&&r.then?r.then(done,done):done();return true},
   /* going away with somebody watching */
@@ -57,13 +59,13 @@ export function createHabits(G,T,L,X){const{R,H,since,place,think,cycle,seen,vis
   stop(n,s){const l=n.L;if(s.k==='lamp'){const lit=G.save.d.sigils.length>=LAMPT[s.l],on=l.key==='lampsOn',q=G.things.lamps&&G.things.lamps[s.l];if(q){n.yaw=Math.atan2(q.x-n.pos.x,q.z-n.pos.z)}if(n._m&&near(n,60)){n._m.play(lit?'light':'shrug')}if(on&&lit&&near(n,40))G.audio.play('lamp',{pos:n.pos,vol:.5})}
    else if(s.k==='post'){let b=null,bd=9;for(const o of T.posts){const d=d2(o,n.pos);if(d<bd){bd=d;b=o}}if(b)n.yaw=Math.atan2(b.x-n.pos.x,b.z-n.pos.z)}},
   /* the lamps: his doing while he is on his round, else the clock's */
-  lamps(){const h=G.sky.hour,n=N.LAMPER,l=n&&n.L,n1=G.save.d.sigils.length;let s='';for(let i=0;i<8;i++){let on;const off=X.line('lampsOff'),up=X.line('lampsOn'),sOn=up.stops.find(q=>q.l===i),sOff=off.stops.find(q=>q.l===i);
+  lamps(){const own=G.asks&&G.asks.lamps,h=G.sky.hour,n=N.LAMPER,l=n&&n.L,n1=G.save.d.sigils.length;let s='';for(let i=0;i<8;i++){if(own){/* an ask has them (the date) */s+=own[i]?1:0;continue}let on;const off=X.line('lampsOff'),up=X.line('lampsOn'),sOn=up.stops.find(q=>q.l===i),sOff=off.stops.find(q=>q.l===i);
     if(l&&l.tr===up&&l.st==='track')on=l.q>=sOn.t0+1.2;else if(l&&l.tr===off&&l.st==='track')on=l.q<sOff.t0+.4;else on=h>=17.4?since(h,17.4)>=sOn.t0+1.2:h<6||since(h,6)<sOff.t0;s+=on&&n1>=LAMPT[i]?1:0}
    if(s===lampS)return;for(let i=0;i<8;i++)if(s[i]!==lampS[i]){const on=s[i]==='1';if(G.things.lamp)G.things.lamp(i,on);if(lampS)G.emit('lamp',{i,on})}lampS=s},
   camps(){const c=L.ctx,h=G.sky.hour,t=G.things;if(!c)return;const a=c.rd===1&&h>=13.6||c.rd===2&&h<6.6,b=c.rd===2&&h>=13.6||c.rd===3&&h<6.6;if(t.camp&&camp!==a+'|'+b){camp=a+'|'+b;t.camp('hollow',a);t.camp('east',b)}
    const out=!!L.supper&&h>=16.5||!!(L.D.sup&&L.D.sup.day===c.day-1&&h<6)||c.n>=4;if(out!==A.out){const was=A.out;A.out=out;if(out&&was===false&&G.playing&&seen(TABLE[0],TABLE[1],1.6,60)&&near({pos:{x:TABLE[0],z:TABLE[1]}},60))carry();else{A.trips=0;if(t.table)t.table(out)}R.clear()}
    /* carried out in four goes; if nobody is left to carry, it is done all the same */if(A.trips>0&&(A.tripT-=.4)<=0){A.trips=0;t.table&&t.table(true)}const ev=!!L.supper&&h>=19&&h<21.5;if(ev!==A.ev){A.ev=ev;G.emit('supper',{on:ev})}},out:false,ev:false,
-  update(dt,pl){for(const j of jobs.slice()){if(j.n.L.job!==j){const i=jobs.indexOf(j);if(i>=0)jobs.splice(i,1);continue}/* the day went on: leave it at that */if(pl)step(j,dt)}
+  river,update(dt,pl){river.update(pl?dt:0,L.ctx);guards.update(dt);for(const j of jobs.slice()){if(j.n.L.job!==j){const i=jobs.indexOf(j);if(i>=0)jobs.splice(i,1);continue}/* the day went on: leave it at that */if(pl)step(j,dt)}
    if((t2-=dt)<=0){t2=.4;for(const n of L.list)if(n.go&&n.go.v>3&&!n.hidden&&near(n,45)&&G.small&&G.small.spook)G.small.spook(n.pos,5);A.lamps();A.camps()}
    if((t1-=dt)>0||!pl)return;t1=.3;asks();let n;const p=P();
    /* Derek's float sends out rings on the lake; what Marcus waters gets wet */
@@ -71,10 +73,11 @@ export function createHabits(G,T,L,X){const{R,H,since,place,think,cycle,seen,vis
    if((n=on('MARCUS'))&&n.L.act==='pee'&&near(n,22)&&n._m&&n._m.playing==='pee'&&G.fx.burst)G.fx.burst('petal',{x:n.pos.x+Math.sin(n.yaw)*.64,y:n.pos.y+.24,z:n.pos.z+Math.cos(n.yaw)*.64},{n:2,size:.35,color:'#ffe04a'});
    /* a script does not outlive the hour it belongs to */
    for(const j of jobs.slice()){const w=X.want(j.n)[0]+X.want(j.n)[2];if(w!==j.w0){if(j.w0!==undefined)end(j);else j.w0=w}}
-   if(at(n=on('RUBY'),'play')&&near(n,90))run(n,play(n));
+   if(at(n=on('RUBY'),'play')&&near(n,90))run(n,play(n));if(at(n,'carpool')&&near(n,75))run(n,river.toss(n));
    if((n=on('KISS'))&&!n.by&&/^table/.test(n.L.key)&&n.L.st==='at'&&L.supper&&cool.table!==G.sky.day&&G.sky.hour>19.3&&G.sky.hour<21&&near(n,60)){cool.table=G.sky.day;run(n,table(n))}
    if(at(n=on('HATS'),'hatwait')&&d2(p.pos,n.pos)<4&&safe()&&bare().length)run(n,hats(n));
-   if(at(n=on('GUARD'),'guard')&&near(n,90)&&d2(p.pos,n.pos)>9&&(cool.nod=(cool.nod||60)-.3)<=0){cool.nod=90+Math.random()*120;run(n,nod(n))}
+   if((at(n=on('GUARD'),'guard')||at(n,'gate2'))&&near(n,90)&&d2(p.pos,n.pos)>9&&(cool.nod=(cool.nod||60)-.3)<=0){cool.nod=90+Math.random()*120;run(n,nod(n))}
+   guards.tick(.3);
    if(at(n=on('DEREK'),'under')&&d2(p.pos,n.pos)<4.6)run(n,out(n));
    if((n=on('GASGUY'))&&!n.by&&n.L.st==='at'){if(p.gliding&&d2(p.pos,n.pos)<26)run(n,jolt(n,'thumbdown',3));else if(cool.two){cool.two=0;run(n,jolt(n,'two',7))}}
    if((n=on('GYM'))&&n.L.st==='track'){const v=p.vel?Math.hypot(p.vel.x,p.vel.z):0,w=d2(p.pos,n.pos);n.L.fast=w<8&&v>4.3?1.42:Math.max(1,(n.L.fast||1)-.05)}

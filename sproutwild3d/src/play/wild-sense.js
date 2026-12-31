@@ -1,10 +1,12 @@
 /* What a wild buddy can see and hear, what light does to it, and where one may live. Pure helpers: no drawing, no state of their own. */
-import {WILDS,BANKS,livesIn,GUARDIANS,BOTTIE,POSTS,SPOTS,EVO} from '../core/data.js';import {roadDist} from '../core/height.js';import {angDiff} from '../core/kit.js';
-export const SWIMMERS={DRIZZLET:1,TIDEBUD:1,LILYTIDE:1,TIDESTAG:1,BESSLING:1,BESSIE:1,CODPIECE:1};
+import {livesIn,WILDS,GUARDIANS,BOTTIE,POSTS,SPOTS,EVO} from '../core/data.js';import {roadDist,RIVER,riverAt,riverside} from '../core/height.js';import {angDiff} from '../core/kit.js';
+export const SWIMMERS={DRIZZLET:1,TIDEBUD:1,LILYTIDE:1,TIDESTAG:1,BESSLING:1,BESSIE:1,CODPIECE:1,DUNKLUMP:1,RIVETROUT:1,HAGWASH:1,DANGIT:1,DAMNIT:1};
 /* hours a species is out; everyone else is out always and sleeps at night */
 export const isNightHour=h=>h<5.5||h>20,isWispHour=h=>h<5.5||h>=17.5,/* from dusk: an evening walk is enough to meet one */isDuskHour=h=>h>=16.5&&h<=21||h>=4.5&&h<=7;
-export const NOCTURNAL={LANTERNWISP:1,NEIGHSAYER:1};
-export const isOut=(id,h)=>id==='LANTERNWISP'?isWispHour(h):id==='AURICORN'?isDuskHour(h):id==='NEIGHSAYER'?isNightHour(h):true;
+export const NOCTURNAL={LANTERNWISP:1,NEIGHSAYER:1,HAGWASH:1,SOURPUFF:1};
+/* the storm hag comes up with the evening; the buzzard chick is a morning person, to the minute */
+export const HOURS={LANTERNWISP:isWispHour,AURICORN:isDuskHour,NEIGHSAYER:isNightHour,HAGWASH:h=>h>=16.5||h<6,RETCHLING:h=>h>=5.5&&h<13};
+export const isOut=(id,h)=>HOURS[id]?HOURS[id](h):true;
 export const SIGHT=18,HEAR=14,CONE=1.05,SIDE=1.9;
 /* awareness gained per second. d: metres, off: radians off its nose, p: {noise,sneaking,hidden,cloak}, w: {sleep,eat}, night
    Hidden in grass a player is only seen inside 4 m, and careful feet are only heard inside 4 m, so 6 m can always be reached. */
@@ -35,10 +37,20 @@ export const steep=(G,x,z)=>{const e=1.2,h=G.world.heightAt;return Math.hypot(h(
 export function badSpot(G,x,z,id){if(Math.abs(x)>440||Math.abs(z)>440)return'edge';if(nearHome(x,z))return'home';if(inArena(x,z))return'arena';if(roadDist(x,z)<(id==='TOADHOLE'?2.2:5))return'road';/* a pothole may live nearer to one than anybody else */
  for(const p of POSTS)if(Math.hypot(x-p.x,z-p.z)<11)return'post';for(const k in SPOTS)if(Math.hypot(x-SPOTS[k][0],z-SPOTS[k][1])<9)return'person';
  const w=G.world.waterAt(x,z);if(w!==null&&!(SWIMMERS[id]&&w-G.world.heightAt(x,z)<2.4))return'water';if(steep(G,x,z)>.75)return'steep';return null}
-const draw=(L,hour,R)=>{let s=0;for(const[id,k]of L)if(isOut(id,hour))s+=k;let r=R()*s;for(const[id,k]of L)if(isOut(id,hour)&&(r-=k)<=0)return id;return null};
+/* o: {best: the level of your best buddy, seen: kinds you have met}. A kind you have never seen is a little more likely, so there is always somebody new to meet */
+const wide=o=>o&&o.best||99,may=(q,hour,o)=>isOut(q[0],hour)&&!(q[2]&&wide(o)<q[2]-1),weigh=(q,o)=>q[1]*(o&&o.seen&&!o.seen[q[0]]?1.4:1);
+const draw=(L,hour,R,o)=>{let s=0;for(const q of L)if(may(q,hour,o))s+=weigh(q,o);let r=R()*s;for(const q of L)if(may(q,hour,o)&&(r-=weigh(q,o))<=0)return q[0];return null};
 const HERE={};for(const k in WILDS)HERE[k]=livesIn(k);
-export const pickSpecies=(region,hour,R)=>HERE[region]?draw(HERE[region],hour,R):null;
-/* a place for one of those who live along the water (BANKS): in the shallows or within a few steps of them. {id,x,z,lv} or null */
-export const onBanks={};for(const[id]of BANKS.t)onBanks[id]=1;
-export function pickBank(G,hour,R,p,far){const L=BANKS.at.filter(b=>Math.hypot(b[0]-p.x,b[1]-p.z)<far+b[2]);if(!L.length)return null;const b=L[R()*L.length|0],a=R()*6.283,r=b[2]*Math.sqrt(R()),x=b[0]+Math.sin(a)*r,z=b[1]+Math.cos(a)*r,W=G.world,w=W.waterAt(x,z);if(w!==null&&w-W.heightAt(x,z)>.6)return null;
- let near=w!==null;for(let i=0;i<8&&!near;i++)near=W.waterAt(x+Math.sin(i*.785)*6,z+Math.cos(i*.785)*6)!==null;const id=near?draw(BANKS.t,hour,R):null;return id?{id,x,z,lv:[b[3],b[4]]}:null}
+export const pickSpecies=(region,hour,R,o)=>HERE[region]?draw(HERE[region],hour,R,o):null;
+/* the levels one of them has here: a kind with a `from` never comes below it */
+export const levelsOf=(region,id)=>{const W=WILDS[region],q=HERE[region]&&HERE[region].find(q=>q[0]===id);return W?[Math.max(W.lv[0],q&&q[2]||0),W.lv[1]]:[2,5]};
+/* ---- those who want water. [least, most] metres deep where they stand; under 0 is the bank beside it. most: this many of them out at once */
+export const WATER={CODPIECE:[-1,.6],RIVETROUT:[.18,.55],HAGWASH:[.1,.55]},MOST={CODPIECE:3,RIVETROUT:2,HAGWASH:2,HONKOLITH:1,NEIGHSAYER:2,OOMPAPAW:2};
+/* the nearest place to x,z that suits one of them, or null */
+export function shore(G,x,z,id,R,far=24){const D=WATER[id],W=G.world;if(!D)return{x,z};const deep=(X,Z)=>{const w=W.waterAt(X,Z);return w===null?null:w-W.heightAt(X,Z)},a0=R()*6.283;let b=null,m=far;
+ for(let i=0;i<8;i++){const a=a0+i*.785,sn=Math.sin(a),cs=Math.cos(a);let was=null;for(let d=0;d<m;d+=1.4){const q=deep(x+sn*d,z+cs*d);if(q!==null&&q>=Math.max(0,D[0])&&q<=D[1]){/* the first step onto the bank does as well, for those who may */const e=D[0]<0&&d>1.4&&was===null&&R()<.5?d-1.8:d;m=d;b={x:x+sn*e,z:z+cs*e};break}was=q}}return b}
+/* places along the Rocky River, one every few metres where its buddies live, a random one between near and far of p. side: how far from the middle */
+const ALONG=[];for(let i=1;i<RIVER.length;i++){const[ax,az]=RIVER[i-1],[bx,bz]=RIVER[i],l=Math.hypot(bx-ax,bz-az),n=Math.ceil(l/6);for(let k=0;k<n;k++){const x=ax+(bx-ax)*k/n,z=az+(bz-az)*k/n;if(riverside(x,z))ALONG.push([x,z,(bz-az)/l,-(bx-ax)/l])}}
+export function pickRiver(R,p,near,far){let n=0,q=null;for(const o of ALONG){const d=Math.hypot(o[0]-p.x,o[1]-p.z);if(d>near-14&&d<far&&R()*++n<1)q=o}if(!q)return null;const s=(R()<.5?-1:1)*(11+R()*14);return{x:q[0]+q[2]*s,z:q[1]+q[3]*s}}
+/* which way is upstream, as a yaw. Away from the river there is no such thing, and it goes by its nose */
+export function upstream(x,z){if(riverAt(x,z).d>24)return null;let m=1e9,a=0;for(let i=1;i<RIVER.length;i++){const[ax,az]=RIVER[i-1],[bx,bz]=RIVER[i],dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz))),d=Math.hypot(x-ax-dx*t,z-az-dz*t);if(d<m){m=d;a=Math.atan2(-dx,-dz)}}return a}

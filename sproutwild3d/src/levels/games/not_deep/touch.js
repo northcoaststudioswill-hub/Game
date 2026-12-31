@@ -1,0 +1,32 @@
+/* IT'S NOT THAT DEEP, the hands. One thumb: every touch is a kick, and while it stays down you drag yourself about. A second finger kicks too.
+   createTouch(G,{onQuit}) -> {q (kicks waiting),dx,dy (pixels dragged since you asked),x,y (stick, -1..1),device,teach('kick'|'steer'|null,go),say(text,at),update(),buzz(),dispose()}
+   Pad: stick or cross, A (or a trigger). START unplugs. Keys: WASD or arrows, Space. */
+const CSS=`.nd{position:fixed;inset:0;z-index:41;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow:hidden;font-family:ui-rounded,"SF Pro Rounded","Avenir Next",system-ui,sans-serif}
+.nd button{position:absolute;top:calc(6px + env(safe-area-inset-top));right:calc(6px + env(safe-area-inset-right));width:48px;height:48px;border:0;background:none;padding:12px;opacity:.75}
+.nd .th{position:absolute;left:50%;bottom:calc(15% + env(safe-area-inset-bottom));width:0;height:0;opacity:0;transition:opacity .25s;pointer-events:none}.nd .th.on{opacity:1}
+.nd .th i{position:absolute;left:-42px;top:-42px;width:78px;height:78px;border-radius:50%;border:3px solid #fff}.nd .th b{position:absolute;left:-27px;top:-27px;width:54px;height:54px;border-radius:50%;background:#fff;box-shadow:0 2px 10px #0258}
+.nd .th span{position:absolute;left:-90px;width:180px;top:50px;text-align:center;color:#fff;font-weight:900;font-size:21px;text-shadow:0 2px 0 #053a5a,0 0 8px #053a5a}
+.nd .kick i{animation:ndr .9s linear infinite}.nd .kick b{animation:ndb .9s ease-out infinite}.nd .steer i{display:none}.nd .steer b{animation:nds 1.5s ease-in-out infinite}
+@keyframes ndr{0%{transform:scale(2.6);opacity:0}25%{opacity:.8}90%{transform:scale(1);opacity:1;border-color:#ffe14a}100%{transform:scale(1.5);opacity:0;border-color:#ffe14a}}@keyframes ndb{0%{transform:scale(.72)}16%{transform:none}84%{transform:none}94%,100%{transform:scale(.72)}}@keyframes nds{0%,100%{transform:translateX(-52px)}50%{transform:translateX(52px)}}
+.nd p{position:absolute;margin:0;max-width:min(74vw,330px);padding:9px 16px 11px;border-radius:20px;background:#fff;color:#1c2b3c;font-weight:900;font-size:22px;line-height:1.15;transform:translate(-50%,-100%) scale(.4);opacity:0;transition:transform .16s cubic-bezier(.3,1.9,.5,1),opacity .08s;pointer-events:none;box-shadow:0 4px 0 #9db8d4}
+.nd p:after{content:"";position:absolute;left:50%;bottom:-11px;border:12px solid transparent;border-top-color:#fff;border-bottom:0;margin-left:-12px}.nd p.on{opacity:1;transform:translate(-50%,-100%)}.nd .code{position:absolute;left:0;right:0;top:44%;text-align:center;font:bold 34px ui-monospace,Menlo,monospace;color:#8dffb0;text-shadow:0 2px 0 #000,0 0 14px #0c4;opacity:0;pointer-events:none}
+@media(orientation:landscape){.nd .th{bottom:22%;left:80%}.nd p{font-size:20px}.nd .code{top:72%}}`;
+const el=(t,c,p)=>{const e=document.createElement(t);if(c)e.className=c;if(p)p.append(e);return e};
+export function createTouch(G,{onQuit}={}){const st=el('style');st.textContent=CSS;document.head.append(st);const root=el('div','nd');document.body.append(root);const th=el('div','th',root);el('i','',th);el('b','',th);const tw=el('span','',th),code=el('div','code',root),P=[el('p','',root),el('p','',root)],out=el('button','',root);out.setAttribute('aria-label','Unplug');
+ out.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" style="filter:drop-shadow(0 1px 1px #0457)"><path d="M5 5l14 14M19 5L5 19"/></svg>';
+ const H={q:0,dx:0,dy:0,x:0,y:0,device:'touch',any:0,moved:0,down:false,root},T=new Map(),keys=new Set();let padA=false,tk=null,st0=false;if(!G.phone)H.device='keys';
+ const press=()=>{H.q=Math.min(2,H.q+1);H.any++};
+ H.teach=k=>{if(k===tk)return;tk=k;th.className='th'+(k?' on '+k:'');if(k)tw.textContent=k==='kick'?({touch:'',mouse:'',pad:'A',keys:'Space'})[H.device]:({touch:'',mouse:'',pad:'stick',keys:'arrow keys'})[H.device]};
+ /* somebody says something: say(0,'...',x,y) on the glass, say(0,null) */
+ H.say=(i,t,x,y)=>{const p=P[i];if(t===null){p.className='';return}if(t!==undefined&&p.textContent!==t)p.textContent=t;p.className='on';const w=Math.min(innerWidth*.37,165)+12;p.style.left=Math.max(w*.62,Math.min(innerWidth-w*.62,x))+'px';p.style.top=Math.max(76,y)+'px'};
+ H.code=(t,k=1)=>{code.textContent=t||'';code.style.opacity=t?k:0};
+ const down=e=>{if(out.contains(e.target))return;e.preventDefault();e.stopPropagation();H.device=e.pointerType==='mouse'?'mouse':'touch';T.set(e.pointerId,{x:e.clientX,y:e.clientY});H.down=true;press();try{root.setPointerCapture(e.pointerId)}catch(x){}};
+ const move=e=>{const p=T.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;H.dx+=dx;H.dy+=dy;H.moved+=Math.hypot(dx,dy)};
+ const up=e=>{T.delete(e.pointerId);H.down=T.size>0};
+ const L=[],on=(t,n,f,o)=>{t.addEventListener(n,f,o);L.push([t,n,f,o])};on(root,'pointerdown',down,{passive:false});on(root,'pointermove',move);on(root,'pointerup',up);on(root,'pointercancel',up);on(root,'contextmenu',e=>e.preventDefault());on(root,'touchstart',e=>{if(!out.contains(e.target))e.preventDefault()},{passive:false});on(out,'click',()=>onQuit&&onQuit());on(window,'blur',()=>{T.clear();keys.clear();H.down=false});
+ on(window,'keydown',e=>{if(e.metaKey||e.ctrlKey)return;e.stopImmediatePropagation();if(/^(Arrow|Space)/.test(e.code))e.preventDefault();if(e.repeat)return;H.device='keys';if(e.code==='Escape'){onQuit&&onQuit();return}keys.add(e.code);if(/^(Space|Enter|KeyE)$/.test(e.code))press()},true);on(window,'keyup',e=>{keys.delete(e.code)},true);
+ const K=(a,b)=>keys.has(a)||keys.has(b)?1:0;
+ H.update=()=>{let x=K('KeyD','ArrowRight')-K('KeyA','ArrowLeft'),y=K('KeyW','ArrowUp')-K('KeyS','ArrowDown'),a=false;for(const p of navigator.getGamepads?navigator.getGamepads():[]){if(!p||!p.connected)continue;const b=i=>!!(p.buttons[i]&&p.buttons[i].pressed);let gx=p.axes[0]||0,gy=-(p.axes[1]||0);if(Math.hypot(gx,gy)<.2)gx=gy=0;gx+=b(15)-b(14);gy+=b(12)-b(13);if(gx||gy){x=gx;y=gy;H.device='pad'}if(b(0)||b(2)||b(6)||b(7))a=true;if(b(9)&&!st0)onQuit&&onQuit();st0=b(9)}
+  if(a&&!padA){H.device='pad';press()}padA=a;const l=Math.hypot(x,y);H.x=l>1?x/l:x;H.y=l>1?y/l:y;if(l)H.moved+=4};
+ H.buzz=n=>{if(H.device==='touch')try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
+ H.dispose=()=>{for(const[t,n,f,o]of L)t.removeEventListener(n,f,o);root.remove();st.remove()};return H}

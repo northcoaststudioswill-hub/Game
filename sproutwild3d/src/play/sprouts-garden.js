@@ -82,7 +82,7 @@ export function createGarden(G,S){
  function update(dt){sunDay=G.sky.day;tick-=dt;const p=G.player.pos,t=G.time;
   if(tick<=0){tick=.5;rounds();const day=G.save.d.day;if(day!==lastDay){lastDay=day;dawn(day)}for(const q of patches){const d=dist2(q.pos,p);if(!q.shown&&d<95)show(q);else if(q.shown&&d>115)hide(q);gateOn(q,d<60)}grown=0;for(const e of soil)if(e.stage>=0)grown++}
   let h=0;if(dist2(p,bed)<70)for(const e of soil)if(e.stage>=0&&!e.fly&&h<44)h=halo(h,e.pos,e.type,e.pos.y+.14);for(const q of patches)if(q.shown)for(const e of q.kids)if(h<44)h=halo(h,e.pos,e.type,e.y+.17);HALO.count=h;HALO.visible=h>0;if(h){HALO.instanceMatrix.needsUpdate=true;HALO.instanceColor.needsUpdate=true}
-  let k=1;if(dist2(p,bed)<14){const c=S.has;if(c[2])k+=.5;if(c[4])k+=.35}
+  let k=1;if(dist2(p,bed)<14){const c=S.has;if(c[2])k+=.5;if(c[4])k+=.35}k*=(G.home&&G.home.glow?G.home.glow():1)*(G.water&&G.water.soil?G.water.soil():1);
   for(const e of soil){const r=e.model.root;if(e.fly){const f=e.fly;f.t+=dt;const q=Math.min(1,f.t/f.T);r.position.lerpVectors(f.from,e.pos,q);r.position.y+=4*3.2*q*(1-q);r.rotation.x+=dt*9;if(q>=1){f.tr&&f.tr.stop&&f.tr.stop();e.fly=null;r.rotation.x=0;sit(e);fx('burst','dust',e.pos,{n:7});snd('plant',e.pos)}continue}
    e.g+=dt*k;const st=stageOf(e.g);if(st!==e.stage){sit(e);if(st>=0){fx('burst',st===2?'petal':'leaf',e.pos,{n:6,color:TYPES[e.type].l});snd('grow',e.pos)}}
    /* a small sway; the ripe ones wriggle when you are near */

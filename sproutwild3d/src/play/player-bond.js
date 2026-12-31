@@ -2,23 +2,25 @@
    GLIDE high jump, long flight, flaps | SWIM fast, dives, never tires | DIG goes under the ground, hidden and quick, pops up
    DASH very fast, a charge that hits | CLIMB walks up steep rock | SMASH a heavy charge that breaks trees and rocks | GLOW lights the dark, shows hidden things
    ability button = act or throw (jump does the natural thing too; sneak = dive / dig). m1-m4 are the buddy's moves.
-   Grown forms can do more: player-bond-grown.js. Closeness (buddy.close 0..3): 1 longer bond, 2 quicker refill, 3 it stands by you once a rest.
+   Grown forms can do more, and some bodies have a walk of their own (FORM): player-bond-grown.js. Closeness (buddy.close 0..3): 1 longer bond, 2 quicker refill, 3 it stands by you once a rest.
+   Whether it may happen at all is G.bond's business (play/bond.js): B.start asks it. P.tasting: the ten seconds before the patch, faster and stronger, ended by 'torn', never by the button.
    The change itself is only a picture laid over the bond (chg): P.bonded, P.bondModel and the 'bond' event are all set on the first frame, and so is control. */
 import {THREE,clamp,damp,part,mesh,ball,GLOWMAT} from '../core/kit.js';import {sp,effect,TYPES} from '../core/data.js';
-import {createGrownBond,powers,bondStep} from './player-bond-grown.js';
+import {createGrownBond,powers,bondStep,FORM} from './player-bond-grown.js';import {TASTE,FAST,POWER} from './bond.js';
 export const DRAIN=45,REFILL=40;
-const closeOf=b=>b&&b.close|0,drainOf=b=>closeOf(b)>=1?60:DRAIN,refillOf=b=>closeOf(b)>=2?25:REFILL,NOW={now:true};
+const closeOf=b=>b&&b.close|0,refillOf=b=>closeOf(b)>=2?25:REFILL,NOW={now:true};
 /* walk, run, jump speed, label, seconds between uses */
 export const KIND={GLIDE:{walk:3.6,run:7.4,jump:12.5,label:'FLAP',cd:.45},SWIM:{walk:3.4,run:7,jump:8.6,label:'DIVE',cd:.4},DIG:{walk:3.6,run:7.2,jump:8.6,label:'DIG',cd:.6},DASH:{walk:4.2,run:12.5,jump:10,label:'CHARGE',cd:1.6},
  CLIMB:{walk:3.6,run:7.2,jump:9.5,label:'LEAP',cd:1.2},SMASH:{walk:3.4,run:7,jump:8,label:'SMASH',cd:2},GLOW:{walk:3.6,run:7.4,jump:9,label:'SHINE',cd:3}};
 const POSE={DASH:'b_dash',SMASH:'b_smash',DIG:'b_dig',SWIM:'b_swim',GLIDE:'b_glide',CLIMB:'b_climb',GLOW:'b_glow'};
 const IN=.45,OUT=.3,ease=q=>1-(1-q)*(1-q),grow=(q,a,b)=>q<=0?0:q<.62?a+(b-a)*ease(q/.62):q<1?b+(1-b)*(q-.62)/.38:1; /* a, then a little too big (b), then 1 */
 export function createPlayerBond(G,P,I){
- let want=0,model=null,buddy=null,cd=0,glow=null,ping=0,moundT=0,stratT={},hidden=null,pw=powers(''),leaps=0,digK=0,flick=0,restT=0,resting=false,lastBond=9,warmT=0,warmed=0;const v=new THREE.Vector3(),tint=new THREE.Color('#ffe890'),mound=mesh([part(ball(.55,1),'#8a6238',{s:[1,.45,1]}),part(ball(.3,1),'#a0764a',{p:[.32,.1,.2],s:[1,.6,1]}),part(ball(.26,1),'#74502c',{p:[-.34,.08,-.14],s:[1,.6,1]})]);mound.visible=false;G.scene.add(mound);
+ const drainOf=b=>P.tasting?TASTE:closeOf(b)>=1?60:DRAIN;let want=0,form=null,model=null,buddy=null,cd=0,glow=null,ping=0,moundT=0,stratT={},hidden=null,pw=powers(''),leaps=0,digK=0,flick=0,restT=0,resting=false,lastBond=9,warmT=0,warmed=0;const v=new THREE.Vector3(),tint=new THREE.Color('#ffe890'),mound=mesh([part(ball(.55,1),'#8a6238',{s:[1,.45,1]}),part(ball(.3,1),'#a0764a',{p:[.32,.1,.2],s:[1,.6,1]}),part(ball(.26,1),'#74502c',{p:[-.34,.08,-.14],s:[1,.6,1]})]);mound.visible=false;G.scene.add(mound);
  const fx=(k,...a)=>{try{return G.fx[k]&&G.fx[k](...a)}catch(e){}},snd=(n,o)=>{try{G.audio.play(n,o)}catch(e){}};
+ const quick=k=>({...k,walk:k.walk*FAST.walk,run:k.run*FAST.run,jump:k.jump*FAST.jump,cd:k.cd*FAST.cd});
  const B={get model(){return model},burrow:false,charge:null,flaps:0,stood:false,get maxFlaps(){return pw.flaps},get breach(){return pw.breach},get changing(){return chg.on}};
  const big=createGrownBond(G,P,I,{fx,snd,hitAround});B.big=big;
- P.bondEnergy=1;P.ability=null;P.abilityReady=1;P.glow=0;P.bondModel=null;P.bondStep=bondStep;
+ P.bondEnergy=1;P.tasting=false;P.ability=null;P.abilityReady=1;P.glow=0;P.bondModel=null;P.bondStep=bondStep;
  const stats=()=>G.party.stats(buddy),act=n=>{if(model&&model.play&&!model.play(POSE[P.bondKind]))model.play(n)};
  /* ---- the change. on: 0 none, 1 going in, 2 coming out. ghost: the body you just left. mate: the buddy stepping out of the light beside you ---- */
  const chg={on:0,t:0,cue:0,ghost:null,mate:null,back:false,col:'#ffe890'},WR=P.model.root,goal={pos:P.pos,height:1.8},goal2={pos:new THREE.Vector3(),height:1};
@@ -39,10 +41,10 @@ export function createPlayerBond(G,P,I){
   if(g){const k=1-t/.14;if(k<=0){g.dispose();chg.ghost=null}else{g.root.position.copy(P.pos);pop(g,k);g.flash&&g.flash(tint,1);g.update&&g.update(dt)}}
   const a=actor(),m=chg.mate;if(m&&(!a||a.model!==m)){pop(m,1);chg.mate=null}else if(m){pop(m,Math.max(.001,grow(clamp((t-.07)/(OUT-.07),0,1),.2,1.12)));m.flash&&m.flash(tint,t<.16?1:Math.max(0,1-(t-.16)/.2))}
   if(t>=OUT)settle()};
- B.start=(b,o)=>{b=b||G.party.lead;if(P.bonded||!b||P.dead||I.seq)return false;
+ B.start=(b,o)=>{b=b||G.party.lead;if(P.bonded||!b||P.dead||I.seq)return false;if(G.bond&&!(o=G.bond.ask(b,o)))return false;const taste=!!(o&&o.taste);
   if(!(b.hp>0)){G.ui.toast&&G.ui.toast((b.nick||b.sp)+' needs rest first.');return false}
-  if(P.bondEnergy<.25&&!(o&&o.stand)){G.ui.toast&&G.ui.toast('The bond is still gathering light.');return false}
-  settle();buddy=b;const s=sp(b.sp),a=actor();pw=powers(b.sp);chg.col=TYPES[s.t[0]].l;tint.set(chg.col);model=G.creatures.make(b.sp,{});model.root.position.copy(P.pos);model.root.rotation.y=P.yaw;P.bonded=b;P.bondModel=model;P.bondKind=s.bond;P.ability=KIND[s.bond];B.spec=KIND[s.bond];B.burrow=false;B.charge=null;B.flaps=0;leaps=0;digK=0;flick=0;resting=false;cd=.2;want=0;lastBond=0;big.quiet();
+  if(taste)P.bondEnergy=1;if(P.bondEnergy<.25&&!(o&&o.stand)){G.ui.toast&&G.ui.toast('The bond is still gathering light.');return false}
+  settle();buddy=b;const s=sp(b.sp),a=actor();pw=powers(b.sp);chg.col=TYPES[s.t[0]].l;tint.set(chg.col);model=G.creatures.make(b.sp,{});model.root.position.copy(P.pos);model.root.rotation.y=P.yaw;P.bonded=b;P.bondModel=model;P.bondKind=s.bond;P.tasting=taste;P.ability=KIND[s.bond];form=FORM[b.sp]||null;{const K0=form?Object.assign({},KIND[s.bond],form):KIND[s.bond];B.spec=taste?quick(K0):K0}B.burrow=false;B.charge=null;B.flaps=0;leaps=0;digK=0;flick=0;resting=false;cd=.2;want=0;lastBond=0;big.quiet();
   P.aim.cancel();P.sneaking=false;P.radius=clamp(model.radius||.45,.32,.85);P.bodyHeight=model.height||1;P.invuln=Math.max(P.invuln,.6);
   chg.on=1;chg.t=0;chg.cue=0;pop(model,.001);
   /* the buddy at your side becomes light and leaps into you */
@@ -53,7 +55,7 @@ export function createPlayerBond(G,P,I){
   G.emit('bond',{buddy:b});
   if(pw.grown){const F=G.save.d.flags,k=F.bondStep=F.bondStep||{},st=bondStep(b.sp);if(st&&!k[b.sp]&&G.playing){k[b.sp]=1;G.ui.toast&&G.ui.toast(st.n+'. '+st.d)}}
   return true};
- B.stop=(why)=>{if(!P.bonded)return;const b=P.bonded,wet=P.swimming||P.diving,quick=why==='reset'||why==='gone',old=model;if(B.burrow)B.dig(false,true);settle();
+ B.stop=(why)=>{if(!P.bonded)return;P.tasting=false;const b=P.bonded,wet=P.swimming||P.diving,quick=why==='reset'||why==='gone',old=model;if(B.burrow)B.dig(false,true);settle();
   model=P.bondModel=null;mound.visible=false;lamp(false);P.glow=0;P.bonded=null;P.bondKind=null;P.ability=null;B.charge=null;P.radius=.35;P.bodyHeight=1.7;WR.visible=true;P.diving=false;pw=powers('');resting=false;lastBond=0;big.quiet();
   /* land safely: float down for free, rested enough to swim to shore, and nothing can hurt you for a moment */
   I.soft=!P.grounded&&!wet;P.stamina=Math.max(P.stamina,60);P.invuln=Math.max(P.invuln,1);I.peak=P.pos.y;I.unlockShow=true;restore();
@@ -66,7 +68,7 @@ export function createPlayerBond(G,P,I){
   /* the other half of the light is the buddy, back beside you */
   const a=actor();if(a&&a.data===b){chg.mate=a.model;pop(a.model,.001);const f=P.pos.clone();f.y+=1;goal2.pos=a.pos;goal2.height=a.height||1;streak(f,goal2,.1)}};
  /* STANDS BY YOU: a blow that would have dropped Will finds his closest friend instead. Once a rest, never against a Guardian or Bottie */
- B.stand=()=>{const b=G.party.lead,g=G.battle;if(B.stood||P.bonded||closeOf(b)<3||!(b.hp>0)||g&&(g.guardian||g.C&&g.C.boss&&g.C.boss.on))return false;if(!B.start(b,{stand:true}))return false;
+ B.stand=()=>{const b=G.party.lead,g=G.battle;if(B.stood||b&&G.bond&&G.bond.may(b)||P.bonded||closeOf(b)<3||!(b.hp>0)||g&&(g.guardian||g.C&&g.C.boss&&g.C.boss.on))return false;if(!B.start(b,{stand:true}))return false;
   B.stood=true;P.bondEnergy=Math.max(P.bondEnergy,.5);P.invuln=Math.max(P.invuln,1.4);fx('flash',chg.col,.3,.5);fx('hitstop',.1);fx('shake',.35);v.copy(P.pos).y+=1;fx('burst','heart',v,{n:9});G.ui.toast&&G.ui.toast((b.nick||b.sp)+' stands by you!',{icon:'heart'});G.emit('stoodBy',{buddy:b});return true};
  G.on('healed',()=>{B.stood=false});G.on('slept',()=>{B.stood=false});G.on('newgame',()=>{B.stood=false;warmT=1});G.on('lead',()=>{warmT=Math.max(warmT,.8)});
  /* a GLOW buddy is one of the sky's own lamps while you are it. A light of its own would make every shader in view be built again, right when you press BOND */
@@ -79,7 +81,7 @@ export function createPlayerBond(G,P,I){
  function hideActor(){const a=G.battle&&G.battle.buddy,m=a&&a.model;if(hidden&&hidden!==m)restore();if(m&&m.root&&a.data===buddy){m.root.visible=false;hidden=m}}
  B.dig=(on,quiet)=>{if(on===B.burrow)return;B.burrow=on;v.copy(P.pos).y+=.2;fx('burst','dust',v,{color:'#a0764a',n:18,size:.9});snd('dig',{pos:P.pos});big.quiet();if(on){P.vel.y=0;act('dig')}else{P.invuln=Math.max(P.invuln,.35);if(!quiet){P.vel.y=8;P.grounded=false;I.peak=P.pos.y;if(model.play)model.play('notice');hitAround(2.3,45)}}};
  /* damage as the contract says, for bond charges */
- function strike(w,power){const s=stats(),t=sp(buddy.sp).t[0],d=w.stats&&w.stats.def||10,types=sp(w.sp)&&sp(w.sp).t||[];let n=((2*buddy.lv/5+2)*power*s.atk/d)/22+2;n*=effect(t,types)*(.92+Math.random()*.16);n=Math.round(n);
+ function strike(w,power){if(P.tasting)power*=POWER;const s=stats(),t=sp(buddy.sp).t[0],d=w.stats&&w.stats.def||10,types=sp(w.sp)&&sp(w.sp).t||[];let n=((2*buddy.lv/5+2)*power*s.atk/d)/22+2;n*=effect(t,types)*(.92+Math.random()*.16);n=Math.round(n);
   /* a body slam should soften a wild buddy, never finish it */
   if(!w.guardian&&w.hp-n<1)n=Math.max(0,Math.floor(w.hp-1));if(n>0)G.wild.hit(w,{dmg:n,from:P.pos,type:t,by:'bond'});v.copy(w.pos).y+=.6;fx('burst','spark',v,{color:TYPES[t].l,n:12})}
  function hitAround(r,power,seen){let hit=0;for(const w of G.wild.list||[]){if(!w.pos||w.hp<=0||w.state==='calm'||seen&&seen.has(w))continue;const d=Math.hypot(w.pos.x-P.pos.x,w.pos.z-P.pos.z);if(d<r+(w.model&&w.model.radius||.5)&&Math.abs(w.pos.y-P.pos.y)<3){seen&&seen.add(w);strike(w,power);hit++}}return hit}
@@ -90,7 +92,7 @@ export function createPlayerBond(G,P,I){
   if(k==='GLIDE'){if(P.grounded||P.swimming)I.jump(B.spec.jump),act('happy');else if(B.flaps<pw.flaps){B.flaps++;act('happy');P.vel.y=8.5;I.peak=P.pos.y;v.copy(P.pos);fx('burst','puff',v,{n:8,color:'#ffffff'});snd('flap',{pos:P.pos})}}
   else if(k==='SWIM'){act('happy');if(P.swimming)P.diving=!P.diving,snd('splash',{pos:P.pos});else{cd=.2;I.jump(B.spec.jump)}}
   else if(k==='DIG'){if(B.burrow)B.dig(false);else if(P.grounded&&!P.swimming)B.dig(true);else cd=0}
-  else if(k==='DASH'||k==='SMASH'){B.charge={t:k==='DASH'?.75:.85,k,seen:new Set(),n:0};P.invuln=Math.max(P.invuln,.35);act('strong');snd('charge',{pos:P.pos});fx('burst','dust',P.pos,{n:14})}
+  else if(k==='DASH'||k==='SMASH'){B.charge={t:k==='DASH'?.75:.85,k,seen:new Set(),n:0};P.invuln=Math.max(P.invuln,.35);act('strong');snd(form&&form.horn||'charge',{pos:P.pos});fx('burst','dust',P.pos,{n:14})}
   else if(k==='CLIMB'){if(P.grounded||P.swimming)leaps=0;else if(leaps>=pw.leaps&&pw.leaps>1){cd=0;return}leaps++;if(leaps<pw.leaps)cd=.16;act('happy');I.jump(11);P.vel.x+=Math.sin(P.yaw)*5;P.vel.z+=Math.cos(P.yaw)*5}
   else if(k==='GLOW'){reveal(32);fx('ring',P.pos,{color:'#ffe9a8',r:18,t:1});snd('light',{pos:P.pos});act('happy');if(pw.lay)big.lay(pw.lay);if(glow)glow.pulse=1}};
  /* twinkles over things that are easy to miss: ore, dark buddies in the grass, sprouts asleep in the soil */
@@ -115,11 +117,12 @@ export function createPlayerBond(G,P,I){
   if(pw.rest&&(restT-=dt)<=0){restT=.2;resting=P.grounded&&!I.m&&!!G.world.slopeAt&&G.world.slopeAt(P.pos.x,P.pos.z)>.9}P.resting=!!pw.rest&&resting&&P.grounded&&!I.m;
   P.abilityReady=Math.min(1,1-cd/B.spec.cd);if(!P.resting)P.bondEnergy=Math.max(0,P.bondEnergy-dt/drainOf(buddy));hideActor();WR.visible=false;
   if(!G.save.d.party.includes(buddy)&&!G.save.d.box.includes(buddy)){B.stop('gone');return}
-  if(buddy.hp<=0){B.stop('faint');return}if(P.bondEnergy<=0){B.stop('empty');return}
-  if(can){const p=G.input;if(press&&p.pressed('bond')){B.stop('you');return}
+  if(buddy.hp<=0){B.stop('faint');return}if(P.bondEnergy<=0){B.stop(P.tasting?'torn':'empty');return}
+  if(can){const p=G.input;if(press&&p.pressed('bond')){if(P.tasting)p.eat('bond');else{B.stop('you');return}}
    if(p.pressed('act')||p.pressed('throw')||((P.bondKind==='DIG'||P.bondKind==='SWIM')&&p.pressed('sneak'))){p.eat('act');p.eat('throw');want=.4}
    if(want>0){want-=dt;if(cd<=0){want=0;B.use()}}
    if(!(G.battle&&G.battle.handlesBondMoves))for(let i=0;i<4;i++){const k='m'+(i+1);if(p.pressed(k))stratT[k]=0;if(stratT[k]>=0){if(p.held(k)){stratT[k]+=dt;if(stratT[k]>.32){stratT[k]=-1;move(i,true)}}else{stratT[k]=-1;move(i,false)}}}}
+  if(form)big.gait(dt,B.spec,form,B.charge||B.burrow);
   if(P.grounded||P.swimming){B.flaps=0;leaps=0}if(B.burrow&&pw.nose)big.smell(dt,pw.nose)};
  function move(i,strong){if(B.burrow)B.dig(false);if(G.battle&&G.battle.useMove)G.battle.useMove(i,strong)}
  B.pose=(dt,speed)=>{if(!model)return;const r=model.root;r.position.copy(P.pos);if(P.swimming)r.position.y+=.05;r.rotation.set(0,P.yaw,I.lean*.7);

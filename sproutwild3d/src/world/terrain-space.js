@@ -22,8 +22,8 @@ export function createSpace(heightAt){
        else if(px<pz)nx=(lx<0?-1:1)*(o.hw+rad);else nz=(lz<0?-1:1)*(o.hd+rad);
        pos.x=o.x+nx*o.c+nz*o.s;pos.z=o.z-nx*o.s+nz*o.c;hit=true}}}}
     if(!hit)break}
-   /* the edge of the world: mountains on three sides, deep sea in the west */
-   if(pos.x<-478)pos.x=-478;else if(pos.x>478)pos.x=478;if(pos.z<-478)pos.z=-478;else if(pos.z>478)pos.z=478;return pos},
+   /* the edge of the world: mountains on three sides, deep sea in the west. Insides lie outside it (home/inside.js) */
+   if(pos.x>1000)return pos;if(pos.x<-478)pos.x=-478;else if(pos.x>478)pos.x=478;if(pos.z<-478)pos.z=-478;else if(pos.z>478)pos.z=478;return pos},
   /* highest thing you can stand on that is not above your knees */
   topAt(x,z,lim){let g=-1e9;const a=grid.get(key(ci(x),ci(z)));if(a)for(let n=0;n<a.length;n++){const o=a[n],dx=x-o.x,dz=z-o.z;
     if(o.kind===0){if(o.top!==undefined&&o.top<=lim&&o.top>g&&dx*dx+dz*dz<o.r*o.r)g=o.top}

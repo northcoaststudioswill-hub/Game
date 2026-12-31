@@ -48,7 +48,8 @@ export function createTrails(G,W,F){
  function drift(dt){back-=dt;let i=0;for(const t of L){if(t.drift){const k=Math.max(0,back/1.1),e=k*k,s=t.P[Math.min(7,t.n0)];for(let j=0;j<Math.min(8,t.n0);j++){const p=t.P[j],x=p.x+(s.x-p.x)*e,y=p.y+(s.y-p.y)*e+Math.sin(k*3.14)*1.5,z=p.z+(s.z-p.z)*e;F.move(i+j,x,y,z)}if(back<=0){t.drift=0}}i+=8}F.flush();if(back<=0)paint()}
  function slow(){const P=G.player,k=kind(),o=own();let b=null,bd=80;for(const t of L){if(done(t)||F.barred(t.pos))continue;const p=t.pos,d=Math.hypot(p.x-P.pos.x,p.z-P.pos.z);if(t.bond===k&&d<bd){bd=d;b=t}
    if(d<26&&!o.shown['t'+t.id]&&Math.abs(p.y-P.pos.y)<14){o.shown['t'+t.id]=1;F.dirty()}
-   if(d<6.5&&k!==t.bond&&!o.hint[t.id]&&G.playing&&!(G.battle&&G.battle.active)){o.hint[t.id]=1;const l=G.party.lead,can=l&&spOf(l.sp).bond===t.bond;say(can?'BOND and follow the light.':'A trail of light. A buddy that can '+HINT[t.bond]+' could follow it.')}}
+   if(d<6.5&&k!==t.bond&&G.bond&&!G.bond.on){/* ours, and only till he can do something about it */if(!o.hint['p'+t.id]&&G.playing&&!G.battle.active){o.hint['p'+t.id]=1;say('A trail of light. Something could follow it.')}}
+   else if(d<6.5&&k!==t.bond&&!o.hint[t.id]&&G.playing&&!(G.battle&&G.battle.active)){o.hint[t.id]=1;const l=G.party.lead,can=l&&spOf(l.sp).bond===t.bond;say(can?'BOND and follow the light.':'A trail of light. A buddy that can '+HINT[t.bond]+' could follow it.')}}
   if(b!==focus){focus=b;lead()}}
  return{list:L,PLAN,place,paint,done,awake,slow,get running(){return run},/* the light to touch next, while you are one who can and it is not far */
   get next(){const t=run||focus;return t&&!done(t)&&awake(t)&&Math.hypot(t.P[t.n].x-G.player.pos.x,t.P[t.n].z-G.player.pos.z)<32?t.P[t.n]:null},
@@ -56,5 +57,5 @@ export function createTrails(G,W,F){
   update(dt){if(!ready)return;if(back>0)drift(dt);const k=kind()||'';if(k!==seen){seen=k;slow();paint()}
    if(run){const t=run,P=G.player,p=t.P[t.n],d=Math.hypot(p.x-P.pos.x,p.y-centre(P),p.z-P.pos.z);if(k===t.bond&&d<t.best-.4){t.best=d;t.rest=0}else if((t.rest+=dt)>NAP){drop(t);return}if(k===t.bond&&touch(t,p))step(t);return}
    if(k)for(const t of L)if(t.bond===k&&!done(t)&&touch(t,t.P[0]))return step(t)},
-  /* the nearest unfinished one your lead could do, if it is close to the Meadow. Reused objects: nothing is made here */
+  /* the nearest unfinished one your lead could do, if it is close to the Meadow. Not a goal of the story any more. Reused objects: nothing is made here */
   first(){if(!ready)return null;const b=G.player.bonded||G.party.lead;if(!b)return null;const k=spOf(b.sp).bond;let o=null,bd=215;for(const t of L){if(t.bond!==k||done(t)||F.barred(t.pos))continue;const d=Math.hypot(t.pos.x-HOME.x,t.pos.z-HOME.z);if(d<bd){bd=d;o=t}}return o?o.goal:null}}}

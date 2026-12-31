@@ -3,7 +3,13 @@
    creatures-mat.js is the shader (living faces, the dark form, the light that sweeps up the body), creatures-sprout.js the sprouts. */
 import {THREE,clamp} from '../core/kit.js';import {sp,TYPES,EVO} from '../core/data.js';
 import {sculptor} from './creatures-build.js';import {ART as FIRST} from './creatures-species.js';import {GROWN_ART} from './creatures-grown.js';import {buddyMat,sigilMat,createMotes} from './creatures-mat.js';import {animator} from './creatures-anim.js';import {createSproutKind} from './creatures-sprout.js';
-import {OHIO_B} from './creatures-ohio-b.js';import {OHIO_ART_A} from './creatures-ohio-a.js';const ART=Object.assign({},FIRST,GROWN_ART,OHIO_ART_A,OHIO_B);
+import {OHIO_B} from './creatures-ohio-b.js';import {OHIO_ART_A} from './creatures-ohio-a.js';import {OHIO_C_ART} from './creatures-ohio-c.js';const ART=Object.assign({},FIRST,GROWN_ART,OHIO_ART_A,OHIO_B,OHIO_C_ART);
+import {OHIO_ART_D} from './creatures-ohio-d.js';Object.assign(ART,OHIO_ART_D);
+import {OHIO_ART_E} from './creatures-ohio-e.js';Object.assign(ART,OHIO_ART_E);
+import {OHIO_ART_F} from './creatures-ohio-f.js';Object.assign(ART,OHIO_ART_F);
+import {OHIO_ART_G} from './creatures-ohio-g.js';Object.assign(ART,OHIO_ART_G);
+import {OHIO_ART_H} from './creatures-ohio-h.js';Object.assign(ART,OHIO_ART_H);
+import {OHIO_ART_I} from './creatures-ohio-i.js';Object.assign(ART,OHIO_ART_I);
 export function createCreatures(G){
  const cache={},motes=createMotes(G),ids=Object.keys(ART),_v=new THREE.Vector3(),_c=new THREE.Color(),rnd=Math.random;G.scene.add(motes.mesh);
  let lastT=-1;const clock=()=>{const t=G.time||0;if(t!==lastT){motes.U.uT.value=t;lastT=t}return motes.U.uT.value};

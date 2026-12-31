@@ -19,7 +19,7 @@ if(part('words')){const src=fs.readdirSync(path.join(root,'original-2d')).filter
  ok('all '+all.length+' lines are in original-2d, word for word',!bad.length&&all.length>=20,bad);
  const beam=fs.readFileSync(path.join(root,'src/home/life-tales-beam.js'),'utf8'),w=eval(beam.match(/WORDS=(\[.*?\]);/)[1]);ok('the King says and beams only words he had',w.every(x=>has(x))&&has('HASBARA'),w);
  ok('Sav says what he says',await ev(`G.moments.SAV.join(' ')==='Yo. You good? For real? ...I took the beam. The beam was faster.'`));
- const mine=['life-tales.js','life-tales-beam.js','life-moments.js'].map(f=>fs.readFileSync(path.join(root,'src/home',f),'utf8')).join('\n');ok('nobody and nothing from Mistake Bay',!/mistake bay|channel six|reedkin|gvir|dome town/i.test(mine))}
+ const mine=['life-tales.js','life-tales-beam.js','life-moments.js'].map(f=>fs.readFileSync(path.join(root,'src/home',f),'utf8')).join('\n');ok('nobody and nothing from Mistake Bay',!/mistake bay|channel six|reedkin|dome town/i.test(mine))}
 
 if(part('sound')){const m=await import('../src/world/audio-sfx.js'),bad=[];for(const n of['clang','cough','giggle','guitar','dogs','mumble']){if(!m.SFX[n]){bad.push(n);continue}for(const b of m.voices(n)){let q=0,p=0;for(const x of b){q+=x*x;p=Math.max(p,Math.abs(x));if(!isFinite(x))bad.push(n+' nan')}if(p>1||Math.sqrt(q/b.length)<.05||b.length/32000>2.4)bad.push([n,p,q])}}ok('six new sounds, all sound',!bad.length,bad)}
 

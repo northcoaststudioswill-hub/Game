@@ -21,13 +21,13 @@ export function createFriends(G,H,crew){const D=()=>G.save.d,HM=()=>D().home,P=G
  function actor(b){if(!b)return null;const a=G.battle&&G.battle.buddy;if(a&&a.data===b&&a.model&&!P.bonded)return{pos:a.pos,m:a.model};const c=crew.actor(b.uid);return c&&crew.near?{pos:c.pos,m:c.m}:null}
  const heartCost=b=>b?COST[clamp(b.close||0,0,3)]||0:0;
  function giveHearts(b){const c=heartCost(b);if(!c||!G.save.pay({heart:c}))return false;b.close=(b.close||0)+1;const step=b.close,a=actor(b);
-  const done=()=>{if(a){a.m.play('happy');v.copy(a.pos).y+=a.m.height*.7;G.fx.burst&&G.fx.burst('heart',v,{color:'#ff7ab0',n:8+step*4,size:P.frozen?.55:1});G.fx.ring&&G.fx.ring(v.setY(a.pos.y+.1),{color:'#ff9ac0',r:1.4+a.m.height*.6,t:.8});G.audio.play('heart',{pos:a.pos});try{G.audio.voice&&G.audio.voice(b.sp,'happy',{pos:a.pos})}catch(e){}}G.ui.toast(nm(b)+[' is closer to you. BOND lasts longer.',' is closer still. BOND comes back sooner.',' stands by you now.'][step-1],{sp:b.sp})};
+  const done=()=>{if(a){a.m.play('happy');v.copy(a.pos).y+=a.m.height*.7;G.fx.burst&&G.fx.burst('heart',v,{color:'#ff7ab0',n:8+step*4,size:P.frozen?.55:1});G.fx.ring&&G.fx.ring(v.setY(a.pos.y+.1),{color:'#ff9ac0',r:1.4+a.m.height*.6,t:.8});G.audio.play('heart',{pos:a.pos});try{G.audio.voice&&G.audio.voice(b.sp,'happy',{pos:a.pos})}catch(e){}}G.ui.toast(nm(b)+(G.bond&&!G.bond.on?[' is closer to you.',' is closer still.',' stands by you now.']:[' is closer to you. BOND lasts longer.',' is closer still. BOND comes back sooner.',' stands by you now.'])[step-1],{sp:b.sp})};
   if(a&&G.playing){v.copy(P.pos).y+=1.15;crew.fly(v,a,c,done);if(P.model.play&&!P.frozen)P.model.play('wave')}else done();
   G.emit('closer',{buddy:b,step});G.save.write();return true}
  /* ---- home teaches ---- */
  const acc=new Map();let lastH=null;
  function teach(hours){const d=D();if(!(hours>0)||!d.box.length||!d.party.length)return;let best=0;for(const b of d.party)best=Math.max(best,b.lv);const barn=H.has('barn')?2:1,cap=best-2;
-  for(const b of d.box){if(b.lv>=cap){if(acc.has(b.uid))acc.delete(b.uid);continue}let q=(acc.get(b.uid)||0)+hours*PER_HOUR*barn*(d.builds.some(r=>r.worker===b.uid&&!r.con)?1:1/3);if(q>=3){let n=Math.floor(q);q-=n;const from=b.lv;while(n>0&&b.lv<cap){const k=Math.min(n,Math.max(1,xpFor(b.lv)-b.xp));G.party.xp(b,k,{quiet:true});n-=k}if(b.lv>from)(HM().learnt=HM().learnt||{})[b.uid]=b.lv}acc.set(b.uid,q)}}
+  for(const b of d.box){if(b.lv>=cap){if(acc.has(b.uid))acc.delete(b.uid);continue}let q=(acc.get(b.uid)||0)+hours*PER_HOUR*barn*(G.water&&G.water.teach?G.water.teach():1);if(q>=3){let n=Math.floor(q);q-=n;const from=b.lv;while(n>0&&b.lv<cap){const k=Math.min(n,Math.max(1,xpFor(b.lv)-b.xp));G.party.xp(b,k,{quiet:true});n-=k}if(b.lv>from)(HM().learnt=HM().learnt||{})[b.uid]=b.lv}acc.set(b.uid,q)}}
  G.on('waited',()=>{lastH=G.sky.day*24+G.sky.hour});/* hours you only waited away teach nobody */
  function clock(){const now=G.sky.day*24+G.sky.hour;if(lastH!==null&&now>lastH&&now-lastH<=48)teach(now-lastH);lastH=now}
  /* ---- coming home ---- */
@@ -40,7 +40,7 @@ export function createFriends(G,H,crew){const D=()=>G.save.d,HM=()=>D().home,P=G
   if(wise.length){wise.sort((a,b)=>b.lv-a.lv);crew.wave(wise,fresh.length?3.2:1.2);slip('Learned at home',namesOf(wise.map(b=>nm(b)+' Lv'+b.lv))+'.',wise[0].sp)}if(fresh.length||wise.length)G.save.write()}
  const F={gifts,heartCost,giveHearts,teach,actor,
   get arriving(){if(G.mode==='title')return false;if(crew.greeting)return true;const h=HM();return out&&!!(h.fresh&&h.fresh.length)&&Math.hypot(P.pos.x-CEN[0],P.pos.z-CEN[1])<90},
-  update(dt){if(G.mode==='title')return;if((ct-=dt)<=0){ct=.5;clock();if(calm())payRings()}
+  update(dt){if(G.mode==='title')return;if((ct-=dt)<=0){ct=.5;clock();if(calm())payRings()}if(G.inside&&G.inside.in)return;/* in his own house he is not away */
    if((t-=dt)>0||!G.playing)return;t=.2;const r=Math.hypot(P.pos.x-CEN[0],P.pos.z-CEN[1]),h=HM();if(r>OUT)out=true;
    if(out&&!staged&&r<90&&r>IN&&h.fresh&&h.fresh.length&&crew.near){staged=true;crew.first=h.fresh.slice(-5)}if(staged&&r>=100)staged=false;
    if(staged&&out&&r>IN)crew.stage(waitSpot);

@@ -1,7 +1,7 @@
 /* What a fight looks like on the ground: danger shapes (telegraphs) that drape over the land, instanced things that fly
    (embers, rocks, petals...), and the ring of light round an arena. What is drawn here is exactly what hits: battle.js tests
    the same shape objects with inside(). */
-import {THREE,part,merge,ball,cone,box,cyl,tor,MAT,GLOWMAT} from '../core/kit.js';
+import {THREE,part,merge,ball,cone,box,cyl,tor,MAT,GLOWMAT} from '../core/kit.js';import {PROPS_OHIO} from './battle-tele-ohio.js';
 const NA=28,NR=6; /* grid of every shape */
 /* shape: {kind:'circle',x,z,r,r0} ring when r0>0 | {kind:'cone',x,z,yaw,r,a} a = half angle | {kind:'line',x,z,yaw,len,w} from x,z forward, w = full width */
 export function inside(s,x,z,pad=0){const dx=x-s.x,dz=z-s.z;if(s.kind==='line'){const sn=Math.sin(s.yaw),cs=Math.cos(s.yaw),f=dx*sn+dz*cs,l=dx*cs-dz*sn;return f>-pad&&f<s.len+pad&&Math.abs(l)<s.w/2+pad}
@@ -68,7 +68,7 @@ export function createTele(G){
   horse:{n:6,g:()=>[part(ball(.36,2),'#6c5872',{s:[.72,.86,1],p:[0,.1,-.1]}),part(ball(.27,2),'#a88a92',{s:[.82,.78,1.25],p:[0,-.06,.36]}),part(box(.3,.09,.12),'#fff2c0',{p:[0,-.12,.62]}),part(cone(.09,.3,5),'#5a4860',{p:[.18,.42,-.2],r:[-.2,0,-.25]}),part(cone(.09,.3,5),'#5a4860',{p:[-.18,.42,-.2],r:[-.2,0,.25]}),...[1,-1].flatMap(s=>[part(ball(.105,1),'#fff8ea',{p:[s*.2,.2,.12]}),part(ball(.05,1),'#1c1218',{p:[s*.235,.2,.2]}),part(box(.2,.05,.07),'#2a1c28',{p:[s*.2,.33,.14],r:[0,0,s*.35]})]),part(cone(.3,1.1,7),'#ff7a20',{p:[0,.12,-.8],r:[-Math.PI/2,0,0]}),part(cone(.19,.8,6),'#ffd048',{p:[0,.2,-.68],r:[-Math.PI/2+.25,0,0]}),part(cone(.13,.5,5),'#ffb030',{p:[0,.5,0],r:[-.7,0,0]})]},
   /* radius 1, flat on the road */
   hole:{n:6,g:()=>[part(cyl(.8,.8,.03,18),'#0b0a10',{p:[0,.07,0]}),...Array.from({length:13},(_,i)=>{const a=i/13*Math.PI*2,q=.8+.35*((i*5%7)/7);return part(box(.44*q,.15*q,.34),i%2?'#575a66':'#6c6f7c',{p:[Math.sin(a)*.95,.09+.04*(i%3),Math.cos(a)*.95],r:[-.35*Math.cos(a),a,.35*Math.sin(a)]})}),part(box(.16,.1,.44),'#f6c52c',{p:[.06,.2,.98],r:[-.3,.05,0]}),part(box(.16,.1,.44),'#f6c52c',{p:[-.06,.2,-.98],r:[.3,.05,0]})]},
-  orb:{n:40,glow:1,g:()=>[part(ball(.22,2),'#fff0a0')]}};
+  orb:{n:40,glow:1,g:()=>[part(ball(.22,2),'#fff0a0')]}};Object.assign(K,PROPS_OHIO);
  const kinds={},M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(0,0,0,'YXZ'),S=new THREE.Vector3(),P=new THREE.Vector3(),ZERO=new THREE.Matrix4().makeScale(0,0,0);
  function kind(k){if(kinds[k])return kinds[k];const d=K[k]||K.orb,im=new THREE.InstancedMesh(merge(d.g()),d.glow?GLOWMAT:MAT,d.n);im.frustumCulled=false;im.castShadow=!d.glow;im.receiveShadow=false;const free=[];for(let i=d.n-1;i>=0;i--){free.push(i);im.setMatrixAt(i,ZERO)}im.count=d.n;im.visible=false;group.add(im);return kinds[k]={im,free,used:0,n:d.n}}
  T.warm=k=>kind(k);

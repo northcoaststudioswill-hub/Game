@@ -1,4 +1,4 @@
-/* THE BIG ONES. In every wild place there is one grown buddy twice as tall as Will, with habits of its own (wild-big-moods.js). It never ambushes: first one eye,
+/* THE BIG ONES. In every wild place there is a grown buddy twice as tall as Will, another one another day, with habits of its own (wild-big-moods.js). It never ambushes: first one eye,
    then it gets up, then it roars, and only then it comes, and it gives up when you walk away. Shown the light, it shrinks to its ordinary size and joins.
    G.wild.big (docs/ROUND5.md E1): now -> its w or null · today -> {sp,x,z,land}|null · lit(sp) · force(sp,{at:[x,z]}) for tests · marks: what you have seen and could go back to.
    One alive at most. On its w: big 1, needK (more light needed), firm (keeps its balance longer, battle.js reads it), bg: its own notes, height and radius follow how it lies.
@@ -16,9 +16,18 @@ export const BIGS={
  MOSSCANO:{land:'WASTES',lv:17,out:[9,17],at:[[356.6,-55.2]],road:14},
  EMBERCAP:{land:'WASTES',lv:17,out:[18,24],at:[[255,-122]],road:18},
  STORMHARE:{land:'GLOOM',lv:19,at:[[177,-354]],way:[[177,-354],[260,-263],[166,-243]],road:12},
- STATICSTAG:{land:'PEAK',lv:22,out:[12,20],at:[[-38.4,-308.5]],road:14}};
+ STATICSTAG:{land:'PEAK',lv:22,out:[12,20],at:[[-38.4,-308.5]],road:14},
+ /* Northeast Ohio. tall: not as high as the others, because it is so much wider */
+ DUNKLUMP:{land:'RIVER',lv:15,out:[9,18],at:[[-102,-75]],road:12,wet:1,deep:1.7,steep:.46},
+ DAMNIT:{land:'RIVER',lv:15,out:[18,6],at:[[-112,-64]],road:12},
+ PECKERHEAD:{land:'MEADOW',lv:14,out:[6,19],at:[[83,104]],road:12},
+ NUTSACKER:{land:'SQUIRE',lv:13,out:[8,18],at:[[60,300]],road:12},
+ ABYSMAL:{land:'WASTES',lv:17,at:[[282,-10]],road:7,tall:2.6},
+ HICCENTAUR:{land:'PEAK',lv:22,at:[[-100,-310]],road:12},
+ RETCHARD:{land:'PEAK',lv:21,out:[5.5,13],at:[[-30,-285]],road:12},
+ ZEPPELOAF:{land:'PEAK',lv:21,out:[9,17],at:[[-120,-320]],road:12}};
 export const TALL=3.4,NEED=1.8,FIRM=1.6,DRAW=150,AWAY=190,LEASH=45,LOSES=30,BACK=3;
-const LANDS=['MEADOW','SQUIRE','HOLLOW','WASTES','SHORE','GLOOM','PEAK'],EARLY=['wake','berries','starter','meadow'],DAWN=5.5,OWN=['spark','rock','water','spark','leaf','petal'],IDS=Object.keys(BIGS);
+const LANDS=['MEADOW','SQUIRE','HOLLOW','WASTES','SHORE','GLOOM','PEAK','RIVER'],EARLY=['wake','berries','starter','meadow'],DAWN=5.5,OWN=['spark','rock','water','spark','leaf','petal'],IDS=Object.keys(BIGS);
 export const inHours=(sp,h)=>{const o=BIGS[sp].out;return!o||(o[0]<o[1]?h>=o[0]&&h<o[1]:h>=o[0]||h<o[1])};
 /* K: what wild.js lends: list, spawn, remove, bolt, go, stop, face, anim, fight, spotted, talk, fx, snd, blocked, isKin, trot, kinLead, inView, setLight, note, quiet, lesson */
 export function createBig(G,K){
@@ -27,11 +36,11 @@ export function createBig(G,K){
  const day=()=>{const s=G.sky;return(s.hour<DAWN?-1:0)+(s.day||1)},P=()=>G.player;
 
  /* ---- where: the place in the table, or the nearest open, level ground to it ---- */
- function good(x,z,D,room){const W=G.world,g=W.heightAt(x,z),L=W.waterAt(x,z);if(D.wet?L===null||L-g>1.3||L-g<.35:L!==null)return false;if(steep(G,x,z)>.3||nearHome(x,z)||inArena(x,z,8)||roadDist(x,z)<D.road||!W.free(x,z,room))return false;
+ function good(x,z,D,room){const W=G.world,g=W.heightAt(x,z),L=W.waterAt(x,z);if(D.wet?L===null||L-g>(D.deep||1.3)||L-g<.35:L!==null)return false;if(steep(G,x,z)>(D.steep||.3)||nearHome(x,z)||inArena(x,z,8)||roadDist(x,z)<D.road||!W.free(x,z,room))return false;
   for(const p of POSTS)if(Math.hypot(x-p.x,z-p.z)<20)return false;for(const k in SPOTS)if(Math.hypot(x-SPOTS[k][0],z-SPOTS[k][1])<14)return false;
   /* not on a light trail, and well away from the first lesson */
   for(const t of G.finds&&G.finds.trails||[])for(const p of t.P||[])if(Math.abs(p.x-x)<6&&Math.abs(p.z-z)<6)return false;if(D.land==='MEADOW'){const l=K.lesson();if(l&&Math.hypot(l.x-x,l.z-z)<46)return false}
-  for(let a=0;a<6.28;a+=.785)if(Math.abs(W.heightAt(x+sin(a)*room,z+cos(a)*room)-g)>room*.42||!D.wet&&W.waterAt(x+sin(a)*room,z+cos(a)*room)!==null)return false;return true}
+  for(let a=0;a<6.28;a+=.785)if(Math.abs(W.heightAt(x+sin(a)*room,z+cos(a)*room)-g)>room*(D.steep?.62:.42)||!D.wet&&W.waterAt(x+sin(a)*room,z+cos(a)*room)!==null)return false;return true}
  /* how well it can be seen from the road there: lines that no trunk, crown, tall grass or hill is in the way of */
  function shown(x,z,E,T,Q){let n=0;const H=G.world.heightAt,y=H(x,z)+1.5;for(const[ex,ez]of E){const dx=x-ex,dz=z-ez,l=Math.hypot(dx,dz);if(l>46)continue;const ey=H(ex,ez)+2.6;let ok=1;for(const t of T){const k=((t.pos.x-ex)*dx+(t.pos.z-ez)*dz)/(l*l);if(k<=.05||k>=.97)continue;const q=Math.hypot(ex+dx*k-t.pos.x,ez+dz*k-t.pos.z);if(q<.7||q<(t.kind==='tree'?2:1.4)*(t.s||1)){ok=q<.7?0:.4;if(!ok)break}}
    if(ok)for(const p of Q){const k=((p.x-ex)*dx+(p.z-ez)*dz)/(l*l);if(k>.1&&k<.97&&Math.hypot(ex+dx*k-p.x,ez+dz*k-p.z)<p.r)ok*=.5}if(ok)for(let i=1;i<4;i++){const k=i/4;if(H(ex+dx*k,ez+dz*k)>ey+(y-ey)*k-.2){ok=0;break}}n+=ok*(1.5-l/36)}return n}
@@ -45,7 +54,7 @@ export function createBig(G,K){
  /* ---- who is out today ---- */
  const of=land=>IDS.filter(s=>BIGS[s].land===land),gone=(o,s,d)=>o.lost[s]!==undefined&&d<o.lost[s]+BACK;
  /* the kinds of a land that have not seen the light. When none are left, one land a day gets a visit, by day number */
- function pick(land,h=G.sky.hour,d=day()){const o=own(),all=of(land);let L=all.filter(s=>o.lit[s]===undefined);if(!L.length&&LANDS[((d%7)+7)%7]===land)L=all.filter(s=>o.lit[s]!==d);L=L.filter(s=>!gone(o,s,d)&&inHours(s,h));return L.length?L[((d%L.length)+L.length)%L.length]:null}
+ function pick(land,h=G.sky.hour,d=day()){const o=own(),all=of(land);let L=all.filter(s=>o.lit[s]===undefined);if(!L.length&&LANDS[((d%LANDS.length)+LANDS.length)%LANDS.length]===land)L=all.filter(s=>o.lit[s]!==d);const turn=all.some(s=>o.lit[s]===undefined)?d:Math.floor(d/LANDS.length);L=L.filter(s=>!gone(o,s,d)&&inHours(s,h));return L.length?L[((turn%L.length)+L.length)%L.length]:null}
  const quietAt=(x,z)=>{const g=G.finds&&G.finds.gathering;for(const q of K.quiet)if(!q.big&&(x-q.x)**2+(z-q.z)**2<q.r*q.r)return false;return!(g&&Math.hypot(g.x-x,g.z-z)<45)&&!(G.world.dome&&G.world.dome.bars(x,z))};
  function placeFor(sp){const D=BIGS[sp],S=siteOf(sp),A=G.guardians;if(!S)return null;if(D.land==='MEADOW'&&EARLY.includes(G.save.d.quest))return null;if(A){if(A.event)return null;const t=A.today;if(t&&GUARDIANS.some(g=>g.sp===t&&g.region===D.land))return null}
   if(D.way)return S.every(s=>quietAt(s.x,s.z))?S[0]:null;for(const s of S)if(quietAt(s.x,s.z))return s;return null}
@@ -55,7 +64,7 @@ export function createBig(G,K){
 
  /* ---- the body ---- */
  const LIES={/* z: rolled onto its side. up: metres. b: extra turns of the bones. h: how high it is then */
-  FERNHOWL:{clip:'sleep',z:.16,up:-.08,h:.62,b:{neck:[1.02,.5,0],head:[-.62,.5,.1],tail1:[.3,-1,0],tail2:[0,-.9,0],tail3:[0,-.6,0]}},MOSSCANO:{clip:'sleep',z:0,up:0,h:.86,b:{}},MELONARCH:{clip:'curl',z:0,up:0,h:.72,b:{}},LILYTIDE:{clip:'curl',z:0,up:0,h:.8,b:{}},'':{clip:'sleep',z:0,up:0,h:.8,b:{}}};
+  FERNHOWL:{clip:'sleep',z:.16,up:-.08,h:.62,b:{neck:[1.02,.5,0],head:[-.62,.5,.1],tail1:[.3,-1,0],tail2:[0,-.9,0],tail3:[0,-.6,0]}},MOSSCANO:{clip:'sleep',z:0,up:0,h:.86,b:{}},MELONARCH:{clip:'curl',z:0,up:0,h:.72,b:{}},LILYTIDE:{clip:'curl',z:0,up:0,h:.8,b:{}},DUNKLUMP:{clip:'sleep',z:0,up:0,h:.72,b:{}},ABYSMAL:{clip:'sleep',z:0,up:0,h:.5,b:{}},HICCENTAUR:{clip:'sleep',z:0,up:0,h:.62,b:{}},'':{clip:'sleep',z:0,up:0,h:.8,b:{}}};
  function dress(w){const m=w.model,b=w.bg,mat=m.mesh.material,B={};for(const q of m.mesh.skeleton.bones)B[q.name]=q;b.bones=B;b.L=LIES[w.sp]||LIES[''];b.wink=new THREE.Vector3(1,1,0);
   /* one eye at a time: the same shader with a lid for each side */
   const was=mat.onBeforeCompile;mat.onBeforeCompile=(s,r)=>{was.call(mat,s,r);const A='uniform float uFlashK',C='lid=clamp(uFace.x,0.,1.);',f=s.fragmentShader;if(!f.includes(A)||!f.includes(C))return;s.uniforms.uWink={value:b.wink};s.fragmentShader=f.replace(A,'uniform vec3 uWink;'+A).replace(C,'lid=clamp(mix(uFace.x,side>0.?uWink.x:uWink.y,uWink.z),0.,1.);')};mat.customProgramCacheKey=()=>'buddy3wink';
@@ -68,12 +77,12 @@ export function createBig(G,K){
   if(calm){r.rotation.z=0;b.wink.z=0;return}
   /* breathing you can see from the road: in quickly, out slowly */
   b.br=(b.br+dt/(b.fast?1.6:4.4))%1;const u=b.br<.38?b.br/.38:1-(b.br-.38)/.62,q=u*u*(3-2*u)*k*(L.breath||.12);const s=b.sz;r.scale.set(s*(1+q*.35),s*(1+q-k*.03),s*(1+q*.2));
-  w.height=TALL*(1-(1-L.h)*k);
+  w.height=w.H*(1-(1-L.h)*k);
   /* the eye */
   b.lid=damp(b.lid,b.eye?.10:1,b.eye?7:4,dt);b.wink.z=k>.5?1:Math.max(0,b.wink.z-dt*4);b.wink.y=1;b.wink.x=b.lid;const U=w.model.mesh.material.U;if(b.eye&&k>.5){const p=P().pos,a=clamp(angDiff(w.yaw,Math.atan2(p.x-w.pos.x,p.z-w.pos.z)),-1,1);b.gz=damp(b.gz,b.eyeT>1.5?sin(b.t*5)*.4:a*.42,8,dt);U.uGaze.value.set(b.gz,.1,b.eyeT>1.7?.55:.9)}}
 
  /* ---- in and out of the world ---- */
- function put(sp,x,z,o={}){const D=BIGS[sp],s=spOf(sp),w=K.spawn(sp,D.lv,x,z,{dark:1,big:1,scale:TALL/s.h}),d=day();if(!w)return null;w.big=1;w.needK=NEED;w.firm=FIRM;w.hp=w.maxHp=w.stats.hp=w.stats.hp*2;w.temper='fierce';w.H=TALL;w.gather=null;
+ function put(sp,x,z,o={}){const D=BIGS[sp],s=spOf(sp),w=K.spawn(sp,D.lv,x,z,{dark:1,big:1,scale:(D.tall||TALL)/s.h}),d=day();if(!w)return null;w.big=1;w.needK=NEED;w.firm=FIRM;w.hp=w.maxHp=w.stats.hp=w.stats.hp*2;w.temper='fierce';w.H=D.tall||TALL;w.gather=null;
   w.bg={D,sp,home:{x,z},yaw0:broad(x,z),mode:'self',lie:0,k:0,br:R(),fast:0,tw:0,lid:1,eye:0,eyeT:0,gz:0,sz:1,fwd:0,t:0,step:0,backT:0,awake:0,kin:0,tired:0,m:{},force:!!o.force,wp:0};w.act='big';w.t=99;w.yaw=w.bg.yaw0;w.model.root.rotation.y=w.yaw;dress(w);
   if(keep&&keep.sp===sp&&keep.day===d&&!o.force){w.hp=Math.max(1,w.maxHp*keep.hp);if(keep.light>0)K.setLight(w,keep.light)}now=w;const M=moods[sp];M.begin&&M.begin(w);
   zone.x=x;zone.z=z;if(!K.quiet.includes(zone))K.quiet.push(zone);G.emit('big',{on:true,sp});return w}
@@ -128,7 +137,7 @@ export function createBig(G,K){
   if(b.eye&&!b.lie&&!M.busy){K.stop(w,dt);if(b.eyeT<1.2)K.face(w,P().pos,dt,1.4);return}
   M.self(w,dt,d)}
  /* it is big: you walk round it, not through it */
- function solid(w,dt){const p=P(),q=p.pos,dy=q.y-w.pos.y;if(p.dead||dy>w.height*.8||dy<-2||w.state==='calm'||w.bg.shy>0)return;const b=w.bg,r=w.radius*(w.bg.wide||.58)+p.radius;let hit=false;for(const f of b.lie&&b.L.z?[-1.25,.1,1.35]:[0]){const x=w.pos.x+sin(w.yaw)*f,z=w.pos.z+cos(w.yaw)*f,dx=q.x-x,dz=q.z-z,m=Math.hypot(dx,dz);if(m<r&&m>.01){const k=(r-m)/m*Math.min(1,dt*14);q.x+=dx*k;q.z+=dz*k;hit=true}}if(hit)G.world.collide(q,p.radius)}
+ function solid(w,dt){const p=P(),q=p.pos,dy=q.y-w.pos.y;if(p.dead||w.hop>1.1||dy>w.height*.8||dy<-2||w.state==='calm'||w.bg.shy>0)return;const b=w.bg,r=w.radius*(w.bg.wide||.58)+p.radius;let hit=false;for(const f of b.lie&&b.L.z?[-1.25,.1,1.35]:[0]){const x=w.pos.x+sin(w.yaw)*f,z=w.pos.z+cos(w.yaw)*f,dx=q.x-x,dz=q.z-z,m=Math.hypot(dx,dz);if(m<r&&m>.01){const k=(r-m)/m*Math.min(1,dt*14);q.x+=dx*k;q.z+=dz*k;hit=true}}if(hit)G.world.collide(q,p.radius)}
  function update(dt){if(fresh>0)fresh-=dt;if((slow-=dt)<=0){slow=.5;tick(.5)}boom(dt);const w=now;if(!w)return;if(w.gone)return leave();const b=w.bg,d=w.d;if(w.state==='calm'){moods[w.sp].far&&moods[w.sp].far(w,dt,d);return}
   const o=own();if(!o.seen[w.sp]&&d<60&&K.inView(w.pos.x,w.pos.z)&&!(b.shy>0)){o.seen[w.sp]=1;o.day=day()}
   if(d<90&&d>36&&G.flora.bend)G.flora.bend(w.pos,w.radius*1.5+.5);

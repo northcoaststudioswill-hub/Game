@@ -27,7 +27,7 @@ export function makePost(renderer,{samples=4}={}){
  let W=0,H=0;const sz=new THREE.Vector2();let checked=false,bad=false;
  const pass=(m,rt)=>{quad.material=m;renderer.setRenderTarget(rt);renderer.render(scene,cam)};
  const px=(m,w,h)=>m.uniforms.px.value.set(1/w,1/h);
- return{U,main,get bad(){return bad},render(world,camera){renderer.getDrawingBufferSize(sz);if(sz.x!==W||sz.y!==H){W=sz.x;H=sz.y;main.setSize(W,H);const s=(r,d)=>r.setSize(Math.max(2,W/d|0),Math.max(2,H/d|0));s(a,4);s(a2,4);s(b,8);s(b2,8);s(c,16);U.asp.value=W/H}
+ return{U,main,get bad(){return bad},size:null,render(world,camera){if(this.size)sz.set(this.size.x,this.size.y);else renderer.getDrawingBufferSize(sz);if(sz.x!==W||sz.y!==H){W=sz.x;H=sz.y;main.setSize(W,H);const s=(r,d)=>r.setSize(Math.max(2,W/d|0),Math.max(2,H/d|0));s(a,4);s(a2,4);s(b,8);s(b2,8);s(c,16);U.asp.value=W/H}
    renderer.setRenderTarget(main);renderer.render(world,camera);
    if(!checked){checked=true;const s=gl.checkFramebufferStatus(gl.FRAMEBUFFER);if(s!==gl.FRAMEBUFFER_COMPLETE||renderer.getContext().isContextLost()){bad=true;renderer.setRenderTarget(null);return false}}
    mB.uniforms.t.value=main.texture;px(mB,W,H);pass(mB,a);

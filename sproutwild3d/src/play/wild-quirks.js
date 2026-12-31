@@ -3,10 +3,11 @@
    w.act 'quirk' (state roam) runs a habit, w.act 'react' (state alert) a reaction. w.qt seconds in, w.qd how long, w.qb next beat, w.qn beats so far.
    w.rocky: seconds it still passes for a stone.
    w.roll turns the whole body over (radians, wild.js place). model.stay: where NEIGHSAYER's head waits while the rest of it is elsewhere.
+   Ten more, with things of their own to put in the grass: wild-quirks-ohio.js. w.keep, w.off: it has something out, it is out of sight; tidy() puts both right.
    w.hopTo lifts the model for this frame, w.shutT is how long light slides off a closed TIDEBUD. */
-import {THREE,part,mesh,merge,ball,cone,cyl,tor,box,clamp,damp,dist2} from '../core/kit.js';
+import {THREE,part,mesh,merge,ball,cone,cyl,tor,box,clamp,damp,dist2} from '../core/kit.js';import {createOhio} from './wild-quirks-ohio.js';
 const sin=Math.sin,cos=Math.cos;
-/* K: what wild.js lends: list, go, stop, face, anim, bolt, aid, doze, blocked, talk, fx, snd */
+/* K: what wild.js lends: list, go, stop, face, anim, bolt, aid, doze, blocked, inView, talk, fx, snd */
 export function createQuirks(G,K){const R=Math.random,v=new THREE.Vector3(),{stop,face,anim,fx,snd}=K;
  const close=w=>w.near&&w.d<48;
  /* a point on the buddy: f metres ahead, u of its height up */
@@ -141,7 +142,8 @@ export function createQuirks(G,K){const R=Math.random,v=new THREE.Vector3(),{sto
    if(w.animT<8)play(w,'buzz');if(beat(w,dt,.07))puff(w,'spark',0,.5,2,'#ffe850',.6);if(k>=1&&(w.qt>3||!K.blocked(w,x,z))){w.flying=false;w.speed=0;return true}return false},
   TIDEBUD(w,dt){stop(w,dt);if(once(w,1)){play(w,'curl','sleep');w.shutT=2;shell(w,'bud');if(close(w))snd('shield',w.pos,.35)}if(w.qt>1.98&&once(w,2)){puff(w,'water',0,.7,14,'#b8ecff');w.model.play('notice')}return w.qt>2.35},
   BOULDERHOUND(w,dt){stop(w,dt);if(once(w,1)){play(w,'shakeoff');w.rocky=0;puff(w,'dust',0,.2,8,'#a8a090',1.2);if(close(w)){snd('crack',w.pos,.6);if(w.d<9)fx('shake',.12)}}if(w.qt>.6)face(w,G.player.pos,dt,7);return w.qt>1.15}};
- const FRESHZ={PECKLET:1,LUCKNUT:1,HONKOLITH:1,CODPIECE:1,TOADHOLE:1};
+ const OH=createOhio(G,K,{stop,face,anim,fx,snd,close,at,beat,once,play,puff,word,shout,v});Object.assign(H,OH.H);Object.assign(E,OH.E);Object.assign(LONG,OH.LONG);Object.assign(LIKES,OH.LIKES);
+ const FRESHZ={PECKLET:1,LUCKNUT:1,HONKOLITH:1,CODPIECE:1,TOADHOLE:1};for(const k in OH.H)FRESHZ[k]=1;
  const begin=w=>{w.qt=0;w.qb=0;w.qn=0;w.qs=0;w.yaw0=w.yaw;w.animT=0;w.peek=0;w.soft=0;w.turn=0;w.qa=w.qr=0;w.see=null;w.roll=0;w.model.stay=null;w.stuck=0;if(FRESHZ[w.sp])w.qz=0};
  return{SEE:12,/* metres: from further off a habit is too small to make out, and does not count as watched */habits:H,reactions:E,has:id=>!!H[id]||id==='MAGMOSS',reacts:id=>!!E[id],
   likes:w=>(LIKES[w.sp]||.42)*(w.d<36?1:.5),
@@ -151,8 +153,8 @@ export function createQuirks(G,K){const R=Math.random,v=new THREE.Vector3(),{sto
   react(w){if(!E[w.sp])return false;begin(w);w.state='alert';w.act='react';w.nap=0;return true},
   step(w,dt){w.qt+=dt;return w.qt>7||!!E[w.sp](w,dt)},
   /* whatever it was in the middle of: over */
-  tidy(w){w.roll=0;if(w.model.stay)w.model.stay=null;if(w.bit&&!w.bit.back)w.bit.back=.001},
+  tidy(w){w.roll=0;if(w.model.stay)w.model.stay=null;if(w.bit&&!w.bit.back)w.bit.back=.001;w.keep=0;if(w.off){w.off=0;w.model.root.visible=true}if(w.sp==='BLIMPLE')w.flying=false;if(w.model.still!==undefined)w.model.still=undefined},
   /* a sprout bounced off a closed bud */
   knock(w){if(w.shell)w.shell.hit=1},
-  update(dt){petalUpdate(dt);shellUpdate(dt);bitUpdate(dt);if(speckN>0&&(speckN-=dt)<=0&&specks)specks.visible=false},
-  clear(){for(const p of petals){p.t=0;p.m.visible=false}for(const b of shells){b.w=null;b.m.visible=false}for(const b of bits)drop(b);if(specks)specks.visible=false},petals,shells,bits}}
+  update(dt){OH.update(dt);petalUpdate(dt);shellUpdate(dt);bitUpdate(dt);if(speckN>0&&(speckN-=dt)<=0&&specks)specks.visible=false},
+  clear(){for(const p of petals){p.t=0;p.m.visible=false}for(const b of shells){b.w=null;b.m.visible=false}for(const b of bits)drop(b);OH.clear();if(specks)specks.visible=false},petals,shells,bits,things:OH.things}}

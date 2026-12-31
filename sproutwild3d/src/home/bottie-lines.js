@@ -1,4 +1,4 @@
-/* What BOTTIE says when he drops in: docs/ASKS.md part 2, by number. Strike a line there, delete its row here; an empty group only clanks.
+/* What BOTTIE says when he drops in (what he says about your pranks is below, PRANK_LINES): docs/ASKS.md part 2, by number. Strike a line there, delete its row here; an empty group only clanks.
    when: any | leave | faint | shroom | alone | rain | bond | louie | sigil | hats | ignored1..3 | hit1 | hit2 | peb | miss | after (once the ending is over) | rented
    '|' is a breath: the rest comes in a bubble of its own. {clock} is the real time of day. */
 export const BOTTIE_LINES=[
@@ -33,6 +33,23 @@ export const BOTTIE_LINES=[
  {id:'B29',when:'after',t:"It's so quiet up at the tower.|Come round and break something."},
  {id:'B30',when:'after',t:"I'm only here because I'm lonely.|BORED. I said bored. Delete that."},
  {id:'B0',when:'rented',t:"Those were rented."}];
+/* What he says about YOU: docs/COMPUTER.md F, docs/bottie.md 8. All ours. Will answers (w), once Bottie has a word left (w2). pranks.js picks: line(kind).
+   when: star | meet | fork | sip (one of his own drones drinks from him) | desk | bolt | uncle | sign | gnome | quiet */
+export const PRANK_LINES=[
+ {id:'D4',when:'star',t:"ONE star? I've nuked places for TWO.",w:"The parking was fine."},/* ours */
+ {id:'D5',when:'star',t:"Who gives a MIRACLE one star?",w:"Verified buyer."},/* ours */
+ {id:'D6',when:'meet',t:"You said MEETING.|I polished my PIPE for this.",w:"Could've been an email."},/* ours */
+ {id:'D7',when:'meet',t:"Nobody ever calls me. They just scream.",w:"I can do both."},/* ours */
+ {id:'D8',when:'fork',t:"Why are my drones wearing your UNDERPANTS?",w:"It's laundry day."},/* ours */
+ {id:'D9',when:'sip',t:"Stop SUCKING! I'm the one who SUCKS!|...Don't post that.",w:"Shipped it."},/* ours */
+ {id:'D19',when:'sign',t:"I renamed your house. The office approved it.|I'm the office.",w:"Then the toilet's yours too."},/* ours */
+ {id:'D23',when:'gnome',t:"You BROKE him? He had a NAME!",w:"What name?",w2:"...Bottie."},/* ours */
+ {id:'D1',when:'desk',t:"You got a COMPUTER? In a HUT?|What does it even RUN?",w:"Late."},/* ours */
+ {id:'D11',when:'uncle',t:"My uncle won't leave your lawn.|He says that hole is WARM.",w:"That's Louie."},/* ours */
+ {id:'D2',when:'bolt',t:"I'm missing a bolt. Don't ask from where.|...It's my ass. I'm missing my ass bolt.",w:"It's holding up my monitor."},/* ours */
+ {id:'D24',when:'quiet',t:"Four days. Nothing. No stars, no calls.|Did somebody DIE?",w:"I went outside."}];/* ours */
+/* his post of the day, over the card. {n} is the day. All ours */
+export const POSTS=["Day {n}. Still chrome.","Fell on purpose. Nine out of ten.","Not crying. Coolant.","Grandma lifted a car today. Proud.","My drones quit. Their loss.","0 followers. It's called exclusive."];
 /* the real clock in words, to the nearest five minutes: "ten past four" */
 const N=['twelve','one','two','three','four','five','six','seven','eight','nine','ten','eleven'],M=['','five','ten','quarter','twenty','twenty-five','half'];
 export function clockWords(d=new Date()){let h=d.getHours(),m=Math.round(d.getMinutes()/5);if(m===12){m=0;h++}if(!m)return N[h%12]+" o'clock";return m<=6?M[m]+' past '+N[h%12]:M[12-m]+' to '+N[(h+1)%12]}

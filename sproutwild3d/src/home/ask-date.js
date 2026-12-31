@@ -1,0 +1,31 @@
+/* 9. THE DATE. The lamplighter wants the evening off. You do his eight lamps with sprouts that burn (EMBER) or crackle (ZIP); the last one is over his bench, and when it comes on there he is, two cups, with THE candle:
+   the one his wife left him for. From then on it sits beside him every evening, second cup and all, and has its own chair at supper. */
+import {THREE,GLOWMAT,part,mesh,damp,lerp} from '../core/kit.js';import {SQUARE} from './town-models.js';import {PLACES} from './life-days.js';
+const LAST=5,TOP=3.02,B=PLACES.benchA,sin=Math.sin,cos=Math.cos;
+/* along the bench, beside him */
+const SEAT=[B[0]+cos(B[2])*.62,B[1]-sin(B[2])*.62,.57],CUP=[B[0]+cos(B[2])*.36,B[1]-sin(B[2])*.36,.57];
+/* THE candle: its flame leans towards whoever talks to it. q.lit 0..1 */
+export function candleOf(K,x,z,up,yaw=0){const m=K.prop('candle',x,z,{up,yaw}),g=new THREE.Group(),f=mesh([part(new THREE.SphereGeometry(.05,9,8),'#ff9a2a',{p:[0,.055,0],s:[.8,1.7,.8]}),part(new THREE.SphereGeometry(.028,8,6),'#fff2b0',{p:[0,.045,0],s:[.8,1.7,.8]})],GLOWMAT,false);f.position.y=K.tallCandle||.36;m.add(f);const at=new THREE.Vector3(),L=K.glow(at,{color:'#ffc26a',r:4.5,k:0});let k=0,t=Math.random()*9;
+ const C={m,f,lit:0,lean:0,dt(dt){t+=dt;k=damp(k,C.lit,6,dt);const w=1+.13*sin(t*11)+.08*sin(t*17.3);f.scale.set(k*(1.05-.08*w),k*w,k*(1.05-.08*w));f.rotation.x=C.lean+.06*sin(t*5);f.visible=k>.02;at.set(m.position.x,m.position.y+.42,m.position.z);L.set({k:m.visible?k*.5:0})},to(x,z,up,yaw){K.place(m,x,z,yaw,up)}};return C}
+const lampAt=(K,i)=>{const l=K.G.things.lamps[i];return new THREE.Vector3(l.x,K.W.heightAt(l.x,l.z)+TOP,l.z)};
+let lit=[0,0,0,0,0,0,0,0];
+/* he sits there from the start, in the dark, and says nothing */
+const sit=async K=>{await K.claim('LAMPER');const n=K.npc('LAMPER');if(!K.G.life.seen(n.pos.x,n.pos.z)&&!K.G.life.seen(B[0],B[1])||n.hidden)K.put('LAMPER','benchA',{});else if(n.L.key!=='benchA'||n.L.st!=='at')await K.send('LAMPER','benchA',{speed:2.2});K.act('LAMPER','',null)};
+export default {id:'date',who:'LAMPER',name:'The date',when:c=>c.n>=2&&c.q>=10,
+ open:["Do my lamps tonight. I've got a date.","Don't make that face."],yes:['All eight of them','Not now'],todo:"Do the lamplighter's round",
+ steps:[
+  {do:'hour',hour:[17.4,4.5],at:SQUARE,r:48,text:'Be in Lantern Town when it gets dark'},
+  {do:'hit',at:K=>{if(K.mem.day!==K.day&&!(K.hour<5&&K.mem.day===K.day-1)){K.mem.day=K.day;K.mem.l=[0,0,0,0,0,0,0,0]}lit=K.mem.l||(K.mem.l=[0,0,0,0,0,0,0,0]);return lit.map((_,i)=>lampAt(K,i))},hour:[17.4,4.9],r:48,near:52,r2:.62,kinds:[0,3],pri:2,pause:.5,
+   text:()=>'EMBER or ZIP at every street lamp: '+lit.filter(Boolean).length+' of 8',had:(K,i)=>!!lit[i],open:(K,i)=>i!==LAST||lit.filter(Boolean).length===7,
+   also:K=>{K.lamps(lit);K.off(()=>K.lamps(null));sit(K).catch(()=>{});const c=candleOf(K,SEAT[0],SEAT[1],SEAT[2],B[2]);K.every(dt=>c.dt(dt));K.prop('cup',CUP[0],CUP[1],{up:CUP[2]})},
+   each:(K,k,i)=>{lit[i]=1;const p=lampAt(K,i);if(K.G.things.lamp)K.G.things.lamp(i,true);K.fx('burst',k===3?'spark':'fire',p,{n:14,color:k===3?'#fff27a':'#ffb040'});K.fx('burst','light',p,{n:16,color:'#ffe09a'});K.snd('lamp',p);K.snd(k===3?'zap':'burn',p,{vol:.6});const m=lit.filter(Boolean).length;K.fx('number',p.clone().setY(p.y+.7),m+' of 8','#ffe9a0')},
+   miss:(K,k,i)=>{const p=lampAt(K,i);if(k===2){K.fx('burst','water',p,{n:12});K.fx('burst','puff',p,{n:5});K.snd('splash',p)}else if(k===1){K.snd('clang',p);K.fx('shake',.12);K.fx('number',p.clone().setY(p.y+.7),'CLANG','#ffb090')}else{K.fx('burst',k===4?'leaf':'heart',p,{n:6});K.snd('bounce',p)}return'back'}},
+  {do:'play',at:SQUARE,r:60,text:'The lamp over his bench',also:K=>{K.lamps(lit=[1,1,1,1,1,1,1,1]);K.off(()=>K.lamps(null))},run:async K=>{const c=candleOf(K,SEAT[0],SEAT[1],SEAT[2],B[2]);c.lit=.0;K.every(dt=>c.dt(dt));K.prop('cup',CUP[0],CUP[1],{up:CUP[2]});await sit(K);await K.until(()=>K.npc('LAMPER').L.st==='at',12);K.scene(1);
+   const n=K.npc('LAMPER'),y=K.floor(B[0],B[1]),mx=(B[0]+SEAT[0])/2,mz=(B[1]+SEAT[1])/2,F=K.tall?3.1:2.7,s=B[2]+.35;K.cam({pos:[mx+sin(s)*F,y+1.25,mz+cos(s)*F],look:[mx,y+(K.tall?1.05:.9),mz],fov:K.tall?44:36,t:1.1});K.act('LAMPER','','mug');await K.wait(1.3);
+   c.lit=1;K.snd('lamp',c.m.position);K.fx('burst','light',c.m.position.clone().setY(y+1),{n:8,color:'#ffe09a',size:.5});K.face('LAMPER',{x:SEAT[0]+sin(B[2])*.6,z:SEAT[1]+cos(B[2])*.6});await K.wait(1.1);K.act('LAMPER','talk','mug');K.snd('mumble',n.pos,{vol:.5});c.lean=.35;await K.wait(1.7);K.act('LAMPER','','mug');K.fx('burst','heart',c.m.position.clone().setY(y+1.15),{n:4,size:.6});await K.wait(.8);
+   /* now he sees you */K.face('LAMPER',K.G.camera.position);await K.wait(.4);await K.say([['LAMPER','This is him. The one my wife left me for.',{wait:.7}],['LAMPER',"She's left him for a torch.",{face:'sad',wait:.4}],['LAMPER','I cried. He dripped.',{face:'sad'}]]);
+   /* he drips */const p=c.m.position,d=K.add(mesh([part(new THREE.SphereGeometry(.028,8,6),'#fff4dc',{s:[1,1.35,1]})],GLOWMAT,false));d.position.set(p.x+sin(B[2])*.09,p.y+.3,p.z+cos(B[2])*.09);const y0=d.position.y;await K.during(.8,k=>{d.position.y=lerp(y0,p.y-.5,k*k)});K.snd('splash',p,{vol:.25,rate:1.7});d.visible=false;c.lean=0;await K.wait(1.1);K.mem.l=K.mem.day=undefined}}],
+ /* every evening beside him. At supper it gets a chair, and nobody says a word */
+ keep(K){let c=null,cup=null,key='';K.every(dt=>{const n=K.npc('LAMPER');if(!n||!n.L)return;const L=n.L,on=!n.hidden&&L.st==='at'&&(L.key==='benchA'&&L.act!=='doze'&&(K.hour>17||K.hour<5)||/^table/.test(L.key));if(on&&!c){c=candleOf(K,...SEAT,B[2]);cup=K.prop('cup',CUP[0],CUP[1],{up:CUP[2]})}if(!c)return;
+   const k=on?L.key:'';if(k!==key){key=k;c.m._on=cup._on=on?1:0;if(k==='benchA'){c.to(...SEAT,B[2]);K.place(cup,CUP[0],CUP[1],0,CUP[2])}else if(k){/* the free chair nearest to him, never the one kept for Will */let b=null,bd=9;for(let i=0;i<11;i++){const q=PLACES['table'+i],d=Math.hypot(q[0]-n.pos.x,q[1]-n.pos.z);if(!K.G.life.seat('table'+i)&&!(K.G.life.supper&&Object.values(K.G.life.supper.keys).includes(i))&&d<bd){bd=d;b=q}}if(b){const f=b[2];c.to(b[0],b[1],.66,f);K.place(cup,b[0]+sin(f)*.62,b[1]+cos(f)*.62,0,.8)}else c.m._on=cup._on=0}}
+   c.lit=on?1:0;c.dt(dt)})}};

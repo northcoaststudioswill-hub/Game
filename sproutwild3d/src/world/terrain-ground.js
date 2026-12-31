@@ -1,5 +1,5 @@
 /* The land itself: 100 m chunks at three levels of detail, plus one far backdrop that carries the hills and the outer mountains to the horizon. */
-import {THREE,toon} from '../core/kit.js';import {heightAt,REGIONS,roadDist,riverAt,LAKES,PADS,noise,fbm,sm} from '../core/height.js';import {patch,U} from './terrain-paint.js';
+import {THREE,toon} from '../core/kit.js';import {heightAt,REGIONS,roadDist,riverAt,LAKES,PADS,noise,fbm,sm} from '../core/height.js';import {patch,U} from './terrain-paint.js';import {trodAt,bedAt} from './flora-plan.js';
 const lin=h=>{const c=new THREE.Color(h);return[c.r,c.g,c.b]};
 /* a, b: the two grass tones; c: a rarer accent; r: rock; r2: second rock band */
 const P={BASE:['#84c94f','#5fae45','#b4d65a','#a59c8e','#8f8678'],MEADOW:['#8fd14e','#58b246','#d3dc5c','#a89c88','#8c8272'],TOWN:['#94c95a','#6cae4e','#acd45e','#a99a84','#8f826e'],SQUIRE:['#5aa650','#3b8350','#a3a84c','#949aa6','#767e8e'],
@@ -17,11 +17,14 @@ export function paintAt(x,z,h,ny){const wx=x+fbm(x*.02,z*.02,3)*44,wz=z+fbm(x*.0
  for(let j=0;j<3;j++){c[j]/=W;k[j]/=W}O.strata/=W;peak/=W;rr/=W;rg/=W;rb/=W;
  /* the Wastes are layered all over, not just on their cliffs */
  if(O.strata>.05){const s=O.strata*.38*st;for(let j=0;j<3;j++)c[j]=c[j]*(1-s)+k[j]*s}
- O.rock=1-sm(.7,.86,ny+(n2-.5)*.1);let wetR=1;
+ O.rock=1-sm(.68,.79,ny+(n2-.5)*.06);let wetR=1;
  const coast=sm(-262,-300,x+(n1-.5)*30);if(coast>0){const s=coast*(1-sm(1.7,4.2,h+(n1-.5)*2.4));mix(c,SAND,s);O.rock*=1-s*.7;const w=coast*(1-sm(.15,.8,h));mix(c,WET,w*.8);if(h<0)mix(c,BED,coast*sm(0,-3,h)*.85)}
  const R=riverAt(x,z);if(R.d<22){const b=(1-sm(R.y+.1,R.y+1.1,h+(n2-.5)*.7))*(1-sm(15,21,R.d));mix(c,PEB,b*.85);O.rock*=1-b*.6;wetR*=1-b;mix(c,BED,b*sm(R.y-.3,R.y-2,h)*.8)}
  for(const[lx,lz,lr,ly]of LAKES){const d=Math.hypot(x-lx,z-lz);if(d<lr*1.6){const b=(1-sm(ly+.1,ly+.9,h+(n2-.5)*.6))*(1-sm(lr*1.35,lr*1.6,d));mix(c,PEB,b*.8);O.rock*=1-b*.6;wetR*=1-b;mix(c,BED,b*sm(ly-.3,ly-2,h)*.8)}}
  const rd=roadDist(x,z);O.road=(1-Math.max(0,Math.min(1,(rd-.6)/4.3)))*wetR; /* a straight slope, .5 at the road's edge: the ruts are read off it, and between two corners only a straight line stays true */
+ /* a trodden path: a road's dirt, but never far enough in to have ruts. And the bed the Meadow pond has left */
+ if(x>-11&&x<11&&z<-74&&z>-169){const f=1-Math.max(0,trodAt(x,z)-.55-n2*.5)/4.2;if(f>0){const q=f*.585;if(q>O.road)O.road=q;const e=Math.min(1,f*1.5);k[0]+=(rr*.93-k[0])*e;k[1]+=(rg*.9-k[1])*e;k[2]+=(rb*.86-k[2])*e;O.rock=0}}
+ else if(x>44&&x<72&&z>112&&z<160&&rd>3){const e=bedAt(x,z),b=1-sm(1.7,3.3,e);if(b>0){mix(c,PEB,b*.9);mix(c,WET,(1-sm(0,1.7,e))*.45)}}
  if(rd<16){const e=(1-sm(3,14,rd))*.22;c[0]+=(rr-c[0])*e;c[1]+=(rg-c[1])*e;c[2]+=(rb-c[2])*e} /* worn verge */
  if(O.road>0){O.rock*=1-O.road;/* the road's own colour travels in the rock slot where it is flat */ k[0]+=(rr-k[0])*O.road;k[1]+=(rg-k[1])*O.road;k[2]+=(rb-k[2])*O.road}
  O.snow=peak>.2?sm(71,84,h+(n1-.5)*16)*sm(.5,.74,ny):0;

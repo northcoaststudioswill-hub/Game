@@ -41,7 +41,7 @@ guardianPhase{g,phase}, guardianLit{g}, bond{buddy}, unbond, region{id,first}, p
 - `G.sky` hour, day, isNight, setHour(h), sun, weather, setWeather, domeDown(), render() (post), mood(id|null).
 - `G.fx` burst(kind,pos,{color,n,size}), ring(pos,{color,r,t}), beam(a,b,{color,t}), trail(obj3d,{color})->{stop}, telegraph({kind:'circle'|'cone'|'line',pos,yaw,r,w,t,color})->{cancel}, projectile({from,to|target,speed,color,kind,onHit}), number(pos,text,color), shake(k), flash(color,t), hitstop(t). Burst kinds: light, dark, dust, leaf, spark, water, fire, rock, heart, petal, puff, star.
 - `G.audio` play(name,{pos,vol}), music(name|null), unlock(). All synthesised with WebAudio.
-- `G.chars.make(id)` -> {root, height, hand, play(name)->seconds, setMove(speed,{sneak,swim,air}), lookAt(v|null), update(dt), dispose}. ids WILL ERIN MARCUS ELDER PIP RANGER KISS DEREK MAMA BIBI GUARD BOTTIE LOUIE. play: throw, wave, talk, cheer, hurt, dodge, pluck, build, sit, point, faint.
+- `G.chars.make(id)` -> {root, height, hand, play(name)->seconds, setMove(speed,{sneak,swim,air}), lookAt(v|null), update(dt), dispose}. ids WILL ERIN MARCUS ELDER PIP RANGER KISS DEREK MAMA BIBI GUARD GVIR BOTTIE LOUIE. play: throw, wave, talk, cheer, hurt, dodge, pluck, build, sit, point, faint.
 - `G.creatures.make(species,{dark:0..1,scale})` -> {root, height, radius, setMove(speed,{air,swim}), play(name)->seconds, setDark(k), flash(color), lookAt, update(dt), dispose}. play: attack, strong, hurt, notice, eat, sleep, happy, faint, roar, windup. `makeSprout(type)` -> {root,type,setMove,play(throw|cheer|carry|pluck),setStage(0..2),update,dispose}.
 - `G.input` move{x,y} (-1..1), look{x,y} (radians this frame), held(k), pressed(k), released(k), eat(k), set(k,down) (for on-screen buttons), sim (tests set {x,y}), device keys|touch|pad. Actions: act throw(hold to aim) jump(also glide/swim up) run sneak dodge bond m1 m2 m3 m4 swap whistle lock type(next sprout kind) menu map.
 - `G.player` pos, vel, yaw, camYaw, camPitch, hp, maxHp, stamina, sneaking, hidden (in tall grass and sneaking), noise 0..1, grounded, swimming, gliding, bonded (buddy|null), aim{active,origin,dir,target,point}, locked (wild|null), model, frozen, invuln, teleport, hurt(n,fromPos), heal, bond(), unbond(), shot({pos,look,t}) (camera for scenes; shot(null) gives it back).
@@ -93,7 +93,7 @@ Added while finishing round two:
 - `G.ui.bannerOn`: a big name is up or still fading. The goal and the names of places wait while a sign runs; everything about the goal also waits during a day out.
 - `G.ui.choice(question,options,{row})`: row puts the answers side by side when held sideways. An arrival ends with any new tap, key or pad button after its first 1.2 s, but never with THROW (battle-boss.js).
 
-## The living valley (design: LIVING.md, ROUND5.md)
+## The living valley (design: LIVING.md, ROUND5.md; the owner's rulings: LORE.md)
 
 - `src/home/life.js` `G.life`: who is where and why. `seat(key)` who sits there, `send(id,path,o)`, `act(id,name)`, `claim/release(id,by)`. Days are tables in `life-days.js`, places in `life-paths.js`, words in `life-lines.js`.
 - `src/home/life-voice.js` `G.voice`: words over heads. Never during a fight, a scene, a talk or a Guardian's event.

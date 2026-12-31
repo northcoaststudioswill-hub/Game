@@ -1,5 +1,5 @@
 /* Northeast Ohio buddies, first three (docs/OHIO.md A3 and C1). Names, lines and numbers are a first pass by us, for Will to change BEFORE
-   a build with them goes out: ids live in saves. Merged at the END of SPECIES in data.js. Where they live: WILDS and BANKS in data.js.
+   a build with them goes out: ids live in saves. Merged at the END of SPECIES in data.js. Where they live: WILDS in data.js.
    fav: the spot it likes best when you stroke it. work is empty on purpose: buddies do not work. */
 export const MOVES_OHIO_A={
  mirrormatch:{n:'MIRROR MATCH',t:0,p:55,acc:100,d:'Three quick ones for whoever is in there.'},

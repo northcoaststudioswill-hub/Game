@@ -1,10 +1,10 @@
 /* A GATHERING: some mornings one ordinary kind meets at an open spot. Four at a time, eight in all, under a slow wheel of petals.
    It stays until you sleep or two days pass, and missing it costs nothing. Guardian kinds never gather. */
-import {THREE,part,merge} from '../core/kit.js';import {sp as spOf,TYPES,WILDS,GUARDIANS} from '../core/data.js';import {LAMP} from './terrain-paint.js';
+import {THREE,part,merge} from '../core/kit.js';import {sp as spOf,TYPES,WILDS,GUARDIANS} from '../core/data.js';import {LAMP} from './terrain-paint.js';import {isOut} from '../play/wild-sense.js';
 export const RING=6.2,HIGH=15,MOST=16;
 /* open, level ground, well away from roads, homes, posts and arenas; found by script, checked again before use */
 export const SITES={MEADOW:[[-53,163],[-47,66],[20,191]],SQUIRE:[[78,260],[-13,227],[-65,273]],HOLLOW:[[165,197],[290,159],[149,74],[242,218]],WASTES:[[396,-150],[334,-172],[336,-15]],SHORE:[[-347,-34],[-309,-103],[-347,-144],[-359,60]],GLOOM:[[221,-357],[173,-223],[283,-258]],PEAK:[[-24,-275],[-121,-281]]};
-const NEVER=new Set(GUARDIANS.map(g=>g.sp).concat('LANTERNWISP')); /* the wisp only walks at night, and these are mornings */
+const NEVER=new Set(GUARDIANS.map(g=>g.sp).concat('LANTERNWISP','NEIGHSAYER','HAGWASH','SOURPUFF','HONKOLITH','CODPIECE','RIVETROUT')); /* the wisp, the horse and the hag only walk at night, and these are mornings; a cat does not do things in groups; nobody can put eight HONKOLITHs in a ring; the last two want a river */
 export const kindsOf=id=>(WILDS[id]?WILDS[id].t:[]).map(t=>t[0]).filter(s=>!NEVER.has(s));
 /* one cupped petal: round shoulders, a notch at the tip, folded along the middle. Drawn on both sides */
 function leaf(){const E=[[0,-.9],[.3,-.45],[.55,.1],[.52,.6],[.24,.95],[0,.78],[-.24,.95],[-.52,.6],[-.55,.1],[-.3,-.45]],p=[],up=(x,z)=>x*x*.55+z*z*.18-.1;for(let i=0;i<E.length;i++){const a=E[i],b=E[(i+1)%E.length],m=[0,-.12,.15],A=[a[0],up(a[0],a[1]),a[1]],B=[b[0],up(b[0],b[1]),b[1]];p.push(...m,...A,...B,...m,...B,...A)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.computeVertexNormals();return g}
@@ -35,7 +35,7 @@ export function createGather(G,W,F){
  G.on('calmed',o=>o&&one(o.wild));G.on('lostBuddy',o=>o&&one(o.wild));
  G.on('slept',()=>{if(cur())end(true)});
  /* when the list is full, send home the farthest plain wanderer that nobody is looking at */
- function room(){const L=G.wild.list;if(L.length<MOST)return true;const p=G.player.pos,c=G.camera,m=c.matrixWorld.elements;let b=null,bd=48;for(const w of L){if(w.guardian||w.big||mine.includes(w)||w===G.wild.first||w.state==='fight'||w.state==='calm'||w.light>0)continue;const dx=w.pos.x-p.x,dz=w.pos.z-p.z,d=Math.hypot(dx,dz);if(d>bd&&-(dx*m[8]+dz*m[10])<d*.5){bd=d;b=w}}if(b)G.wild.remove(b);return L.length<MOST}
+ function room(){const L=G.wild.list,most=MOST+(L.some(w=>w.big)?1:0);/* the big one is not one of the sixteen */if(L.length<most)return true;const p=G.player.pos,c=G.camera,m=c.matrixWorld.elements;let b=null,bd=48;for(const w of L){if(w.guardian||w.big||mine.includes(w)||w===G.wild.first||w.state==='fight'||w.state==='calm'||w.light>0)continue;const dx=w.pos.x-p.x,dz=w.pos.z-p.z,d=Math.hypot(dx,dz);if(d>bd&&-(dx*m[8]+dz*m[10])<d*.5){bd=d;b=w}}if(b)G.wild.remove(b);return L.length<most}
  function add(g,near){const n=mine.length;let x=0,z=0,ok=false;const p=G.player.pos;for(let t=0;t<10&&!ok;t++){let a,r;if(near){a=Math.atan2(g.x-p.x,g.z-p.z)+(R()-.5)*(1.6+t*.4);r=RING+13+R()*4}else{a=(n/4+t*.02)*6.283+.4;r=RING}x=g.x+Math.sin(a)*r;z=g.z+Math.cos(a)*r;ok=W.waterAt(x,z)===null&&(!W.free||W.free(x,z,.8))&&(!W.slopeAt||W.slopeAt(x,z)<.8)&&!wildAt(x,z)}
   if(!ok||!room())return;const big=g.big&&!mine.some(w=>w.tall),w=G.wild.spawn(g.sp,g.lv+(big?2:0),x,z,{gather:{x:g.x,z:g.z,r:RING}});if(!w)return;w.tall=big?1:0;w.home&&w.home.set(g.x,0,g.z);if(!near)w.yaw=Math.atan2(x-g.x,z-g.z)+Math.PI/2;mine.push(w);if(near)G.fx.burst&&G.fx.burst('leaf',w.pos,{n:5})}
  /* the wild file walks them round when it knows how (w.gather). Until then, steer them from here */
@@ -46,7 +46,7 @@ export function createGather(G,W,F){
   /* once each morning: always the day after the first Guardian, otherwise about one in two */
   morning(){const o=F.own(),D=day(),h=G.sky?G.sky.hour:8,d=G.save.d;const g=cur();if(g&&D-g.day>=2&&!mine.some(w=>!w.gone&&w.state==='fight'))end(false);if(o.day===undefined)o.day=D;if(D<=o.day||h<5.5||h>12)return;o.day=D;if(cur()||!(d.shown>0)||G.battle&&G.battle.active)return;const must=d.sigils.length>0&&!o.g1;if(must||R()<.5){if(begin()&&must)o.g1=1}},
   update(dt){if(fall>0&&wheel){fall-=dt;const k=1-Math.max(0,fall)/3.2;wheel.visible=fall>0;wheel.position.y-=dt*HIGH*.32;wheel.scale.set(1+k*.5,1,1+k*.5);wheel.rotation.y+=dt*(.5+k);if(fall<=0)wheel.visible=false}
-   const g=cur();if(!g)return;const p=G.player.pos,d=Math.hypot(p.x-g.x,p.z-g.z);wheel.visible=d<330;/* from far off it hangs a little larger and higher, so it shows over the trees */if(wheel.visible){const k=1+Math.max(0,d-40)*.0055;wheel.rotation.y+=dt*.16;wheel.scale.setScalar(k);wheel.position.y=W.heightAt(g.x,g.z)+HIGH+Math.max(0,d-40)*.045}if(d<130)steer(g,dt);
+   const g=cur();if(!g)return;/* RETCHLINGs leave at one, sharp */if(!isOut(g.sp,G.sky.hour)&&!mine.some(w=>w.state==='fight'||w.state==='calm'))return end(false);const p=G.player.pos,d=Math.hypot(p.x-g.x,p.z-g.z);wheel.visible=d<330;/* from far off it hangs a little larger and higher, so it shows over the trees */if(wheel.visible){const k=1+Math.max(0,d-40)*.0055;wheel.rotation.y+=dt*.16;wheel.scale.setScalar(k);wheel.position.y=W.heightAt(g.x,g.z)+HIGH+Math.max(0,d-40)*.045}if(d<130)steer(g,dt);
    if((tick-=dt)>0)return;tick=.4;
    for(let i=mine.length-1;i>=0;i--)if(mine[i].gone)mine.splice(i,1);
    if(d>150){if(mine.length)clear();return}

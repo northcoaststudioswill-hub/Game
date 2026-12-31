@@ -9,15 +9,15 @@ if(aFx.y>0.){float w=aFx.y,a=uT*7.+position.y*17.;transformed+=w*vec3(sin(a+posi
 else if(aFx.y<0.){float w=-aFx.y,a=uT*2.1+position.x*5.+position.z*5.;transformed+=w*vec3(sin(a),.25*sin(a*1.7),cos(a*.9));}`;
 const FH=`
 varying vec2 vFx;varying vec3 vFace;varying vec3 vB;
-uniform float uT,uDark,uSweep,uGlow,uSeed;uniform vec4 uFace;uniform vec3 uGaze,uIris,uFlash,uSweepC,uLash,uKin;uniform vec4 uMouth;uniform float uFlashK,uLamp,uFold;uniform vec2 uEye;
+uniform float uT,uDark,uSweep,uGlow,uSeed;uniform vec4 uFace;uniform vec3 uGaze,uIris,uFlash,uSweepC,uLash,uKin;uniform vec4 uMouth;uniform float uFlashK,uLamp,uFold;uniform vec2 uEye;uniform vec3 uTip;
 float litK;vec3 fEmit;
 float ln(float d,float w){float a=fwidth(d)+1e-4;return 1.-smoothstep(w-a,w+a,abs(d));}
 float inn(float d){float a=fwidth(d)+1e-4;return 1.-smoothstep(-a,a,d);}
 /* p: eye space, +x away from the nose. uFace: lid, angry, happy, hurt */
 vec3 eyeCol(vec2 p,float side,vec3 skin,float lit,out vec3 em){
- em=vec3(0.);float r=length(p);vec2 g=vec2(uGaze.x*side-uEye.x,uGaze.y-.03);vec2 q=(p-g)/vec2(.70,.78);float rp=length(q);
+ em=vec3(0.);float r=length(p);vec2 g=vec2(uGaze.x*side-uEye.x,uGaze.y-.03+uTip.y*side);vec2 q=(p-g)/vec2(.70,.78);float rp=length(q);
  vec3 white=mix(vec3(1.),vec3(.74,.78,.92),smoothstep(.15,.95,p.y));
- vec3 iris=mix(uIris*1.25,uIris*.3,smoothstep(-.75,.25,q.y));iris=mix(iris,vec3(.045,.025,.06),inn(length(q-vec2(0.,.10))-.66*uGaze.z));iris=mix(iris,vec3(.04,.02,.05),smoothstep(.80,.97,rp));
+ vec3 iris=mix(uIris*1.25,uIris*.3,smoothstep(-.75,.25,q.y));iris=mix(iris,vec3(.045,.025,.06),inn(length((q-vec2(0.,.10))*vec2(1.-.12*uTip.x,1.+uTip.x))-.66*uGaze.z));iris=mix(iris,vec3(.04,.02,.05),smoothstep(.80,.97,rp));
  vec3 c=mix(white,iris,inn(rp-1.));
  vec2 w=vec2(p.x*side,p.y)-vec2(uGaze.x,uGaze.y)*.55;
  float hl=max(inn(length((w-vec2(-.24,.36))/vec2(1.,1.15))-.235),inn(length(w-vec2(.27,-.30))-.115)*.85);
@@ -30,7 +30,7 @@ vec3 eyeCol(vec2 p,float side,vec3 skin,float lit,out vec3 em){
  /* rim of the eye: a soft lash line, heavier on top */
  float rim=smoothstep(.86-.10*smoothstep(-.2,.9,p.y),.93,r);c=mix(c,uLash,rim);em*=1.-rim;
  /* lids */
- float ang=uFace.y,happy=uFace.z,lid=clamp(uFace.x,0.,1.);ang=mix(max(ang,.34),ang,lit);lid=mix(max(lid,.20*(1.-smoothstep(.45,.85,ang))),lid,lit);
+ float ang=uFace.y,happy=uFace.z,lid=clamp(uFace.x,0.,1.);ang=mix(max(ang,.34),ang,lit);lid=mix(max(lid,.20*(1.-smoothstep(.45,.85,ang))),lid,lit);lid=min(1.,lid+uTip.z*(.5-.5*side));
  float bend=.30*(1.-p.x*p.x);
  float top=mix(1.25,-.20,lid)+ang*(.85*mix(p.x,1.5*abs(p.x)-.3,uEye.y)-.97)*(1.-lid)+bend*(1.-2.*lid)*step(.01,lid+abs(ang));
  float bot=mix(-1.3,-.22,lid)-bend*lid;
@@ -84,7 +84,7 @@ float d1=h-fr;fEmit+=uSweepC*uSweep*(exp(-d1*d1/.0011)*1.5+(d1<0.?exp(d1*7.)*.35
 diffuseColor.rgb=mix(diffuseColor.rgb,uFlash,uFlashK);fEmit+=uFlash*uFlashK*.55;}`;
 let proto=null;
 export function buddyMat(o){if(!proto){proto=toon();proto.name='buddy'}
- const m=proto.clone(),U=m.U={uT:{value:0},uDark:{value:0},uSweep:{value:0},uGlow:{value:1},uSeed:{value:Math.random()*9},uFace:{value:new THREE.Vector4(0,0,0,0)},uGaze:{value:new THREE.Vector3(0,0,1)},uMouth:{value:new THREE.Vector4(0,.7,o.fang?1:0,o.mouthW||.62)},uIris:{value:new THREE.Color(o.iris||'#5a3a28')},uLash:{value:new THREE.Color(o.lash||'#1c1020')},uFlash:{value:new THREE.Color('#fff')},uFlashK:{value:0},uLamp:{value:o.lamps?1:0},uSweepC:{value:new THREE.Color('#ffcf6a')},uKin:{value:new THREE.Color(o.kin||'#f8c070')},uFold:{value:o.fold||6},/* how far the eyes cross, and 1 for a body with a single eye: its lid frowns in the middle */uEye:{value:new THREE.Vector2(o.cross??.07,o.oneEye?1:0)}};
+ const m=proto.clone(),U=m.U={uT:{value:0},uDark:{value:0},uSweep:{value:0},uGlow:{value:1},uSeed:{value:Math.random()*9},uFace:{value:new THREE.Vector4(0,0,0,0)},uGaze:{value:new THREE.Vector3(0,0,1)},uMouth:{value:new THREE.Vector4(0,.7,o.fang?1:0,o.mouthW||.62)},uIris:{value:new THREE.Color(o.iris||'#5a3a28')},uLash:{value:new THREE.Color(o.lash||'#1c1020')},uFlash:{value:new THREE.Color('#fff')},uFlashK:{value:0},uLamp:{value:o.lamps?1:0},uSweepC:{value:new THREE.Color('#ffcf6a')},uKin:{value:new THREE.Color(o.kin||'#f8c070')},uFold:{value:o.fold||6},/* how far the eyes cross, and 1 for a body with a single eye: its lid frowns in the middle */uEye:{value:new THREE.Vector2(o.cross??.07,o.oneEye?1:0)},/* goats (set from opt.move): how flat the pupil lies, how far one eye sits above the other, how much lower one lid hangs. 0,0,0 for everybody else */uTip:{value:new THREE.Vector3(0,0,0)}};
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>'+VH).replace('#include <begin_vertex>','#include <begin_vertex>'+VB);
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>'+FH).replace('#include <color_fragment>','#include <color_fragment>'+FC).replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=fEmit;')};
  m.customProgramCacheKey=()=>'buddy4';return m}

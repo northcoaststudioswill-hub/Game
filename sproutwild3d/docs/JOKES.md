@@ -251,3 +251,39 @@ Lines that replace nothing: written for the people of this round. Everything els
 - Erin: "Marcus. Did you water the parsley?" Marcus: "Every morning, bro."
 - Marcus: "Bro. Did you just rip one?" Derek: "Van does that."
 - Derek: "You take the mattress." Marcus: "Bro. We BOTH take the mattress."
+
+## The favors (round five)
+
+What people say in the five favors this list belongs to. Everything is ours. Each stands in its own file, `src/home/ask-<name>.js`; the plan of all of them is `docs/ASKS.md`.
+
+**The middle of the parsley** (`ask-parsley.js`)
+- Erin: "Somebody pisses on the parsley. Marcus does the left. Louie does the right." "WHO IS DOING THE MIDDLE?"
+- Marcus, to the parsley: "Morning, ladies."
+- The Ranger: "Straight." Nobody says anything else.
+- Erin: "Good. I was worried it was a stranger."
+
+**One of the pies** (`ask-pies.js`)
+- The baker: "I spat in one of these pies. I forgot which." "Take them round. Watch their faces."
+- The lamplighter, before: "I am fine." After: "It's lovely." "No, I was crying before."
+- Louie: (ate the tin)
+- Gas Guy, three fingers: "...Moist."
+- The baker: "Fine. I'll spit in ALL of them." On the wall: MOIST. GAS GUY. Three stars.
+
+**Three minutes** (`ask-ruby.js`)
+- Mama: "I have been up since four. Since FOUR." "Take her. Three minutes. I don't care where."
+- Mama, flat on the sand: "Listen." "...Exactly." "If I am dead, leave me."
+- Mama, in the playpen: "Three minutes." "I forgot her name." "It was beautiful."
+
+**The bird** (`ask-bird.js`)
+- Pip: "Birds shit on people all day and nobody sends THEM home." "I want a go. I brought berries." "To the roof! Tallest one!" "JUMP! And HOLD it!" "Again! AGAIN!" "The Elder. Look at that MOUTH."
+- The baker: "Fucking BIRDS!" The Ranger: "That was a pigeon. I KNOW that pigeon." The lamplighter: "Of course. OF COURSE."
+- Pip: "He wants SECONDS."
+
+**SOLD** (`ask-sold.js`)
+- Sav: "I've put Bottie's tower on the market. Bottie doesn't know yet." "Stick this by the door. Quietly."
+- Bottie, filming: "bzzt. Hey gang. It's me. AGAIN." "Like and subscribe. Or I come to your house." "This is my good side. They are all good sides." "...Fans?"
+- Bottie, bidding: "FOR SALE. Who LIVES here?" "Is that an EYE? The TASTE!" "I NEED it." "THIRTY! Who IS that?" "A MILLION! And my GRANDMA!" "She is a forklift." "...I am out."
+- Sav: "Do I hear ten?" "Twenty, from the gentleman in the air." "SOLD!" "He bid against himself." "He still lost."
+- Bottie: "...That is MY drone." "Then whose MONEY was that?" Every morning after, at his mailbox: "...Tomorrow, then."
+
+**Out of the rotation:** your own 2D line for Erin, "If a buddy is good at a job, it will find that job." Only sprouts work now, so it is not true any more. It was not rewritten, only taken out. In its place, ours: "The sprouts do all the work. The buddies lie there and watch. I have nine Marcuses now."

@@ -1,0 +1,38 @@
+/* Down the salt (place-salt.js) on his belly. SLIDE at the top. He leans left and right, JUMP hops, the lip at the end throws him; in the grass it runs out by itself, and on salt it hardly slows at all.
+   The sprouts come after him in a line. The stick stands where he got furthest; further than that, and it moves. No numbers. */
+import {THREE,clamp,damp,angDiff} from '../core/kit.js';import {A,LIP,track,onTrack,hillA} from './place-salt-build.js';
+const {sin,cos,abs,max,min,PI,hypot,atan2,random:R}=Math,GR=20;
+export function createSlide(S,flag){const{G,W,K,land}=S,v=new THREE.Vector3(),D={on:false,v:0,dir:0,x:0,y:0,z:0,vy:0,air:false,t:0,lean:0,pit:0,crew:[],end:0,best:0,flag,top:0};let hist=[],sndT=0,trailT=0,up=null;
+ const snow=(x,z)=>{const h=land(x,z);return hillA(x,z,h)>h+.03},far=(x,z)=>max(0,hypot(x-A.x,z-A.z));
+ const plant=()=>{const b=K.mem().best;flag.visible=!!b;if(b){flag.position.set(b[0],W.heightAt(b[0],b[1]),b[1]);flag.rotation.set(.05,.7,-.06);D.best=b[2]}else D.best=0};
+ K.use({pos:()=>{const p=onTrack(.8);return[p[0],p[1],W.heightAt(p[0],p[1])]},r:3.4,pri:.5,label:'SLIDE',when:()=>!D.on,fn:go});
+ function go(){const P=G.player,p=onTrack(.9);D.on=true;D.t=D.up=0;D.gy=undefined;D.end=0;D.v=1.2;D.dir=A.dir;D.x=p[0];D.z=p[1];D.y=P.pos.y;D.vy=4.2;D.air=true;D.lean=0;D.fly=0;D.hops=0;D.s=0;hist=[];P.frozen=true;P.sneaking=false;P.model.play('cheer');P.model.setExpression&&P.model.setExpression('joy');P.camYaw=A.dir+PI;P.camPitch=.3;K.snd('jump',P.pos);K.snd('sprout_happy',P.pos);
+  D.crew=K.lend(8,{lost(h){const i=D.crew.indexOf(h);if(i>=0)D.crew.splice(i,1)}});D.crew.forEach((h,i)=>{h.own=1;h.lag=.3+i*.05;h.s=(i%2?1:-1)*(.24+R()*.14);h.back=1.5+(i>>1)*.72;h.px=h.pos.x;h.py=h.pos.y;h.pz=h.pos.z;h.spin=0})}
+ function done(why){if(!D.on)return;D.on=false;const P=G.player;P.model.root.rotation.x=0;P.model.root.rotation.order='XYZ';P.frozen=false;P.model.setExpression&&P.model.setExpression('neutral');P.model.play(null);if(why==='stop'||why==='bonk'){P.pos.set(D.x,max(D.y,W.groundAt(D.x,D.z,D.y+.4)),D.z);P.vel.set(0,0,0);P.grounded=true}for(const h of D.crew.slice()){h.model.root.rotation.set(0,h.yaw,0);h.model.setTuck&&h.model.setTuck(false);if(!h.gone)K.home(h)}D.crew=[]}
+ D.stop=()=>done('cut');D.reset=()=>{D.on=false;D.crew=[];plant()};
+ function record(){const d=far(D.x,D.z);if(d<LIP[1]+2||D.best&&d<D.best+.4)return;K.mem().best=[+D.x.toFixed(1),+D.z.toFixed(1),+d.toFixed(1)];plant();v.copy(flag.position);v.y+=1.3;K.snd('plant',v);K.snd('perfect',v,{vol:.6});K.fx('burst','star',v,{n:14});K.fx('burst','petal',v,{n:14});for(const s of G.sprouts.list)s.model&&s.model.play('cheer')}
+ D.update=(dt,d)=>{if(!D.on)return;const P=G.player,I=G.input;if(G.mode==='menu')return;D.t+=dt;if(P.dead||P.bonded||G.mode==='title')return done('cut');if(G.mode!=='play')return done('stop');
+  const st=clamp(I.move.x,-1,1);D.lean=damp(D.lean,st,6,dt);D.dir-=D.lean*(D.air?.35:1.05)*dt;/* stay with the camera: right on the stick is right in the picture */P.camYaw+=angDiff(P.camYaw,D.dir+PI)*min(1,dt*2.6);
+  if(D.end){/* he lies there for a moment. It was good */D.end-=dt;lie(P,dt);if(D.end<=0||I.pressed('jump')||I.pressed('act')||hypot(I.move.x,I.move.y)>.4&&D.end<.9){I.eat('jump');I.eat('act');done('stop');P.model.play('cheer')}return}
+  /* down a slope one has to look down, or the hill is all there is */P.camPitch=damp(P.camPitch,snow(D.x,D.z)&&(D.up||0)<-.3||D.t<.7?.86:.36,D.t<1?3.2:2.4,dt);
+  const fx=sin(D.dir),fz=cos(D.dir),e=.5,here=W.groundAt(D.x,D.z,D.y+.3),ahead=W.groundAt(D.x+fx*e,D.z+fz*e,D.y+.9),sl=clamp((ahead-here)/e,-1.6,1.6),ice=snow(D.x,D.z);
+  if(!D.air){const n=Math.sqrt(1+sl*sl);D.v+=(-GR*sl/n-(ice?.06*GR/n:.2*GR/n)-(ice?.012:.006)*D.v*D.v)*dt;/* the track holds him a little */const[l,w]=track(D.x,D.z);if(l>1&&l<LIP[0]&&abs(w)<2.2){D.dir+=angDiff(D.dir,A.dir)*min(1,dt*2);D.x-=cos(A.dir)*w*min(1,dt*1.8);D.z+=sin(A.dir)*w*min(1,dt*1.8)}
+   if((I.pressed('jump')||I.pressed('dodge'))&&D.v>2.5){I.eat('jump');I.eat('dodge');D.vy=max(D.vy,sl*D.v)+5.2;D.air=true;D.fly=0;K.snd('jump',P.pos);P.model.play('cheer');for(const h of D.crew)h.model.play('cheer')}}
+  D.v=clamp(D.v,0,22);const nx=D.x+fx*D.v*dt,nz=D.z+fz*D.v*dt;v.set(nx,D.y+.2,nz);W.collide(v,.38);if(hypot(v.x-nx,v.z-nz)>.03&&D.v>1){/* a tree, a rock, a sign */const hit=D.v;K.snd('bounce',P.pos,{vol:.9,rate:.7});K.snd('thud',P.pos,{vol:.6});K.fx('shake',min(.5,hit*.03));K.fx('burst','leaf',v.clone().setY(D.y+1),{n:14});const b=atan2(v.x-nx,v.z-nz);D.dir=hit>7?b+(R()-.5)*.6:D.dir+angDiff(D.dir,b)*.5;D.v*=.42;D.vy=hit*.28;D.air=true;D.x=v.x;D.z=v.z;P.model.play('hurt')}else{D.x=nx;D.z=nz}
+  const g=W.groundAt(D.x,D.z,D.y+.5),wl=W.waterAt(D.x,D.z);
+  if(D.air){D.vy-=GR*dt;D.y+=D.vy*dt;D.fly+=dt;if(D.y<=g&&D.vy<=max(0,(ahead-here)/e*D.v)+.5){const hard=-D.vy;D.y=g;D.air=false;D.vy=0;if(D.fly>.25){K.snd('land',P.pos,{vol:min(1,.3+hard*.06)});K.fx('burst',ice?'puff':'dust',P.pos,{n:8+hard|0,size:1,color:ice?'#ffffff':undefined});K.fx('shake',min(.35,hard*.03));P.model.play('cheer');}D.fly=0}}
+  else{/* where he would be if nothing held him. Well over the ground: then nothing does. A bump in the salt only shakes him */const y=D.y+D.up*D.v*dt-.5*GR*dt*dt;if(D.v>4&&y-g>(D.up>.08?.05:.2)){D.air=true;D.fly=0;D.vy=D.up*D.v+(D.up>.12?2.2:0);D.y=y;if(D.up>.12){K.snd('glide',P.pos,{vol:.7,rate:1.3});K.snd('sprout_happy',P.pos);P.model.play('cheer');K.fx('burst','puff',P.pos,{n:16,size:1.2,color:'#ffffff'})}}else D.y=g}
+  if(!D.air)D.up=clamp((g-(D.gy??g))/max(.01,D.v*dt),-2,1.2);D.gy=g;
+  if(D.t>.4&&snow(D.x,D.z))S.salted();
+  /* noise, and what flies up behind him */if(!D.air&&(trailT-=dt)<=0){trailT=.05;v.set(D.x-fx*.6,D.y+.1,D.z-fz*.6);K.fx('burst',ice?'puff':'leaf',v,{n:1,size:ice?.42+.012*D.v:.6,color:ice?'#ffffff':undefined})}if(!D.air&&(sndT-=dt)<=0){sndT=.13;K.snd(ice?'step_snow':'rustle',P.pos,{vol:min(.9,.15+D.v*.05),rate:.8+D.v*.03})}
+  D.pit=damp(D.pit,D.air?clamp(-D.vy*.045,-.45,.6):-Math.atan(D.up||0),10,dt);
+  P.pos.set(D.x,D.y,D.z);P.vel.set(0,0,0);P.yaw=D.dir;/* never a fall that hurts: as far as his knees know he stands */P.grounded=true;{const o=hist[0];if(o)D.s+=hypot(D.x-o[0],D.y-o[1],D.z-o[2])}hist.unshift([D.x,D.y,D.z,D.dir,D.pit,D.s]);if(hist.length>90)hist.pop();pose(P);gang(dt);
+  if(wl!==null&&D.y<wl-.2){done('cut');P.pos.set(D.x,wl-.9,D.z);P.vel.set(fx*D.v*.4,0,fz*D.v*.4);K.snd('splash',P.pos);return}
+  if(!D.air&&D.v<.55&&D.t>1){D.v=0;D.end=1.25;K.snd('step_grass',P.pos);record()}if(D.t>25)done('stop')};
+ /* flat on his front, arms ahead */
+ function pose(P){const r=P.model.root,a=PI*.5+D.pit-.12;r.rotation.order='YXZ';r.rotation.set(a,D.dir,-D.lean*.35);const h=.85;r.position.set(D.x-sin(D.dir)*h,D.y+.17,D.z-cos(D.dir)*h);r.position.y-=sin(-D.pit)*h*.9;if(!P.model.playing)P.model.play('cheer')}
+ function lie(P,dt){P.vel.set(0,0,0);P.pos.set(D.x,D.y,D.z);D.pit=damp(D.pit,0,8,dt);pose(P);gang(dt)}
+ function gang(dt){for(let i=D.crew.length-1;i>=0;i--){const h=D.crew[i],r=h.model.root;if(h.gone){D.crew.splice(i,1);continue}const at=D.s-h.back;let q=null;for(const p of hist)if(p[5]<=at){q=p;break}h.model.setMove(0,{air:true});
+   if(!q||D.t<h.lag+.01){const k=clamp(D.t/h.lag,0,1),s=onTrack(.5);h.pos.set(h.px+(s[0]-h.px)*k,h.py+(W.heightAt(s[0],s[1])-h.py)*k+sin(k*PI)*.6,h.pz+(s[1]-h.pz)*k);r.position.copy(h.pos);r.rotation.set(0,A.dir,0)}
+   else{const c=cos(q[3]),s=sin(q[3]);h.pos.set(q[0]+c*h.s,q[1]+.1,q[2]-s*h.s);h.pos.y=max(h.pos.y,W.groundAt(h.pos.x,h.pos.z,h.pos.y+1)+.05);h.yaw=q[3];h.spin+=dt*(i%3===1?7:0);r.rotation.order='YXZ';r.rotation.set(1.25+q[4],q[3],i%3===1?h.spin:0);r.position.copy(h.pos);r.position.y+=.06}h.model.update(dt)}}
+ return D}

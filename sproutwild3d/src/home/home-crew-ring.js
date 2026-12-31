@@ -1,12 +1,12 @@
 /* THE RING. At half past eight in the evening some of the buddies who live at Sunkeep walk over and sit down on the paving before the Great Lantern, a small one
    leaning on a big one, until it gets light. Two at first, one more for every Sigil, six at most, and always out of the crew that is there anyway.
    Nobody mentions it. Come close and they look at you, shuffle, and look back at the light. */
-import {THREE,dist2} from '../core/kit.js';import {SPOTS} from '../core/data.js';
+import {THREE,dist2} from '../core/kit.js';import {SPOTS} from '../core/data.js';import {leans} from './home-odd.js';
 const [LX,LZ]=SPOTS.lantern,R=9.25,FROM=20.5,TO=5.4,PAIR=[-.3,.42,-.86];/* the way from the south stays open */
 export function createRing(G,A){let forced=null,key='',T=[];const flame=new THREE.Vector3(LX,G.world.heightAt(LX,LZ)+7.2,LZ),eye=new THREE.Vector3();
  const want=()=>{const d=G.save.d;if(d.quest==='end')return 0;if(forced!==null)return forced;const h=G.sky.hour;return h>=FROM||h<TO?Math.min(6,2+d.sigils.length):0};
  /* biggest beside smallest, the next two likewise. The small one sits on the side it leans from */
- function seats(){const L=T.slice().sort((a,b)=>b.m.height-a.m.height),n=L.length;for(let i=0;i<n;i++){const big=i<n-i-1||n%2&&i===n>>1,k=big?i:n-1-i,mate=big?L[n-1-i]:L[k],two=mate!==L[i];let t=PAIR[k%3];if(!big)t-=(mate.rad+L[i].rad)*.82/R;const a=L[i],r=R+(k===1?.35:0);a.seat={x:LX+Math.sin(t)*r,z:LZ+Math.cos(t)*r,lean:!big&&two,k:i}}}
+ function seats(){const L=T.slice().sort((a,b)=>b.m.height-a.m.height),n=L.length;for(let i=0;i<n;i++){const big=i<n-i-1||n%2&&i===n>>1,k=big?i:n-1-i,mate=big?L[n-1-i]:L[k],two=mate!==L[i];let t=PAIR[k%3];if(!big)t-=(mate.rad+L[i].rad)*.82/R;const a=L[i],r=R+(k===1?.35:0);a.seat={x:LX+Math.sin(t)*r,z:LZ+Math.cos(t)*r,lean:!big&&two&&leans(a.sp)&&leans(mate.sp),k:i}}}
  const put=(a,q)=>{a.pos.set(q.x,G.world.groundAt(q.x,q.z,a.pos.y+3),q.z);a.yaw=Math.atan2(LX-q.x,LZ-q.z);a.v=0;a.here=1;a.stuck=0};
  const F={
   force(n){if(n!==undefined)forced=n===null?null:Math.max(0,Math.min(6,n|0));return T.slice()},

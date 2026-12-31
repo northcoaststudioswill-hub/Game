@@ -66,6 +66,7 @@ export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V()
  const worth=(w,e,strong)=>e<.9?0:((e>1.2?POISE.good:POISE.plain)+(strong?POISE.strong:0))/(1+Math.max(0,w.lv-4)*POISE.steady)/(w.firm||1);
  function rattle(w,k){if(!w||w.boss||!w.bt||!(w.hp>0)||w.stagger>0||w.state==='calm'||!foes.includes(w))return;w.poiseT=POISE.rest;if(k>0&&(w.poise-=k*packK(POISE.pack[1],POISE.pack[2]))<.005)openUp(w)}
  function openUp(w){C.cancel(w);w.poise=0;w.stagger=w.staggerMax=POISE.open;w.stunT=0;w.bt.star=0;C.anim(w,'hurt');const h=w.model&&w.model.height||1;fx('number',_c.set(w.pos.x,w.pos.y+h+1.45,w.pos.z),'OPEN!','#fff0a0');fx('ring',_a.set(w.pos.x,w.pos.y+.12,w.pos.z),{color:'#ffe970',r:C.rad(w)+1.7,t:.45});snd('stagger',w.pos);G.emit('stagger',{wild:w})}
+ C.rattle=rattle;C.openUp=openUp;
  /* a first blow it never saw coming: it stumbles, half beaten already, and cannot answer for two seconds */
  const unaware=w=>!!w&&!w.boss&&!w.minion&&!w.guardian&&!w.staged&&w.state!=='fight'&&!foes.includes(w)&&!!G.wild.unseen&&!!G.wild.unseen(w);
  function surprise(w){if(!w.bt||!foes.includes(w))return;w.poise=POISE.surprise;w.poiseT=POISE.rest+2;w.stunT=2;w.dizzy=0;w.bt.cd=Math.max(w.bt.cd,2.1);/* the HUD says SURPRISE! when it hears the event */fx('burst','star',_a.set(w.pos.x,w.pos.y+(w.model&&w.model.height||1)+.3,w.pos.z),{color:'#ffd040',n:10,size:.8});snd('crit',w.pos);G.emit('surprise',{wild:w})}
@@ -73,6 +74,7 @@ export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V()
  {const hit=G.wild.hit;G.wild.hit=(w,o)=>{const bond=o&&o.by==='bond'&&w&&!w.boss&&!w.minion,sur=bond&&unaware(w),r=hit(w,o);if(bond&&w.hp>0&&!w.gone&&w.state!=='calm'){if(sur){w.state='fight';w.awareness=1;w.sign='spotted';w.bait=null;join(w);surprise(w)}else rattle(w,worth(w,effect(o.type,typesOf(w)),false))}return r}}
  /* nearly beaten: it sits down in a pool of light and waits to be shown. It gets its breath back after a while */
  function lie(w){if(w.down>0||w.state==='calm'||!foes.includes(w))return;C.cancel(w);w.down=w.stagger=w.staggerMax=9;w.poise=0;w.bt.star=0;w.bt.lie=.95;C.anim(w,'faint');G.emit('stagger',{wild:w,down:true});snd('stagger',w.pos)}
+ C.lie=lie;
  let dodgeT=-9,perfT=-9;const now=()=>G.time;
  function perfect(p,c){if(now()-perfT<.9)return;perfT=now();C.slowT=.95;B.free=4;fx('flash','#fff6c0',.12);fx('ring',_a.set(p.x,p.y+.2,p.z),{color:'#ffe970',r:3,t:.45});fx('hitstop',.06);snd('perfect',p);const w=c&&c.pos&&c.side==='them'?c:null;G.emit('perfect',{wild:w});if(w){if(sp(w.sp)&&!w.minion)note(w.sp,'perfect');rattle(w,POISE.perfect)}}
  const note=(id,k)=>{try{G.wild.note&&G.wild.note(id,k)}catch(e){}};
@@ -197,7 +199,7 @@ export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V()
   update};
  const boss=createBosses(G,C,B);C.boss=boss;const tag=C.tag=createTag(G,C,B);
  function clean(){for(const t of tasks)end(t);tasks.length=0;T.clear();T.clearProps();buddy.lift=0;buddy.busy=null;buddy.entry=null;C.slow=1;C.slowT=0;queue=null}
- function buttons(dt){for(let i=0;i<4;i++){const k='m'+(i+1),I=G.input;if(I.pressed(k)){press[i]=0;I.eat(k)}if(press[i]<0)continue;if(I.held(k)){press[i]+=dt;if(press[i]>=HOLD){press[i]=-1;B.useMove(i,true)}}else{press[i]=-1;B.useMove(i,false)}}}
+ function buttons(dt){for(let i=0;i<4;i++){if(i===0&&G.phoneUI&&G.phoneUI.wantsUp&&G.phoneUI.wantsUp())continue;const k='m'+(i+1),I=G.input;if(I.pressed(k)){press[i]=0;I.eat(k)}if(press[i]<0)continue;if(I.held(k)){press[i]+=dt;if(press[i]>=HOLD){press[i]=-1;B.useMove(i,true)}}else{press[i]=-1;B.useMove(i,false)}}}
  let inv0=0,hurtNow=false,lost=0;G.on('hurt',()=>{hurtNow=true});G.on('bond',()=>{hurtNow=true;C.cancel(buddy)});G.on('unbond',()=>{hurtNow=true;C.cancel(buddy);if(buddy.data){buddy.pos.copy(P.pos);buddy.place(1.6)}});
  function dodgeWatch(){const v=P.invuln===true?1:+P.invuln||0,p=G.input.pressed('dodge')||v-inv0>.12&&!hurtNow;inv0=v;hurtNow=false;if(!p||now()-dodgeT<.25)return;dodgeT=now();let th=null;for(const s of T.live){if(s.done||s.side!=='them'||s.safe||s.hold)continue;if(s.t<.5&&inside(s,P.pos.x,P.pos.z,.25))s.near=true;if(s.t<.5&&buddy.out&&inside(s,buddy.pos.x,buddy.pos.z,buddy.radius*.4))th=s}
   /* your buddy hops when you do, if something is coming at it */

@@ -1,7 +1,7 @@
 /* The throw, the last sprout, the fan of followers, the berry on the wheel. node tests/next-throw.mjs [part]
    parts: land (dots against real landings), tap (a quick tap), block, join, fan, berry, lost (nothing is ever lost). No part = all. */
 import {open} from '../tools/lab.mjs';const only=process.argv[2];let fail=0;const ok=(n,c,i='')=>{if(!c)fail++;console.log((c?'PASS ':'FAIL ')+n+(i!==''?'  '+JSON.stringify(i):''))},want=k=>!only||only.split(',').includes(k);
-const boot=async(w,h,touch)=>{const L=await open('next-throw-'+process.pid,{w,h,touch});await L.ev(`G.ui.auto=true;G.save.d.flags={lit:1,bonded:1,elder:1};G.story.jump('free');G.setMode('play');G.wild.off=true;G.wild.clear();G.sky.setHour(10);G.input.sim={};
+const boot=async(w,h,touch)=>{const L=await open('next-throw-'+process.pid,{w,h,touch});await L.ev(`G.ui.auto=true;G.save.d.flags={lit:1,bonded:1,elder:1};G.story.jump('free');G.setMode('play');G.wild.off=true;G.wild.clear();G.sprouts.games(false);/* a sprout that plays is home too, but not 'follow' */G.sky.setHour(10);G.input.sim={};
  window.stand=(x,z,yaw)=>{G.player.teleport(x,z,yaw);G.player.camYaw=yaw+Math.PI;G.input.sim={};for(let i=0;i<12;i++)G.step(1/30)};
  window.sq=n=>{while(G.sprouts.list.length<n)G.sprouts.add(G.sprouts.list.length%6)};
  /* hold THROW with the camera at this pitch, let go, follow that sprout until it touches something */

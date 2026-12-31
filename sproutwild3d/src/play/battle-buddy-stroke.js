@@ -3,11 +3,12 @@
    four spots is that kind's favourite. The purr rises as you get nearer to it. Find it and it spins for joy; save.d.fav[species] remembers the spot.
    No meter and nothing to earn. Pushing the stick, any other button, a fight, a scene or being hurt ends it at once, and Will is always let go.
    createStroke(G,C,A) -> {on, update(dt) call it every frame, move(dt)->speed while on, end(back), begin()}  A is the buddy actor. */
-import {THREE,clamp,damp,angDiff} from '../core/kit.js';import {EVO,sp} from '../core/data.js';
+import {THREE,clamp,damp,angDiff} from '../core/kit.js';import {EVO,SPECIES,sp} from '../core/data.js';
 export const ZONES=['head','chin','back','tail'];
 /* first passes, for Will to change. Grown forms like the same spot as the small one */
-export const FAV={CINDERCAP:'head',MAGMOSS:'back',PEBBLIT:'chin',DRIZZLET:'head',TIDEBUD:'chin',ZIPWIG:'back',VOLTHARE:'chin',FERNFANG:'tail',BLOOMBOAR:'back',CLOVERIMP:'tail',AURICORN:'chin',MELONKIN:'head',PYTHORN:'chin',LANTERNWISP:'back',STONESQUIRE:'head',CUYAPUP:'tail',BESSLING:'chin',GRASSKIN:'back'};
-for(const k in EVO)if(FAV[k]&&!FAV[EVO[k]])FAV[EVO[k]]=FAV[k];
+export const FAV={CINDERCAP:'head',MAGMOSS:'back',PEBBLIT:'chin',DRIZZLET:'head',TIDEBUD:'chin',ZIPWIG:'back',VOLTHARE:'chin',FERNFANG:'tail',BLOOMBOAR:'back',CLOVERIMP:'tail',AURICORN:'chin',MELONKIN:'head',PYTHORN:'chin',LANTERNWISP:'back',STONESQUIRE:'head',CUYAPUP:'tail',BESSLING:'chin',GRASSKIN:'back',
+ PECKLET:'head',LUCKNUT:'head',HONKOLITH:'back',CODPIECE:'chin',NEIGHSAYER:'head',TOADHOLE:'back',RIVETROUT:'back',DANGIT:'tail',FLAMINGONE:'tail',HAGWASH:'head',NICKELKID:'head',SOURPUFF:'chin',OHFER:'back',BLIMPLE:'back',RETCHLING:'head',OOMPAPAW:'back'};
+for(const k in EVO)if(FAV[k]&&!FAV[EVO[k]])FAV[EVO[k]]=FAV[k];for(const s of SPECIES)if(s.base&&FAV[s.base]&&!FAV[s.id])FAV[s.id]=FAV[s.base];
 const SAY={head:'right on top of the head',chin:'under the chin',back:'along the back',tail:'by the tail'};
 /* where the four spots are on each body, measured once from its own shape at rest (height 1, facing +z) and kept as four points of its skin, so they move with it */
 const cache={};
@@ -49,7 +50,7 @@ export function createStroke(G,C,A){const P=G.player,V=()=>new THREE.Vector3(),m
  const hint=()=>{const tall=innerWidth<innerHeight;vw=innerWidth;vh=innerHeight;tip.style.bottom=tall?'38.5%':'calc(var(--sb,0px) + 20px)';tip.style.left=tall?'37%':'46.5%';tip.style.top='auto'};
  S.begin=()=>{if(S.on||!ready())return false;S.on=true;offer=o.quiet=false;o.pri=99;o.r=99;t=0;purr=0;moved=0;joyT=0;joyN=0;gave=0;found=false;lean=.2;S.warm=warmV=0;S.zone=null;wT=0;idleT=0;yaw0=P.camYaw;pitch0=P.camPitch;P.frozen=true;P.vel.x=P.vel.z=0;name=A.data.sp;dom();frame();hint();again=.75;S.x=innerWidth*.5;S.y=innerHeight*.5;vis=0;tip.textContent='Drag to stroke. Walk to stop.';if(P.model.play)P.model.play('sit');snd(.8,.5);return true};
  S.end=back=>{if(!S.on)return;S.on=false;o.pri=-99;o.quiet=true;still=0;P.frozen=false;P.camYaw=yaw0;P.camPitch=pitch0;if(P.model.play)P.model.play(null);if(back!==false)P.shot(null,.55);if(el){el.style.opacity=0;tip.style.opacity=0}A.model&&A.model.lookAt&&A.model.lookAt(null);if(found&&G.save.write)G.save.write()};
- function joy(){joyT=4.5;joyN++;const b=A.data,F=G.save.d.fav=G.save.d.fav||{},m=A.model,first=F[b.sp]!==S.zone;F[b.sp]=S.zone;A.play('happy');q.copy(z4[S.zone]);C.fx('burst','heart',q,{n:first?12:6,size:.5});C.fx('burst','star',q,{color:'#ffe9a0',n:7,size:.4});snd(1.55,.9);if(G.audio.voice)try{G.audio.voice(b.sp,'happy',{pos:A.pos})}catch(e){}
+ function joy(){G.emit('stroke',{buddy:A.data});joyT=4.5;joyN++;const b=A.data,F=G.save.d.fav=G.save.d.fav||{},m=A.model,first=F[b.sp]!==S.zone;F[b.sp]=S.zone;A.play('happy');q.copy(z4[S.zone]);C.fx('burst','heart',q,{n:first?12:6,size:.5});C.fx('burst','star',q,{color:'#ffe9a0',n:7,size:.4});snd(1.55,.9);if(G.audio.voice)try{G.audio.voice(b.sp,'happy',{pos:A.pos})}catch(e){}
   if(first){found=true;C.fx('ring',C.v(A.pos.x,A.pos.y+.1,A.pos.z),{color:'#ffb0d0',r:.9+m.height*.7,t:.7});tip.textContent=nick(b)+' loves it '+SAY[S.zone]+'.'}}
  /* called while on, in place of following */
  S.move=dt=>{const dx=spot.x-A.pos.x,dz=spot.z-A.pos.z,d=Math.hypot(dx,dz);P.yaw+=angDiff(P.yaw,Math.atan2(spot.x-P.pos.x,spot.z-P.pos.z))*(1-Math.exp(-9*dt));

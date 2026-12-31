@@ -5,6 +5,8 @@
 /* at the supper table only what makes sense over food is said. van: at Derek's van or on its step */
 const sup=c=>/^table/.test(c.key),van=c=>/sill|van|under|bonnet|grill/.test(c.key);
 const L=(t,s,w,p,f)=>({t,s,w,p:p||(w?1:0),f}),at=(c,r)=>r.test(c.act+' '+c.key),dry=f=>c=>!c.rain&&f(c),rain=c=>c.rain;
+/* the pipes at Sunkeep (water.js): how many, and whether one of them leaks today */
+const pipes=()=>{const w=typeof window!=='undefined'&&window.G&&window.G.water;return w?w.pipes.length:0},leaks=()=>{const w=typeof window!=='undefined'&&window.G&&window.G.water;return!!(w&&w.leak)};
 export const LINES={
  ERIN:{over:[
   L('There he is.','SO',c=>!c.rain,2,'happy'),L('The soil is warm today.','SP',c=>!c.rain&&!c.night&&at(c,/tend|water|bed/)),L('Louie ate a daisy again.','SP',c=>!c.night,.2),L('Nice and steady.','RB'),L('Go water yourself.','RB'),
@@ -18,7 +20,8 @@ export const LINES={
  MARCUS:{over:[
   L('Bro, perfect timing.','SO',null,.5,'happy'),L("Bro. I've got a guy. The guy is me.",'RB'),L("Next idea: a hot tub. Heated by Embers. Don't tell Erin yet.",'SP',c=>!c.near('ERIN',7)),
   L('Long day, bro.','SP',c=>c.h>=17&&c.h<24&&!c.rain,1.2),
-  L('Who did this plumbing? A J did this plumbing.','SO',c=>at(c,/pipe|kick|plumb/),2,'angry'),
+  L('Who did this plumbing? A J did this plumbing.','SO',c=>at(c,/pipe|kick|plumb/)||leaks(),2,'angry'),
+  L('Forty metres of pipe and not one straight piece, bro. That is called handmade.','NEW',c=>pipes()>2&&!c.rain,.8),L('Hear that? Water. In a pipe. Where I PUT it.','NEW',c=>pipes()>0&&!c.rain&&!leaks(),.6),
   L("Bro. It's wet. Everything's wet. The dogs are VERY wet.",'SO',rain,2),
   L("Bro, it's late. Why are you awake. ...Why am I awake.",'SO',c=>c.h<5||c.h>=22.4,2.4),
   L('I push SPIRITUALLY, bro.','SO',c=>c.h>=13&&c.h<17.2&&!c.rain,1.5),
@@ -29,10 +32,13 @@ export const LINES={
   L('Layla ate a wallet. Not mine. Best dog I ever had.','NEW',c=>at(c,/leash|dogs/)||c.h>=9.5&&c.h<16&&!c.rain,1),
   L('Cheech has been asleep since Tuesday. That dog is my hero.','NEW',c=>!at(c,/leash|dogs/)&&!c.rain&&!c.near('DEREK',9),.6),
   L('Peanut weighs four pounds and three of it is hate.','NEW',c=>at(c,/leash|dogs/)||c.h>=18.5&&c.h<23.5&&!c.rain,1.4),
+  /* in the van, on a good day */L("We're on a job, bro. Nobody's called. We're early.",'NEW',c=>c.key==='vanride',3),L('Seatbelt is a bungee, bro. It has worked once.','NEW',c=>c.key==='vanride',2.4),L("If it smells like ass that's the heater. If it smells like feet that's Derek.",'NEW',c=>c.key==='vanride',2),
   L("Derek's got a mattress and a view. That's Malibu, bro.",'NEW',c=>van(c)||c.near('DEREK',14)&&!sup(c),2),
   L("I'm on break, bro. I was on break when I got here.",'NEW',c=>c.h>=9&&c.h<18&&!c.rain,.4)]},
  DEREK:{over:[
   L('Yep.','RB'),L('I drive the van.','RB'),L('Parked it in one try.','RB'),L('...Hey.','SO',null,.5),L('The van is fine. Probably.','SP',null,.1),L('Marcus owes me for gas.','MD',c=>!c.near('MARCUS',8)),L('That is not up to code. None of this is.','SP',null,.2),
+  L("...It's been running since Tuesday.",'SP',c=>leaks(),3),L('I have been in that hole. It is a good hole.','NEW',c=>pipes()>0&&!van(c)&&c.key!=='vanride',.7),
+  L("She's got one gear. It's this one.",'NEW',c=>c.key==='vanride',3),L('Do not touch that. That was the brake.','NEW',c=>c.key==='vanride',2.6),L('Road goes that way. We go sort of that way.','NEW',c=>c.key==='vanride',2),
   L("She does this. She just needs to know she's loved.",'SO',van,.6),
   L("...Van's got a good roof. Told you.",'SO',rain,2),
   L("Caught a boot. It's my boot.",'NEW',c=>at(c,/fish/),2),
@@ -76,6 +82,11 @@ export const LINES={
   L('Long pole, long night. That is also what I tell the ladies.','NEW',c=>at(c,/lamp|pole|round/)&&!c.rain,.8)]},
  HATS:{over:[
   L("Hold still. HOLD STILL. ...There. Now you're somebody.",'NEW',c=>c.act==='hatput',4,'happy'),L("Don't ask what the yarn is.",'NEW',null,1),L('I knitted the napkins. Nothing personal goes in them.','NEW',c=>at(c,/table/),2.6),L('They have no ears and no necks. I make it work.','NEW',c=>!sup(c),.4),L('The wool is mine. So is some of the hair.','NEW',c=>!c.rain)]},
+ /* the two men at the gate. RB and SO are their own lines, word for word; NEW is ours */
+ GVIR:{over:[
+  L('WE ARE IN CHARGE HERE.','RB',null,.5,'angry'),L("WE'RE THE LANDLORDS HERE. REMEMBER THAT.",'RB',null,.4,'angry'),L('THE GOOSE HAS BEEN WARNED!','NEW',null,.3,'angry'),L('LOUDER MEANS TRUER! LOOK IT UP!','NEW',null,.1,'angry')]},
+ GUARD:{over:[
+  L('Halt! ...Or go. Both are good.','NEW',null,.5,'happy'),L('I am standing so well today. Nobody has said it.','NEW',null,.2,'happy'),L("BEAUTIFUL. WE'LL BUILD A RESORT.",'SO',c=>!!c.flags.dome,1.5,'joy')]},
  GYM:{over:[
   L('On your left! ...Fine. On my left.','NEW',c=>!at(c,/pushup|press|rest|bench|table/),1),L('Ninety-eight. Ninety-nine. Four.','NEW',c=>at(c,/pushup|press/),3),L('Pain is weakness leaving through the shorts.','NEW',c=>!c.rain,.4),
   L("I don't eat. I refuel. Pass the butter. All of it.",'NEW',c=>at(c,/table/),2.6),
@@ -103,6 +114,12 @@ export const PAIRS=[
  Q('SAV','You ever think about selling the cabin?','RANGER','No.','SO'),
  Q('SAV','You good? For real?','MAMA','No. But thank you for asking. Nobody asks.','SO'),
  Q('GASGUY','Your woods. One star. Something bit me.','RANGER','I know. I paid it.','NEW',null,{r:17}),
+ /* ours: he shouts, the other one agrees, the King says temporarily */
+ Q('GVIR','I AM IN CHARGE HERE!','GUARD','He is. I said it first.','NEW',null,{r:12,fa:'angry',fb:'happy'}),
+ Q('GUARD','What are we guarding again?','GVIR','THAT IS A SECRET! ...What did they tell YOU?','NEW',null,{r:12}),
+ Q('GVIR','WHO LET THE GOOSE IN?','GUARD','Me. My idea. Did I do great?','NEW',null,{r:12,fa:'angry',fb:'happy'}),
+ Q('GVIR','WHO IS IN CHARGE HERE? ME!','BIBI','Wonderful. Temporarily.','NEW',null,{r:9,fa:'angry',fb:'happy'}),
+ Q('BIBI','Everything is temporary.','GUARD','I was about to say temporary.','NEW',null,{r:9,fb:'happy'}),
  Q('BAKER',"You're late.",'LAMPER',"It's dark. That's when I start.",'NEW',c=>c.h>=17||c.h<7),
  /* at the table he goes round and asks them all himself (life-habits.js) */...Object.entries(KISSES).map(([b,[t,s]])=>Q('KISS','Can I get a kiss?',b,t,s,c=>!sup(c))),
  Q('MARCUS','It just needs a tap, bro.','DEREK','You hit it with a pipe Tuesday.','NEW',c=>!sup(c)),

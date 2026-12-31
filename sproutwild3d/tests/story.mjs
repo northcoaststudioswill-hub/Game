@@ -14,7 +14,7 @@ const boost=lv=>ev(`for(const b of G.save.d.party){b.lv=${lv};b.hp=G.party.stats
 /* the fighting bot: a careful player. Dodges when told, throws light at anything weak or shielded, uses moves otherwise */
 const BOT=`const P=G.player,B=G.battle,g=B.guardian;if(P.hp<35&&G.save.d.items.tonic>0){G.save.d.items.tonic--;P.heal(60)}`;
 if(part==='early'){
- await ev('G.startNew();0');ok('opening plays and gives control',(await until('G.story.busy',10))&&await until(free,90));await L.shot(OUT+'/st1.png');
+ await ev('G.startNew();0');ok('opening plays and gives control',(await until('G.story.busy',10))&&await until(free,90));ok('Erin gave him his old phone, and nobody has named the word',await ev("G.save.d.flags.phone===1&&G.bond.state==='new'"));await L.shot(OUT+'/st1.png');
  for(let i=0;i<8&&await q()==='wake';i++){await ev(`const s=G.sprouts.soil||[];const a=(Array.isArray(s)?s:s.list||[]).find(o=>o&&(o.ripe||o.stage>=2));const p=a&&(a.pos||a.root&&a.root.position||a);const S=G.DATA.SPOTS.soil;G.player.teleport(p?p.x:S[0]-4+${i}*1.6,p?p.z+1:S[1])`);await L.step(6);await tap('act');await L.step(30)}
  ok('three sprouts plucked',await until("G.save.d.quest!=='wake'",12),await ev('[G.sprouts.count(),G.save.d.quest]'));await until(free,30);
  for(let i=0;i<4&&await ev('G.save.d.res.berry<3');i++){await ev("const n=G.flora.nearestNode(G.player.pos,['bush'],300);if(n)G.player.teleport(n.pos.x+1.6,n.pos.z)");await L.step(6);await tap('act');await L.step(40)}
@@ -27,8 +27,10 @@ if(part==='early'){
  ok('wild buddies are about',await until('G.wild.list.length>2',30),await ev('G.wild.list.length'));
  for(let i=0;i<70&&await ev('G.save.d.shown<1');i++){await ev("const w=G.wild.nearest(G.player.pos,200,w=>!w.guardian&&w.state!=='calm');if(w){const d=7,a=w.yaw+Math.PI;if(Math.hypot(w.pos.x-G.player.pos.x,w.pos.z-G.player.pos.z)>11)G.player.teleport(w.pos.x+Math.sin(a)*d,w.pos.z+Math.cos(a)*d,w.yaw);if(G.sprouts.count())G.sprouts.throwAt(w)}");await L.step(18)}
  ok('first buddy shown the light',await ev('G.save.d.shown>=1'),await ev('[G.save.d.shown,G.save.d.lost,G.save.d.party.map(b=>b.sp+b.lv)]'));
- ok('told about BOND',await until("G.save.d.quest==='bond'&&"+free,40,/* people speak after a fight, and this player does not fight back */"if(G.battle.active){G.battle.stop();G.wild.clear()}0"),await q());await tap('bond');ok('bonded',await until('!!G.player.bonded||G.save.d.flags.bonded',8));await L.step(20);await L.shot(OUT+'/st3.png');await ev('G.player.unbond();0');
- ok('goal: a cottage',await until("G.save.d.quest==='home'",15),await ev('G.story.objective()&&G.story.objective().text'));
+ ok('they talk about it',await until("G.save.d.quest==='bond'&&"+free,40,/* people speak after a fight, and this player does not fight back */"if(G.battle.active){G.battle.stop();G.wild.clear()}0"),await q());
+ /* two friends of it come, the old phone buzzes, ten seconds, and out again (play/bond.js) */
+ ok('two friends come and the phone buzzes',await until('G.bond.live',40,'G.player.hp=100;0'),await ev('[G.bond.state,G.battle.active,G.wild.list.length]'));await tap('bond');ok('in, for ten seconds',await ev('!!G.player.bonded&&G.player.tasting'));await L.step(20);await L.shot(OUT+'/st3.png');ok('and thrown out',await until('G.bond.torn&&!G.bond.busy&&G.playing',30),await ev('[G.bond.state,G.mode]'));ok('nobody died of it',await ev('G.save.d.lost===0'));
+ ok('goal: a cottage',await until("G.save.d.quest==='home'",40,/* nobody talks in a fight, and others may have joined it */"if(G.battle.active&&G.battle.foes.every(w=>!(w.down>0))){G.battle.stop();G.wild.clear()}0"),await ev('[G.story.objective()&&G.story.objective().text,G.save.d.quest,G.battle.active,G.battle.foes.map(w=>w.sp+w.lv+w.state+(w.down|0)),G.bond.over,G.ui.meeting]'));
 }
 if(part==='mid'){
  await ev("G.startNew({skipIntro:true});const d=G.save.d;d.flags={lit:true,bonded:1,plucked:3};G.save.give('wood',60);G.save.give('stone',40);G.party.add(G.party.make('BESSLING',9));for(let i=0;i<8;i++)G.sprouts.add(i%6,G.player.pos);G.story.jump('home');0");await L.step(10);

@@ -5,6 +5,9 @@
    world again: a pale blue beam comes down out of the sky, from wherever he is, into Will's head. Nobody ever explains it. */
 import {THREE,MAT,GLOWMAT,part,merge,ball,box,cyl,tor,clamp,lerp,damp} from '../core/kit.js';import {kit} from './town-models.js';
 export const CLOCK=[1,5,7.2];
+/* ours: his two men stand beside the chart. When it is done the clock of the 2D scene stops for a second and a half and the three of them celebrate, as in See One, Send One (the super of King Bibi).
+   Ben Gvir jumps, the King's Servant bounces and holds his thumb out. One bubble each, their own lines from there */
+export const HOLD=1.5,CHEER=[['GVIR',"WE ARE IN CHARGE HERE.",4.15],['GUARD',"BEAUTIFUL. WE'LL BUILD A RESORT.",5]];
 export const WORDS=['The little keeper is asking why.','Give him an answer. Make it feel like his own.','hasbara','keep it','their light','your idea'];
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),ease=k=>k*k*(3-2*k),back=k=>1+2.7*Math.pow(k-1,3)+1.7*Math.pow(k-1,2),out=k=>1-Math.pow(1-k,3);
 /* ---- what he draws: one line after another, as a man with a fat marker does it. Units: the board is 380 wide and 250 high, five millimetres each ---- */
@@ -47,6 +50,7 @@ void main(){vec2 p=(v-.5)*vec2(asp,1.)/max(1.,1./asp*.62);vec3 c;
  const board=new THREE.Mesh(new THREE.PlaneGeometry(BW,BH),new THREE.MeshBasicMaterial({map:S.tex,toneMapped:false}));board.position.set(BX,BY,BZ);board.rotation.x=TILT;court.add(board);
  const fr=[];for(const s of[-1,1]){fr.push(part(box(BW+.1,.08,.08),'#a8743c',{p:[BX,BY+s*BH/2*.996,BZ+.02-s*BH/2*.08],r:[TILT,0,0]}));fr.push(part(box(.08,BH+.1,.08),'#a8743c',{p:[BX+s*BW/2,BY,BZ+.02],r:[TILT,0,0]}))}court.add(new THREE.Mesh(merge(fr),MAT));scene.add(court);
  const m=S.m=G.chars.make('BIBI');m.root.parent&&m.root.parent.remove(m.root);scene.add(m.root);m.mesh.frustumCulled=false;const bones=m.mesh.skeleton.bones;const ch=bones.find(q=>q.name==='chart');if(ch)ch.scale.setScalar(.001);/* the little chart in his other hand would be one too many */for(const n of['armR','foreR','handR','chest','head'])S[n]=bones.find(q=>q.name===n);S.l1=S.foreR.position.length();S.l2=S.handR.position.length();
+ S.men=['GVIR','GUARD'].map(id=>{const q=G.chars.make(id);q.root.parent&&q.root.parent.remove(q.root);scene.add(q.root);q.mesh.frustumCulled=false;q.root.visible=false;return q});
  return S}
 export function prepare(G){try{build(G)}catch(e){console.error('beam',e);set=null}}
 const q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),a1=V(),a2=V(),a3=V(),a4=V(),mt=new THREE.Matrix4(),DOWN=V(0,-1,0),cc=new THREE.Color();
@@ -68,9 +72,10 @@ const pen=[0,0];function draw(S,k){const x=S.x,s=2;x.setTransform(s,0,0,s,0,0);x
 const CSS=`.hsb{position:absolute;inset:0;z-index:9;pointer-events:none;overflow:hidden;font-weight:900;color:#fff}.hsb .w{position:absolute;left:0;right:0;top:63%;background:#14101e;text-align:center;font-size:min(15.6vmin,92px);letter-spacing:.1em;line-height:1.12;transform:translateX(110%);transition:transform .16s cubic-bezier(.1,1.2,.4,1);text-shadow:0 .05em 0 #e02838}.hsb.on .w{transform:none}
 .hsb .s{position:absolute;left:0;right:0;top:calc(63% + min(18vmin,106px));text-align:center;font-size:min(5.4vmin,24px);letter-spacing:.24em;color:#f8e060;text-shadow:0 2px 0 #14101e,0 0 6px #14101e;opacity:0}.hsb.on .s{opacity:1}
 .hsb .c{position:absolute;left:0;right:0;bottom:0;background:rgba(7,10,16,.92);border-top:3px solid #f8e040;color:#f8e060;text-align:center;font-size:clamp(17px,5vmin,23px);line-height:1.25;padding:12px 16px calc(var(--sb) + 8px);text-wrap:balance;opacity:0}.hsb .c b{color:#fff}.hsb .c.on{opacity:1}
+.hsb .q{position:absolute;left:0;top:0;width:max-content;max-width:min(46vw,250px);background:#f8f4e0;color:#201828;border:3px solid #14101e;border-radius:14px;padding:8px 12px;font-size:clamp(14px,4vmin,21px);line-height:1.15;text-align:center;text-wrap:balance;box-shadow:0 4px 0 rgba(20,16,30,.5);opacity:0}.hsb .q:after{content:"";position:absolute;left:var(--tl,50%);bottom:-13px;margin-left:-8px;border:8px solid transparent;border-top:13px solid #14101e;border-bottom:0}.hsb .q.on{opacity:1;animation:hsbq .22s cubic-bezier(.2,1.6,.5,1)}@keyframes hsbq{from{scale:.7}}
 #ui.hsbon>*:not(.hsb):not(style){visibility:hidden!important}.hsb .f{position:absolute;inset:0;background:#fff;opacity:0}`;
 let styled=false;
-function overlay(){const root=document.getElementById('ui');if(!styled){styled=true;root.append(Object.assign(document.createElement('style'),{textContent:CSS}))}const e=document.createElement('div');e.className='hsb';e.innerHTML='<div class="w">HASBARA</div><div class="s">KING BIBI</div><div class="c"></div><div class="f"></div>';root.append(e);root.classList.add('hsbon');return{el:e,cap:e.querySelector('.c'),flash:e.querySelector('.f'),remove(){e.remove();root.classList.remove('hsbon')}}}
+function overlay(){const root=document.getElementById('ui');if(!styled){styled=true;root.append(Object.assign(document.createElement('style'),{textContent:CSS}))}const e=document.createElement('div');e.className='hsb';e.innerHTML='<div class="w">HASBARA</div><div class="s">KING BIBI</div><div class="c"></div><div class="f"></div>';root.append(e);root.classList.add('hsbon');return{el:e,cap:e.querySelector('.c'),say(i,t){const q=document.createElement('div');q.className='q on';q.textContent=t;q.dataset.i=i;e.append(q);return q},flash:e.querySelector('.f'),remove(){e.remove();root.classList.remove('hsbon')}}}
 /* ---- the beam itself ---- */
 const beamMat=(c1='#2a6cff',c2='#90d4ff')=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,fog:false,side:THREE.DoubleSide,uniforms:{a:{value:V()},b:{value:V()},w:{value:.6},t:{value:0},k:{value:1},z:{value:0},c1:{value:new THREE.Color(c1).convertLinearToSRGB()},c2:{value:new THREE.Color(c2).convertLinearToSRGB()}},
  vertexShader:'uniform vec3 a,b;uniform float w,t,z;varying vec2 v;void main(){vec3 p=mix(a,b,position.y);vec4 m=viewMatrix*vec4(p,1.);vec3 d=(viewMatrix*vec4(b-a,0.)).xyz,s=normalize(cross(d,-m.xyz));float q=mix(1.9,1.,position.y);m.xyz+=s*position.x*w*q*(1.+.06*sin(t*30.+position.y*9.));m.z-=z;v=vec2(position.x,position.y*distance(a,b));gl_Position=projectionMatrix*m;}',
@@ -82,13 +87,13 @@ export function bulbGeo(){return[merge([part(ball(.15,2),'#ffe45a',{s:[1,1.06,1]
 /* nothing solid, no hill and no leaves between an eye and somebody H tall at p */
 const sv=V();export function clearView(G,x,y,z,p,H){const v=sv;for(const h of[.35,.95])for(let i=0;i<14;i++){const k=i/14;v.set(lerp(x,p.x,k),lerp(y,p.y+H*h,k),lerp(z,p.z,k));if(v.y<G.world.heightAt(v.x,v.z)+.15)return false;if(k<.85){const a=v.x,c=v.z;v.y-=.2;G.world.collide(v,.3);if(Math.abs(v.x-a)+Math.abs(v.z-c)>.02)return false}}for(const n of G.flora.nodes||[]){if(n.alive===false||!n.pos)continue;const dx=n.pos.x-p.x,dz=n.pos.z-p.z;if(dx*dx+dz*dz>90)continue;for(let i=0;i<8;i++){const k=i/8,r=(n.kind==='tree'?1.5:.95)*(n.s||1);if(Math.hypot(lerp(x,p.x,k)-n.pos.x,lerp(z,p.z,k)-n.pos.z)<r)return false}}return true}
 export function createBeam(G,{to=[195,-285],toY=70}={}){
- const S=build(G),R_=G.renderer,old=G.draw,P=G.player,W=P.model,ui=overlay(),snd=(n,o)=>{try{G.audio.play(n,o)}catch(e){}},tall=()=>innerWidth<innerHeight,I={t:0,done:false,world:false};let stage=-1,poke=0,drawn=-1;
- S.m.play(null);S.m.setExpression('neutral');S.court.visible=false;S.m.root.visible=true;draw(S,0);
+ const S=build(G),R_=G.renderer,old=G.draw,P=G.player,W=P.model,ui=overlay(),snd=(n,o)=>{try{G.audio.play(n,o)}catch(e){}},tall=()=>innerWidth<innerHeight,I={t:0,done:false,world:false};let stage=-1,poke=0,drawn=-1,held=0;const said=[null,null];
+ S.m.play(null);S.m.setExpression('neutral');S.court.visible=false;S.m.root.visible=true;for(const q of S.men){q.play(null);q.setExpression('neutral');q.root.visible=false}draw(S,0);
  const g=[];let bm=null,rings=[],bulb=null,wd=[],halo=null;const head=V(),src=V(),end=V(),hv=V();
  function stagePart(){const n=I.t<CLOCK[0]?0:I.t<CLOCK[1]?1:2;if(n===stage)return;stage=n;
   if(n===0){snd('stamp');S.m.play('talk')}
-  if(n===1){ui.el.classList.remove('on');S.court.visible=true;S.m.play(null);snd('ui_open')}
-  if(n===2){ui.cap.classList.remove('on');G.draw===paint&&(G.draw=old);I.world=true;world();snd('laser',{vol:.5})}}
+  if(n===1){ui.el.classList.remove('on');S.court.visible=true;for(const q of S.men)q.root.visible=true;S.m.play(null);snd('ui_open')}
+  if(n===2){ui.cap.classList.remove('on');for(const q of said)q&&q.remove();G.draw===paint&&(G.draw=old);I.world=true;world();snd('laser',{vol:.5})}}
  /* the shot of Will: somewhere clear, from the front if there is a front, and he turns to it */
  function world(){const p=P.pos,H=W.height||1.6;head.set(p.x,p.y+H*.98,p.z);const dx=to[0]-p.x,dz=to[1]-p.z,d=Math.hypot(dx,dz)||1,bx=dx/d,bz=dz/d;
   /* it comes out of the sky from over there; a little steeper than the truth, so it is in the picture */
@@ -104,16 +109,21 @@ export function createBeam(G,{to=[195,-285],toY=70}={}){
   wd=WORDS.slice(2).map(w=>{const s=sprite(w);s.visible=false;G.scene.add(s);g.push(s);return s});
   const[bg,bk]=bulbGeo();bulb=new THREE.Group();bulb.add(new THREE.Mesh(bg,new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false,fog:false})),new THREE.Mesh(bk,MAT));bulb.visible=false;G.scene.add(bulb);g.push(bulb)}
  const tip=V();
- I.update=dt=>{if(I.done)return;dt=Math.min(dt,.05);const t0=I.t,t=I.t+=dt,cross=a=>t0<a&&t>=a;stagePart();
+ /* beside the chart: a square one on the left, a round one on the right. tt: seconds since the court came up */
+ function men(tt,dt){const up=tall(),[a,b]=S.men,party=tt>3.05;up?a.root.position.set(.97,0,.92):a.root.position.set(.78,.25,.1);a.root.rotation.y=party?.3:.95;b.root.position.set(up?3.92:4.12,0,up?.3:.0);b.root.rotation.y=party?-.42:-1.0;
+  a.lookAt(party?S.cam.position:tip);b.lookAt(party?S.cam.position:tip);if(party){if(!a.playing)a.play('cheer');if(b.playing!=='thumb')b.play('thumb')}else if(!a.playing&&Math.floor(tt/1.3)%2===0)a.play('talk');for(const q of S.men){q.setMove(0,{});q.update(dt)}
+  CHEER.forEach(([,t,at],i)=>{if(!said[i]&&I.t+held>=at){said[i]=ui.say(i,t);snd(i?'talk_GUARD':'talk_GVIR',{vol:.8})}});said.forEach((e,i)=>{if(!e)return;const q=S.men[i],w=innerWidth,h=innerHeight;hv.set(q.root.position.x,q.height+(i?.12:.34),q.root.position.z).project(S.cam);const bw=e.offsetWidth,x=(hv.x+1)/2*w,l=clamp(x-bw/2,8,w-bw-8);e.style.setProperty('--tl',clamp(x-l,20,bw-20)+'px');e.style.transform=`translate(${l.toFixed(1)}px,${Math.max(8,(1-hv.y)/2*h-e.offsetHeight-10).toFixed(1)}px)`})}
+ I.update=dt=>{if(I.done)return;dt=Math.min(dt,.05);/* the pause before the beam */if(I.t+dt>=CLOCK[1]&&held<HOLD){held+=dt;ui.cap.classList.remove('on');I.t=CLOCK[1]-dt-1e-4}
+  const t0=I.t,t=I.t+=dt,cross=a=>t0<a&&t>=a;stagePart();
   if(stage<2){const m=S.m;S.bg.uniforms.t.value=t;S.bg.uniforms.m.value=stage;
    if(stage===0){const e=Math.min(1,t/.2);S.bg.uniforms.e.value=out(e);if(cross(.2)){ui.el.classList.add('on');snd('strong',{vol:.8});poke=.16}poke=Math.max(0,poke-dt);m.setMove(0,{});m.lookAt(null);m.root.position.set(lerp(2.4,0,back(e))+(poke>0?Math.sin(t*90)*.03:0),0,0);m.root.rotation.y=lerp(.9,-.16,out(e));m.update(dt);m.root.updateMatrixWorld(true)}
-   else{const tt=t-CLOCK[0],k=tt/(CLOCK[1]-CLOCK[0]),c2=CLOCK[0]+(CLOCK[1]-CLOCK[0])*.45,first=t<c2;/* the words of his own 2D scene, and when they changed there */
+   else{const tt=t+held-CLOCK[0],c2=CLOCK[0]+(CLOCK[1]-CLOCK[0])*.45,first=t<c2;/* the words of his own 2D scene, and when they changed there */
     if(cross(CLOCK[0]+.02)||cross(c2)){ui.cap.innerHTML='KING BIBI: <b></b>';ui.cap.lastChild.textContent=WORDS[first?0:1];ui.cap.classList.add('on');snd('talk_BIBI',{vol:.7})}
     const w=clamp((tt-.12)/3.1,0,1);if(w!==drawn&&w>0){drawn=w;draw(S,w)}if(Math.floor(tt*7)!==Math.floor((tt-dt)*7)&&w<1&&w>0)snd('slip',{vol:.35,rate:1.4});if(cross(CLOCK[0]+3.4)){snd('ui_ok');snd('twinkle')}
     /* he works sideways to the board; once it is done he turns round to us, very pleased, marker still on the ring */
     const look=ease(clamp((tt-2.15)/.4,0,1)),px=w<1?pen[0]:X0+Math.cos(tt*9)*54,py=w<1?pen[1]:Y0+Math.sin(tt*9)*52;tip.set(BX+px*.005-BW/2,BY+BH/2-py*.005,BZ+.02);tip.z-=(tip.y-BY)*.08;
     const x0=m.root.position.x,wx=lerp(clamp(tip.x-.42,1.62,2.02),1.66,look);m.root.position.set(tt<=dt*1.5?wx:damp(x0,wx,7,dt),.24,.16);m.setMove(Math.min(1.2,Math.abs(m.root.position.x-x0)/dt),{});m.root.rotation.y=lerp(1.72,1.02,look);m.lookAt(look>.4?S.cam.position:null);if(look>.5)m.setExpression('happy');m.update(dt);
-    m.root.updateMatrixWorld(true);reach(S,tip,ease(clamp(tt/.2,0,1)));m.root.updateMatrixWorld(true)}
+    m.root.updateMatrixWorld(true);reach(S,tip,ease(clamp(tt/.2,0,1)));m.root.updateMatrixWorld(true);men(tt,dt)}
    G.draw=paint;return}
   /* ---- in the valley again ---- */
   const tt=t-CLOCK[1],r=out(clamp(tt/.45,0,1)),H=W.height||1.6,T=CLOCK[2]-CLOCK[1],gone=clamp((tt-(T-.5))/.3,0,1);head.set(P.pos.x,P.pos.y+H*.95,P.pos.z);end.lerpVectors(src,head,r);bm.material.uniforms.a.value.copy(src);bm.material.uniforms.b.value.copy(end);bm.material.uniforms.t.value=t;bm.material.uniforms.w.value=.42*(1-gone)+.001;bm.visible=gone<1;
@@ -125,7 +135,7 @@ export function createBeam(G,{to=[195,-285],toY=70}={}){
   if(tt>T-.15)ui.flash.style.opacity=String(clamp((tt-(T-.15))/.12,0,1));if(t>=CLOCK[2])I.end()};
  function paint(){if(I.done||stage>1)return old();const w=innerWidth,h=innerHeight,c=S.cam,up=w<h;c.aspect=w/h;c.clearViewOffset();S.bg.uniforms.asp.value=w/h;
   if(stage===0){c.fov=26;const d=(up?5.2:3.5)-.25*clamp(I.t,0,1);c.position.set(0,.8,d);c.lookAt(0,up?.86:1.0,0);S.rim.intensity=1.6}
-  else{c.fov=30;const tt=I.t-CLOCK[0],q=ease(clamp(tt/4,0,1)),wide=up?2.7:3.9,d=Math.max(wide/2/Math.tan(15*Math.PI/180)/c.aspect,4.5)*lerp(1.05,.93,q),x=up?2.35:2.05;c.position.set(x-.55+q*.4,1.5,d-.4);c.lookAt(x,up?1.34:1.12,-.2);S.rim.intensity=1.2}
+  else{c.fov=30;const tt=I.t-CLOCK[0],q=ease(clamp(tt/4,0,1)),wide=up?4.15:5.5,d=Math.max(wide/2/Math.tan(15*Math.PI/180)/c.aspect,up?4.5:5.4)*lerp(1.05,.93,q),x=up?2.46:2.42;c.position.set(x-.55+q*.4,1.5,d-.4);c.lookAt(x,up?1.34:1.12,-.2);S.rim.intensity=1.2}
   c.updateProjectionMatrix();c.updateMatrixWorld();const tm=R_.toneMapping,sh=R_.shadowMap.autoUpdate,ac=R_.autoClear,al=R_.getClearAlpha();R_.getClearColor(cc);R_.toneMapping=THREE.NoToneMapping;R_.shadowMap.autoUpdate=false;R_.autoClear=true;R_.setRenderTarget(null);R_.setClearColor(0x08060e,1);R_.render(S.scene,c);R_.toneMapping=tm;R_.shadowMap.autoUpdate=sh;R_.autoClear=ac;R_.setClearColor(cc,al)}
  /* any button, after the first second */
  I.skip=()=>{if(I.t>1&&!I.done){I.end();return true}return false};

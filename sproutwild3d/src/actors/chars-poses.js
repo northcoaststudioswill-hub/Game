@@ -32,6 +32,13 @@ export const LOOP={
  water(P,c,t){const s=c.s,u=.5+.5*sin(t*.9+c.seed),p=ease(u,.12,.4),y=sin(t*1.7)*.3;still(P);P[SX]+=.1+.1*p;P[CX]+=.06;P[HY]=y*.3;P[CY]=y*.35;P[NX]+=.24;c.hang=1;H(c,c.m,0,s*.13,c.sy-.33*c.q,c.F+.13,.12+.62*p,y*.25);elbow(c,c.m,s*.9,-.7,-.4);hip(P,c,c.o);foot(P,FL,.03,0,.1*c.k,0,.12);foot(P,FR,.03,0,-.08*c.k,0,.2);c.pour=p>.5?1:0;c.down=1},
  knead(P,c,t){const u=t*1.05+c.seed,n=Math.floor(u),f=u%1,p=ease(f,.05,.38)-ease(f,.55,.9),turn=n%4===3?1:0,y=table(c);still(P);P[SX]+=.2+.16*p;P[CX]+=.1+.06*p;P[NX]+=.05;P[BZ]+=.03*p*c.k;P[BY]-=.02*p*c.k;foot(P,FL,.05,0,.06*c.k,0,.15);foot(P,FR,.05,.02*p,-.14*c.k,.2*p,.2);
   for(const i of[0,1]){const q=i?-1:1;turn?H(c,i,2,q*(.1-.02*p),y+.1*bump(f,.05,.6),c.F+.2+(i?-1:1)*.05*sin(f*TAU),.2,-q*.5,q*.9):H(c,i,2,q*.075,y,c.F+.15+.1*p,.25,-q*.35,q*1.4);elbow(c,i,q*1,-.5,-.3)}P[NY]=.05*sin(t*.6);c.down=1},
+ /* Ben Gvir and his megaphone: three times, louder each time, then he waits for the wall to answer. BEATS in life-guards.js are the same three moments */
+ shout(P,c,t){const s=c.s,q=c.a%5.4,n=min(2,Math.floor(q/1.3)),f=q-n*1.3,on=q<3.9?ease(f,.05,.2)*(1-ease(f,.8,1.1)):0,l=on*(.45+.3*n),j=sin(t*31)*.012*l,w=q>3.9?bump(q,3.9,5.3):0;P[SX]+=.05-.12*l+.16*w;P[CX]-=.14*l;P[NX]-=.02+.12*l;P[NY]+=.35*w;P[NZ]+=j*2;P[BY]+=(n===2?.05:.015)*on*c.k;for(const F of[FL,FR])P[F+3]+=(n===2?.4:.12)*on;H(c,c.m,1,s*.01+j,c.my-.1,c.mz+.15,-.16*l);elbow(c,c.m,s*1.3,-.35,0);H(c,c.o,0,-s*(c.ax+.1),c.sy+(-.12+.42*l)*c.q,c.F+.1,-1.2*l,0,0);elbow(c,c.o,-s*1,-.8,-.2)},
+ /* one thumb, held out for everybody, and a slow bounce */
+ thumb(P,c,t){const s=c.s,b=abs(sin(t*3.4)),w=ease(c.a,0,.3);P[BY]+=(.035*b-.02)*c.k*w;P[NZ]+=.1*sin(t*3.4)*w;P[HZ]+=.05*sin(t*3.4)*w;P[NX]-=.05*w;H(c,c.m,0,s*(c.ax+.03),c.sy+(-.1+.03*b)*c.q,c.F+.2,-.1,s*.35,-s*.5);elbow(c,c.m,s*1,-.8,-.1);c.thumb=w},
+ /* both hands on a big wheel that does not do much; and both hands on the back of something heavy */
+ drive(P,c,t){const a=sin(t*1.9+c.seed)*.1+sin(t*7.3)*.02;P[SX]+=.1;P[CX]+=.05;P[NX]-=.08;P[CZ]+=a*.12;for(const i of[0,1]){const s=i?-1:1;H(c,i,0,s*.135,c.sy-.2*c.q-s*a*.35,c.F+.25,-.35,-s*.15,-s*.5);elbow(c,i,s*.9,-.8,-.2)}},
+ shove(P,c,t){const u=(t/1.05)%1,g=ease(u,.15,.5)*(1-ease(u,.75,1)),k=c.k;still(P);P[PL]=1;P[HX]=.34+.1*g;P[SX]=.2+.08*g;P[CX]=.1;P[NX]=.1+.22*g;P[BZ]=-.3*k+.06*g*k;P[BY]=-(.1+.05*g)*k;foot(P,FL,.06,.0,-.12*k,.2,.12);foot(P,FR,.06,.02+.02*g,-.62*k,.75,.1);for(const i of[0,1]){const s=i?-1:1;H(c,i,0,s*.15,c.sy+.03,c.F+.3+.05*g,-1.2,0,0);elbow(c,i,s*.9,-.6,-.1)}},
  /* leaning on the counter, wiping it, and sliding a plate across now and then */
  serve(P,c,t){const s=c.s,u=(t/6.2+c.seed)%1,g=ease(u,.62,.7)*(1-ease(u,.86,.94)),y=table(c)+.03,a=t*4.4;still(P);P[SX]+=.13;P[CX]+=.05;P[NX]-=.06;P[HZ]=.04;H(c,c.o,2,-s*(c.w+.05),y,c.F+.13,.15,s*.2,-s*1.45);H(c,c.m,2,s*.13+cos(a)*.07,y,c.F+.17+sin(a)*.045,.15,-s*.3,s*1.45);H2(c,c.m,g,2,s*.06,y+.03,c.F+.24,-.1,0,-s*1.3);elbow(c,c.o,-s*1.1,-.5,-.2);P[NY]=.12*sin(t*.7)*(1-g);c.up=g},
  sweep(P,c,t){const s=c.s,u=(t*.72+c.seed)%1,k=ease(u,0,.42)-ease(u,.55,1),y=lerp(-.62,.45,k),l=bump(u,.5,1)*.06,px=-.5,pz=-s*.05;still(P);P[SX]+=.16;P[CX]+=.08;P[HY]=s*y*.22;P[CY]=s*y*.36;P[NX]+=.16;H(c,c.m,2,s*.13+s*y*.05,.99*cos(px)+l,c.F+.07,px,s*y*.8,pz);H(c,c.o,4,0,-.3,0);elbow(c,c.o,-s*.8,-1,.1);foot(P,FL,.05,0,.1*c.k,0,.15);foot(P,FR,.05,0,-.1*c.k,0,.2);c.down=.6},
@@ -101,7 +108,7 @@ function oneKneeMix(P,c,e){K.set(P);oneKnee(K,c);for(let i=0;i<43;i++)P[i]+=(K[i
 export const LOOPS=Object.keys(LOOP),ONCES=Object.keys(ONCE);
 export const TIMES={dab:3,torch:1.9,hatput:1.8,straighten:2.6,shrug:1.3,salute:1.5,stretch:2.6,laugh:2.4,kickit:.95,offer:3.4,droop:2,two:2.8,thumbdown:1.9,wipe:1.6,dap:1.5,cough:1.8,light:2.7};
 /* these need the whole body: a seat does not hold them */
-export const FULL={tend:1,lie:1,under:1,sleep:1,pushup:1,hatput:1,engine:1,kickit:1,pee:1,chop:1,sweep:1};
+export const FULL={tend:1,lie:1,under:1,sleep:1,pushup:1,hatput:1,engine:1,kickit:1,pee:1,chop:1,sweep:1,shove:1};
 /* these go on while walking */
 export const WALKS={sip:1,eat:1,carry:1,leash:1,guitar:1,count:1,knit:1,write:1,shrug:1,salute:1,laugh:1,two:1,thumbdown:1,offer:1,droop:1,wipe:1,dap:1,cough:1,dab:1,torch:1};
 /* a gesture with something in the hand: the other hand makes it */
@@ -112,7 +119,7 @@ const EMPTY={sleep:1,under:1,pushup:1,tend:1,hatput:1,straighten:1,tired:1,pee:1
 export function slots(act,held,scout,o){o[0]=o[1]=o[2]=null;const s=held&&PROPS[held]&&PROPS[held][0];switch(act){
  case'write':case'lie':if(!scout){o[0]='book';o[1]='pencil'}return o;case'knit':o[0]='needles';return o;case'guitar':o[0]='guitar';return o;case'dab':o[1]='dabber';o[2]='rig';return o;case'torch':o[1]='torch';o[2]='rig';return o;
  case'sweep':o[1]='broom';return o;case'fish':o[1]=held==='pipe'?'piperod':'rod';return o;case'chop':o[1]=held==='pipe'?'pipe':'axe';return o;case'leash':o[1]='lead';return o;case'water':o[1]=held==='kettle'?'kettle':'can';return o;
- case'chart':o[1]=held==='marker'?'marker':null;return o;case'carry':if(!held){o[0]='crate';return o}break;case'eat':if(!held||s==='two'){o[1]='sandwich';return o}break;case'sip':if(!held||s==='two'){o[1]='mug';return o}break;case'serve':if(!s)return o;break;case'lean':return o}
+ case'chart':o[1]=held==='marker'?'marker':null;return o;case'shout':o[1]='megaphone';return o;case'thumb':o[1]='thumb';return o;case'carry':if(!held){o[0]='crate';return o}break;case'eat':if(!held||s==='two'){o[1]='sandwich';return o}break;case'sip':if(!held||s==='two'){o[1]='mug';return o}break;case'serve':if(!s)return o;break;case'lean':return o}
  if(!held||!s||EMPTY[act])return o;if(s==='two')o[0]=held;else{o[1]=held==='mugs'?'mug':held;if(held==='mugs')o[2]='mug2'}return o}
 /* how a held thing is carried when the hands have nothing else to do */
 export function carry(P,c){const s=c.s,b=c.v>.1?sin(c.ph*TAU*2)*.008:0;switch(c.style){

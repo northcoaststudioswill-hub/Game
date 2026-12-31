@@ -106,6 +106,13 @@ The van stands exactly where the truck stood (266.6,61.2, yaw 2.62). Its open si
 | 2 to 5.5 | in the van, light on | |
 Rain: in the doorway.
 
+**The van has good days and bad days** (LORE.md; `src/home/life-van.js`, the interface `G.van` is written at its top; `tests/r7-van.mjs`). From the step `stone` on, not during the King, Bottie or the end:
+- Even days are good. It leaves at 7.7 h with Derek at the wheel and backs into its old place at about 15.5 to 16.7 h. By turns: along the Wastes road to Sunkeep's east gate, where Marcus gets in, and the lake; or with Marcus from the start to the lay-by on the Hollow road, the town, and the lake. At every stop they get out and do something. Awning, grill, chairs and porch stay behind, with an oil stain and a sign.
+- Every third even day it only gets so far and stands there, bonnet up, until the next morning; Derek and Marcus spend the day and the night at it, as they would at home. If the cold tub is built it goes to the lake and home instead.
+- Odd days it is dead at its old place, as in the table above.
+- USE behind it when it is dead: "Push". Ten metres, then it dies and rolls back, or it runs, does a lap and is home. Nothing is won or lost. A push that worked counts for that day (`save.d.life.van {day,ok}`).
+- The van goes by the clock when nobody looks, and really drives when somebody does. Will in the road: it stops and honks. Everybody else steps aside.
+
 **MAMA AND RUBY** (Dewmist Shore, picnic at (-331.6,-17.4)). Her white **Yukon** is parked on the sand at (-337.5,-22.5)*.
 | hour | Mama | Ruby |
 |---|---|---|
@@ -120,7 +127,7 @@ Ruby on foot stays within 14 m of Mama and never goes in water. Rain: Ruby goes 
 
 **KING BIBI** (throne at (178,-262)). At court day and night until the dome is down. No new words. Adjusts the crown, taps the chart with the marker, waves off a question nobody asked. 21 to 23: practises a speech to **three empty folding chairs** round (181,-260.2)*, not on evenings AURICORN is out (one of its hills is (185,-261)). After the dome is down: D12.
 
-**THE GUARDS.** GUARD at the throne (179.2,-257.4): stands, sways, falls asleep on his feet (head drops, snaps up) every few minutes; wide awake the second you are within 9 m. GUARD2 stands where the Guardian team puts him (the east gate, about (271,-206)); the timetable never moves him while the dome is up. Dome down: both sit on their helmets with their boots off.
+**THE GUARDS** (since Dec 31: GVIR is Ben Gvir, GUARD is the King's Servant; GUARD2 is gone). While the gates are shut both stand outside the east gate, one on each side of the road, day and night. Gates open: the King's Servant is at the gate from 6 to 20 and behind the throne at night; Ben Gvir stays. Dome down: Ben Gvir still guards the gate from 8 to 18, then sits in the court; the Servant sits there all day. Ben Gvir shouts at the gate through a megaphone every half minute or so, three times, louder each time (life-guards.js); the Servant falls asleep on his feet, wide awake the second you are within 9 m. Every second supper after the ending (day a multiple of 8) King Bibi and both men come (ROYAL in life-days.js). Once a day at the gate, and once in the evening at the court or the table, they remember the big day (MEMORIES), nobody says anything, and a sprout walks past.
 
 **BOTTIE** nothing new this round.
 
@@ -160,7 +167,7 @@ The slippers on the stairs, the big kitchen and the tall thin house stay jokes w
 | 2nd | gym goer home, Sav out, 8 lamps | grill and a second chair at the van. A crooked FLOW PROS sign at Sunkeep; nobody ever fixes it |
 | 3rd | SOLD; the slippers are one floor lower: a light goes down the tall house's windows at night | porch boards and a rail. Guests come to supper: Derek, Marcus, Mama and Ruby |
 | 4th | the tall house lit, so now all ten; the supper table stays out for good | doormat |
-| dome down | the King walks the main street every third day | guards barefoot |
+| dome down | the King walks the main street every third day | Ben Gvir still guards the gate |
 | ending | supper every fourth evening with everyone, Corbin and Gas Guy too. The tall house's door stands open and two slippers sit on the step. No owner | |
 
 ### B4. Supper in the square
@@ -229,7 +236,7 @@ Sign on the empty counter: "HONESTY BOX. I counted the berries. TWICE. -- Pip" N
 - rain: "Leave me. This is my first shower since Tuesday." NEW · "She bit a crab. The crab is scared now." NEW
 **RUBY** OVER only: "MINE!" SO · "NO NAP!" SO · otherwise a giggle (sound).
 
-**KING BIBI** nothing changes, nothing new, no OVER. **THE GUARDS** BOX: 2D lines stay. GUARD2 while the gates are open and the dome still up: "He is right up the road. Do not say I let you through." 2D. NOW with the dome down, was "At ease, keeper. We are all at ease. It is very strange." Now: "At ease. Nobody's yelled at me all day. I took my pants off. It felt wrong." NEW
+**KING BIBI** nothing changes, nothing new, no OVER. **THE GUARDS** BOX: 2D lines stay. GUARD at the gate while the gates are open and the dome still up: "He is right up the road. Do not say I let you through." 2D. NOW with the dome down, was "At ease, keeper. We are all at ease. It is very strange." Now: "At ease. Nobody's yelled at me all day. I took my pants off. It felt wrong." NEW
 
 **SCOUT** BOX: "I'm writing this down. Somebody has to." MD · "Do NOT read page 12." OC · "Shh. Ladybug. ...Gone. That's all right. I got the spots. Seven." SP · "Derek said 'not up to code' eleven times. I counted. Noted." SP. OVER: "Science marches on!" OC · "Bugs love the dusk." SP · "A PEBBLIT pissed on me. I wrote down the angle." NEW · "Page nine is where they poop. Page ten is why." NEW
 **OLD THORNBACK** OVER only (USE label "Say hello"): "...Oh. Hello, small one." MD (always first) · "...I am awake, you know. Go again." SP (sprouts sliding) · "The roots remember." RB · "...Ow." RB (you land on him) · night: "...The little ones are glowing tonight. That means they're happy. Or hungry." SO · "Something moved into my ass. It pays nothing. I don't mind." NEW
@@ -367,7 +374,7 @@ From `scratchpad/surveys.txt` (near = second list, far = first list, number = ra
 - **Saves:** only new optional keys: `save.d.life`, `save.d.exp`. Missing = fresh. Every old save loads with everyone in place and no scene firing on load. Turning a save back to the old build must not break it.
 - **Controls:** everything by touch, pad and keys through the existing `act`, `choice` and move inputs. Never two buttons at once.
 - **Sound:** existing sounds first. New ones only: clang, cough, giggle, guitar, dogs, mumble. An unknown sound name must stay silent, so nobody waits for them. At most three voices at once.
-- **Names and looks:** unnamed people are called by their job. Nobody from Mistake Bay, no Ben Gvir, no David. No added lanterns beyond the lamps that stand there and Will's soul lamp.
+- **Names and looks:** unnamed people are called by their job. Nobody from Mistake Bay (the still pictures in LORE.md 'The weird pictures' are the one exception), no David (Ben Gvir guards the gate, see LORE.md). No added lanterns beyond the lamps that stand there and Will's soul lamp.
 
 ## H. The jobs
 

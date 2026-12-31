@@ -75,6 +75,10 @@ export function planNodes(patches){const N=[],G=6,n=Math.floor(948/G),bin=new Ma
   /* fiber plants away from water, so no region is without */
   for(const g of REGIONS){if(g.id==='BASE')continue;let n=0;for(let k=0;k<200&&n<8;k++){const a=r()*6.28,d=Math.sqrt(r())*g.r,x=g.x+Math.cos(a)*d,z=g.z+Math.sin(a)*d;if(reed(x,z)){n++;for(let q=0;q<2;q++)reed(x+(r()-.5)*4,z+(r()-.5)*4)}}}}
  return N}
+/* two lines of bare ground that are only paint and planting, the land under them is as it was. TROD: feet from Sunkeep's back gate up the hill. DRYBED: where the Meadow pond once ran out under the bridge */
+const lineAt=L=>{let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const[x,z]of L){x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}return(x,z)=>{if(x<x0-9||x>x1+9||z<z0-9||z>z1+9)return 99;let m=99;for(let i=1;i<L.length;i++){const[ax,az]=L[i-1],dx=L[i][0]-ax,dz=L[i][1]-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz)));m=Math.min(m,Math.hypot(x-ax-dx*t,z-az-dz*t))}return m}};
+export const TROD=[[0,-82],[.6,-87],[1.9,-93],[2,-99],[.7,-106],[-1.3,-114],[-1.2,-122],[.9,-130],[1.5,-138],[.2,-146],[-.6,-153],[.4,-160]],DRYBED=[[58,119],[55.5,125],[56.5,131],[60.5,136.5],[61,143],[58,149]];
+export const trodAt=lineAt(TROD),bedAt=(b=>(x,z)=>{const d=b(x,z);return d>20?d:d+(noise(x*.5+3,z*.5)-.5)*1.6})(lineAt(DRYBED));
 /* small plants: [shape, share, how patchy its drifts are (noise scale), smallest, largest] */
 const U={
  BASE:[['daisy',.5,.09,.9,1.2],['pinkies',.4,.1,.9,1.2],['bell',.25,.1,.9,1.1]],
@@ -96,9 +100,14 @@ const lawnAt=(x,z,id,k)=>{if(id==='TOWN')return Math.hypot(x+185,z-85)<40.2&&!tr
 const FLOWERY=new Set(['daisy','poppy','bell','pinkies','emberflower','duskbloom','alpine','sealily']);
 export function planUnder(ci,cj,taken){const r=rand(mixSeed(ci,cj,SEED+77)),O=[],S=2.1,n=Math.floor(CELL/S),x0=(ci-HALF)*CELL,z0=(cj-HALF)*CELL;
  for(let i=0;i<n;i++)for(let j=0;j<n;j++){const x=x0+(i+r())*CELL/n,z=z0+(j+r())*CELL/n,u=r(),sc=r(),yaw=r()*6.283,tv=r();let id=regionSoft(x,z),h=null;if(id==='SHORE'||id==='PEAK')h=heightAt(x,z);if(id==='SHORE'&&h<2.1+noise(x*.1,z*.1)*1.4&&x<-255)id='SAND';if(id==='PEAK'&&h>76+noise(x*.05,z*.05)*14)id='SNOW';
+  if(trodAt(x,z)<1.25||bedAt(x,z)<2.6)continue;
   /* the verge: loose stones along the edge of every road, closer in than anything else may stand */
   if(u<.42){const rd=roadDist(x,z);if(rd>2.9&&rd<4.05){if(h===null)h=heightAt(x,z);if(clear(x,z,{h,road:2.9,pad:.2,slope:.95,spot:-1})&&!(taken&&taken(x,z))){const v=.98+sc*.16;O.push({shape:'pebbles',x,z,y:h,s:.55+sc*.55,yaw,flower:false,tint:ROCKT[id==='SAND'?'SHORE':id==='SNOW'?'PEAK':id].map(q=>q*v)})}continue}}
   const L=U[id];let best=null,bv=.0;for(let k=0;k<L.length;k++){const l=L[k],f=(noise(x*l[2]+k*13.7,z*l[2]-k*7.3)-.62+l[1]*.22+(tv-.5)*.12);if(f>bv){bv=f;best=l}}
   if(!best||u>Math.min(.78,.16+bv*3.2)*(best[1]<.1?.12:1))continue;if(h===null)h=heightAt(x,z);if(!clear(x,z,{h,lawn:lawnAt(x,z,id,sc),road:best[0]==='log'||best[0]==='giantleaf'?5.2:4.05,pad:.2,slope:.95,spot:-1}))continue;if(taken&&taken(x,z))continue;
   const v=.92+sc*.16;O.push({shape:best[0],x,z,y:h,s:best[3]+(best[4]-best[3])*sc,yaw,flower:FLOWERY.has(best[0]),tint:best[0]==='pebbles'?ROCKT[id==='SAND'?'SHORE':id==='SNOW'?'PEAK':id].map(q=>q*v):[v,v,v]})}
+ /* the near bank of the rocky river is a little garden: drifts at the edge of the wet, and ferns where a boulder keeps the sun off. Added to what grows there, in place of nothing */
+ if(ci>=16&&ci<=17&&cj>=14&&cj<=17){const q=rand(mixSeed(ci,cj,SEED+901));for(let k=0;k<58;k++){const x=x0+q()*CELL,z=z0+q()*CELL,u=q(),yaw=q()*6.283,t=q(),h=heightAt(x,z),R=riverAt(x,z),up=h-R.y;if(R.d>30||z<-126||z>-48||up<.3||up>2.6||noise(x*.16+4,z*.16)<.36+up*.06)continue;const n=noise(x*.09+40,z*.09),s=u<.2?'fern':n<.4?'pinkies':n<.58?'bell':'daisy';if(!clear(x,z,{h,pad:.2,slope:.95,spot:-1})||taken&&taken(x,z))continue;const v=.94+t*.14;O.push({shape:s,x,z,y:h,s:.95+t*.4,yaw,flower:s!=='fern',tint:[v,v,v]})}}
+ /* the old bed south of the Meadow bridge: flat stones where the water was, ferns and bells along what were its banks */
+ if((ci===21||ci===22||ci===23)&&(cj===24||cj===25)){const q=rand(mixSeed(ci,cj,SEED+902));for(let k=0;k<420;k++){const x=x0+q()*CELL,z=z0+q()*CELL,u=q(),yaw=q()*6.283,t=q(),d=bedAt(x,z);if(d>4.9)continue;const mid=d<2.1,s=mid?'pebbles':u<.52?'fern':u<.86?'bell':'giantleaf';if(!mid&&d<2.7||mid&&u>.62)continue;const h=heightAt(x,z);if(!clear(x,z,{h,road:3.4,pad:.2,slope:.95,spot:-1})||taken&&taken(x,z))continue;const v=.94+t*.14;O.push({shape:s,x,z,y:h,s:mid?.8+t*t*1.9:s==='giantleaf'?.5+t*.25:.85+t*.5,yaw,flower:s==='bell',tint:mid?[1.08*v,1.02*v,.9*v]:[v,v,v]})}}
  return O}

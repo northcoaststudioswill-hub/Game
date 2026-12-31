@@ -1,8 +1,8 @@
-/* What each of the ten big ones does (who, where and when: wild-big.js). One entry a kind:
+/* What each of the big ones does (who, where and when: wild-big.js; the eight from Northeast Ohio: wild-big-moods-ohio.js). One entry a kind:
    self(w,dt,d) while it does not know you · up(w) the moment it does · wake(w,dt,t,d) its own three seconds: answers 'fight', 'back' or 'self' when they are over, or false for the
    usual ones · far(w,dt,d) what is seen from a long way off, whatever it is doing · begin, end · busy: it does not stop to turn its head.
    w.bg.m is a mood's own notes. X: what wild-big.js lends (lie, puff, mote, loud, cry, shake, roar, bomb, at, away, stand). */
-import {THREE,part,mesh,merge,ball,cyl,clamp,damp,angDiff,dist2} from '../core/kit.js';import {roadDist} from '../core/height.js';
+import {THREE,part,mesh,merge,ball,cyl,clamp,damp,angDiff,dist2} from '../core/kit.js';import {roadDist} from '../core/height.js';import {ohioMoods} from './wild-big-moods-ohio.js';
 const sin=Math.sin,cos=Math.cos,R=Math.random,TAU=6.283;
 /* a melon the size of a van: long, ribbed, two greens, a pale belly spot where it lay, a dry stem */
 function melonGeo(){const g=ball(1,9).toNonIndexed(),P=g.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),a=Math.atan2(y,x),r=1+.022*cos(a*10);P.setXYZ(i,x*r*1.42,(y*r+(y<0?.06*y*y:0))*1.36,z*2.18)}g.computeVertexNormals();
@@ -127,5 +127,6 @@ export function createMoods(X){const {G,K}=X,v=new THREE.Vector3(),u=new THREE.V
  STATICSTAG:{self(w,dt,d){const m=w.bg.m,p=P().pos;K.stop(w,dt);w.yaw+=angDiff(w.yaw,w.bg.yaw0+.5*sin(G.time*.13))*(1-Math.exp(-1.2*dt));m.b=(m.b===undefined?3:m.b)-dt;if(m.b<.9&&!m.hum){m.hum=1;play(w,'hum')}if(m.b<=0){m.b=5;m.hum=0;let x=0,z=0;for(let i=0;i<6;i++){const a=R()*TAU,r=4.5+R()*7.5;x=w.pos.x+sin(a)*r;z=w.pos.z+cos(a)*r;if(d<14&&i<2){x=p.x+(R()-.5)*3;z=p.z+(R()-.5)*3}if(Math.hypot(x-w.pos.x,z-w.pos.z)>3.6)break}if(d<170)bolt(w,x,z)}},
   far(w,dt,d){const m=w.bg.m;if(d<180&&every(m,'zz',dt,.3)){X.at(w,1.2,.86);X.mote(v.x=w.pos.x+sin(w.yaw)*1.1+(R()-.5)*1.4,w.pos.y+w.height*(.72+R()*.3),w.pos.z+cos(w.yaw)*1.1+(R()-.5)*1.4,0,0,0,.24,.55,.15,.01,2,'#fff27a',1)}},
   wake(w,dt,t,d){const p=P().pos,m=w.bg.m;K.stop(w,dt);K.face(w,p,dt,5);if(once(w,1)){X.roar(w)}for(let i=0;i<3;i++)if(t>.7+i*.6&&once(w,i+2))bolt(w,p.x+P().vel.x*.4,p.z+P().vel.z*.4,1.2);if(d>26&&t>1.4)return'back';if(t>3.2)return X.stand(w)?'fight':'back'}}};
+ Object.assign(M,ohioMoods(X,{v,every,once,play,amble,wave}));
  function u0(w){const m=w.bg.m,q=m.tp||(m.tp=new THREE.Vector3());return q.set(w.pos.x,w.pos.y+1.5,w.pos.z)}
  return M}

@@ -17,16 +17,21 @@ export const REGIONS=[
  {id:'PEAK',x:-55,z:-335,r:118,y:58,rough:26,n:'ZEPHYR PEAK'}];
 export const regionById=id=>REGIONS.find(r=>r.id===id);
 /* weights of the regions at a point; the strongest is the biome */
-export function regionAt(x,z){let b=REGIONS[0],bd=1e9;for(const r of REGIONS){const d=Math.hypot(x-r.x,z-r.z)/r.r;if(d<bd){bd=d;b=r}}return b}
+/* beyond x 1000 there is no valley: a flat floor for every inside (home/inside.js) */
+export function regionAt(x,z){if(x>1000)return REGIONS[z<200?0:1];let b=REGIONS[0],bd=1e9;for(const r of REGIONS){const d=Math.hypot(x-r.x,z-r.z)/r.r;if(d<bd){bd=d;b=r}}return b}
 /* dirt roads: polylines in x,z */
 export const ROADS=[[[0,-20],[0,30],[-8,70],[4,120],[-4,175],[10,225],[25,268],[25,318]],[[-8,75],[-60,92],[-120,80],[-185,85]],[[4,120],[70,118],[130,140],[205,140]],
  [[205,140],[250,70],[290,0],[330,-70]],[[-185,85],[-240,30],[-300,-20],[-345,-55]],[[330,-70],[300,-170],[250,-240],[195,-285]],[[195,-285],[110,-300],[30,-320],[-55,-335]],[[0,-60],[40,-62],[90,-40],[180,-50],[250,-62],[330,-70]]];
 export function roadDist(x,z){let m=1e9;for(const R of ROADS)for(let i=1;i<R.length;i++){const[ax,az]=R[i-1],[bx,bz]=R[i],dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz))),d=Math.hypot(x-ax-dx*t,z-az-dz*t);if(d<m)m=d}return m}
 /* flat pads for places that need level ground: x, z, inner radius, outer radius, height */
 export const PADS=[[0,-40,46,66,14],[-185,85,40,62,12],[25,330,30,44,20],[205,165,22,34,4],[345,-95,24,36,27],[195,-300,26,40,18],[-55,-350,24,40,86],[-345,-40,18,30,3.5],[-20,-300,5,14,88.5],/* level ground under Bottie's tower */[-55,-389,17,34,88]];
-/* the Crooked River, from the Peak's foot past Sunkeep to the sea: x,z and water level */
+/* the ROCKY RIVER, from the Peak's foot past Sunkeep to the sea: x,z and water level */
 export const RIVER=[[-60,-225,26],[-95,-160,18],[-90,-80,12],[-105,0,9],[-150,30,7],[-235,75,4],[-330,95,1],[-420,110,0]];
 export function riverAt(x,z){let m=1e9,y=0;for(let i=1;i<RIVER.length;i++){const a=RIVER[i-1],b=RIVER[i],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz))),d=Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t);if(d<m){m=d;y=a[2]+(b[2]-a[2])*t}}return{d:m,y}}
+/* places laid over the regions, never mixed into the land. riverside: where river buddies live, the whole way to the sea. placeAt: whose name comes up here */
+export const PLACES=[{id:'RIVER',n:'ROCKY RIVER',x:-93,z:-94}];
+export const riverside=(x,z)=>z>-140&&x>-400&&riverAt(x,z).d<26;
+export const placeAt=(x,z)=>x<1000&&z>-138&&z<-50&&riverAt(x,z).d<32?PLACES[0]:regionAt(x,z);
 /* still water: x, z, radius, level */
 export const LAKES=[[60,95,17,7.6],[205,105,20,2.6],[35,250,13,13]];
 /* the land before roads and water touch it */
@@ -48,9 +53,9 @@ for(const R of ROADS){const P=[];let s=0;for(let i=1;i<R.length;i++){const[ax,az
 function graded(x,z,y){for(const L of LINES){if(x<L.x0||x>L.x1||z<L.z0||z>L.z1)continue;const P=L.P;let m=1e9,j=0;for(let i=0;i<P.length;i+=6){const q=(P[i][0]-x)**2+(P[i][1]-z)**2;if(q<m){m=q;j=i}}if(m>2300)continue;m=1e9;let h=0;
   for(let i=Math.max(1,j-6),e=Math.min(P.length-1,j+7);i<=e;i++){const a=P[i-1],b=P[i],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz))),d=Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t);if(d<m){m=d;h=a[3]+(b[3]-a[3])*t}}
   const far=Math.min(34,9+Math.abs(h-y)*1.5);if(m<far){const k=1-sm(3.2,far,m);y=y*(1-k)+(h-.12*(1-sm(2,5,m)))*k}}return y}
-export function heightAt(x,z){let y=padAt(x,z,graded(x,z,wildAt(x,z)));
+export function heightAt(x,z){if(x>1000)return 14;let y=padAt(x,z,graded(x,z,wildAt(x,z)));
  {const R=riverAt(x,z);if(R.d<27){const k=1-sm(5,22,R.d);y=y*(1-k)+(R.y-2.6)*k;if(x>-345)y=Math.max(y,R.y+.45-Math.pow((R.d-17.5)/6,2)*1.6)}} /* banks always hold the water */
  for(const[lx,lz,lr,ly]of LAKES){const d=Math.hypot(x-lx,z-lz);if(d<lr*2.2){const k=1-sm(lr*.55,lr*1.7,d);y=y*(1-k)+(ly-3)*k;y=Math.max(y,ly+.5-Math.pow((d-lr*1.5)/(lr*.34),2)*1.4)}}
  return y}
 /* water surface level here, or null when dry */
-export function waterAt(x,z){const g=heightAt(x,z);const R=riverAt(x,z);if(R.d<16&&g<R.y&&R.y>SEA)return R.y;if(g<SEA&&x<-250)return SEA;for(const[lx,lz,lr,ly]of LAKES)if(Math.hypot(x-lx,z-lz)<lr*1.5&&g<ly)return ly;return null}
+export function waterAt(x,z){if(x>1000)return null;const g=heightAt(x,z);const R=riverAt(x,z);if(R.d<16&&g<R.y&&R.y>SEA)return R.y;if(g<SEA&&x<-250)return SEA;for(const[lx,lz,lr,ly]of LAKES)if(Math.hypot(x-lx,z-lz)<lr*1.5&&g<ly)return ly;return null}
