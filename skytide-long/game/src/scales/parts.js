@@ -26,5 +26,5 @@ export function parts(K, G) {
     const t0 = rope(K, G, { color, quiet: true, top: y + lift + 3.1, k: 1.4, pull: 6, items: [{ kind: 'pan', at: [x - 1.35, z], r: 1.1, yoke: 1.9, home: y + lift, lo: y, hi: y + lift }, { kind: 'pan', at: [x + 1.35, z], r: 1.1, yoke: 1.9, home: y, lo: y, hi: y + lift, w: 1 }] }), [a, b] = t0.items, yb = y + lift + 3.7; frame(yb, [x - 2.5, z], [x + 2.5, z]); for (const s of [-1, 1]) leg(x + s * 2.5, z, hung ? yb : y - .5, hung ? hung : yb + .1);
     const it = new THREE.Group(); K.root.add(it); pile(BELL, it); pile(HIM(), b.body); let up = 1; K.updaters.push((t, dt) => { if (!dt) return; const q = t % 6.5, down = q > 1.2 && q < 4.6; up = Math.min(1, Math.max(0, up + (down ? -dt : dt) * 1.8)); a.w = up < .05 ? 3 : 0; it.position.set(a.at[0], a.y + up * 1.5, a.at[1]); }); return t0;
   }
-  return { M, box, solid, span, wall, grate, floor, frame, leg, glass, ramp, pile, lat, cyl, bx, ball, toy };
+  return { M, box, solid, span, wall, grate, floor, frame, leg, glass, ramp, pile, lat, cyl, bx, ball, toy, merge: l => mergeGeometries(l) };
 }

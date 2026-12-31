@@ -17,7 +17,7 @@ export function wanted(items, c = T) {
   const w = items.map(i => i.load), u = items.map(() => 0); if (Math.max(...w) - Math.min(...w) < .01) { let m = 0; for (const [i, q] of items.entries()) m = Math.max(m, Math.abs(u[i] = (q.home - q.y) * 3)); if (m > T.home) for (const i in u) u[i] *= T.home / m; return u; }
   let free = items.map((_, i) => i); for (let n = 0; n < items.length; n++) {
     if (free.length < 2) return items.map(() => 0); const mean = free.reduce((s, i) => s + w[i], 0) / free.length; u.fill(0); for (const i of free) u[i] = -(w[i] - mean) * c.k;
-    const stay = free.filter(i => u[i] < 0 && items[i].y <= items[i].lo + .001 || u[i] > 0 && items[i].y >= items[i].hi - .001); if (!stay.length) break; free = free.filter(i => !stay.includes(i)); if (free.length < 2) return items.map(() => 0);
+    const stay = free.filter(i => u[i] < 0 && items[i].y <= items[i].lo + .001 || u[i] > 0 && items[i].y >= items[i].hi - .001); if (!stay.length) break; const out = stay.reduce((a, i) => Math.abs(u[i]) > Math.abs(u[a]) ? i : a); free = free.filter(i => i !== out);   /* one at a time: whoever presses hardest on its stop is carried by it and no longer pulls at the others */ if (free.length < 2) return items.map(() => 0);
   }
   const m = Math.max(...u.map(Math.abs)); if (m > c.max) for (const i in u) u[i] *= c.max / m; return u;
 }
