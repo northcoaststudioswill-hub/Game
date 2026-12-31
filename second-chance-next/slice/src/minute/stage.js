@@ -27,7 +27,9 @@ export function makeProps(game) {
   const flat = mat({ kind: 'flat', tone: 0.9 }), dim = mat({ kind: 'flat', tone: 0.42 });
   return {
     /* hang what they hold on a figure. wet: a drop that had just landed on him */
-    dress(f, d) { const holds = f.holds || []; if (d.black) f.silhouette(true); const g = new THREE.Group(); g.name = 'minute.props'; for (const p of d.with || []) if (!holds.includes(p.make)) for (const o of MAKE[p.make](p)) g.add(o); for (const w of d.wet || []) { const o = mesh(new THREE.OctahedronGeometry(0.007), flat, ...w); o.scale.y = 1.5; o.castShadow = false; g.add(o); } return g; },
+    dress(f, d) { if (d.black) f.silhouette(true); const g = new THREE.Group(); g.name = 'minute.props'; for (const p of d.with || []) for (const o of MAKE[p.make](p)) { o.userData.what = d.black ? '' : p.make; g.add(o); } for (const w of d.wet || []) { const o = mesh(new THREE.OctahedronGeometry(0.007), flat, ...w); o.scale.y = 1.5; o.castShadow = false; g.add(o); } return g; },
+    /* somebody whose body has arrived with his own hat in his hand does not need ours. True once there is nothing more to wait for */
+    ours(f, g) { const H = f.holds; if (!H || !H.length) return false; for (const o of g.children) if (o.userData.what && H.includes(o.userData.what)) o.visible = false; return true; },
     /* the two points of light a witness looks out of */
     eyes(l) { const g = new THREE.Group(), d = V(l.look[0] - l.eye[0], l.look[1] - l.eye[1], l.look[2] - l.eye[2]).normalize(), r = V(d.z, 0, -d.x); if (r.lengthSq() < 1e-4) r.set(1, 0, 0); r.normalize(); g.name = 'minute.eyes'; for (const s of [-1, 1]) { const o = mesh(new THREE.SphereGeometry(0.0165, 10, 8), mat({ kind: 'flat', tone: 1 }), l.eye[0] + d.x * 0.15 + r.x * s * 0.034, l.eye[1] + d.y * 0.15, l.eye[2] + d.z * 0.15 + r.z * s * 0.034); o.castShadow = o.receiveShadow = false; g.add(o); } return g; },
     lids(g, k) { for (const o of g.children) { o.scale.set(1, Math.max(0.1, k), 1); o.material = k > 0.5 ? mat({ kind: 'flat', tone: 1 }) : dim; } },
