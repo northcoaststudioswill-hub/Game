@@ -1,0 +1,38 @@
+{
+  "_note": "Not a place in the story: a yard for trying his body on. Every kind of edge there is, at known heights. ?room=player&map=course and tests/player_*.",
+  "name": "The yard",
+  "floors": [
+    { "id": "yard", "at": [0, 0], "size": [60, 60], "y": 0, "mat": "road" },
+    { "id": "kerb", "at": [0, -20], "size": [20, 4], "y": 0.15, "mat": "pave" }
+  ],
+  "solids": [
+    { "id": "north", "at": [0, 0, -29.5], "size": [60, 5, 1], "tone": 0.3 },
+    { "id": "south", "at": [0, 0, 29.5], "size": [60, 5, 1], "tone": 0.3 },
+    { "id": "crate", "at": [0, 0, 8], "size": [3, 0.9, 0.9], "mat": "wood", "tone": 0.3 },
+    { "id": "low_wall", "at": [6, 0, 8], "size": [3, 1.2, 0.3], "tone": 0.35 },
+    { "id": "head_high", "at": [12, 0, 8], "size": [3, 1.8, 3], "tone": 0.35 },
+    { "id": "too_high", "at": [18, 0, 8], "size": [3, 2.8, 3], "tone": 0.35 },
+    { "id": "dead_end", "at": [-6, 0, 8], "size": [3, 0.9, 0.9], "mat": "wood", "tone": 0.3 },
+    { "id": "dead_end_wall", "at": [-6, 0, 9.2], "size": [3, 4, 0.6], "tone": 0.35 },
+    { "id": "roof", "at": [-18, 0, 0], "size": [10, 3.4, 10], "tone": 0.35 },
+    { "id": "tower", "at": [-18, 0, -14], "size": [6, 6.2, 6], "tone": 0.35 },
+    { "id": "shelf", "at": [18, 0, -8], "size": [6, 1.4, 6], "tone": 0.35 },
+    { "id": "lamp_post", "at": [4, 0, -6], "size": [0.16, 5, 0.16], "mat": "iron" },
+    { "id": "pillar", "at": [-2, 0, -8], "size": [1.2, 4, 1.2], "tone": 0.35 },
+    { "id": "lane_w", "at": [8.8, 0, -14], "size": [1, 6, 8], "tone": 0.35 },
+    { "id": "lane_e", "at": [12.2, 0, -14], "size": [1, 6, 8], "tone": 0.35 },
+    { "id": "sheet", "at": [0, 2, -12], "size": [6, 0.06, 2], "tone": 0.2 }
+  ],
+  "ladders": [{ "id": "yard_ladder", "at": [-12.92, 0, 0], "top": 3.4, "yaw": 90 }],
+  "ledges": [{ "id": "yard_ledge", "a": [-15.2, 6.2, -16.6], "b": [-15.2, 6.2, -11.4], "yaw": 90 }],
+  "pools": [{ "at": [0, 0], "r": [2, 1.2] }],
+  "lamps": [
+    { "id": "yard_lamp", "kind": "street", "at": [4, 5, -5.6], "aim": [2, 0, -1], "power": 80, "range": 24, "angle": 72, "color": "#fff1d8" },
+    { "id": "yard_two", "kind": "street", "at": [-10, 5, 6], "aim": [-8, 0, 4], "power": 60, "range": 20, "angle": 70, "color": "#e8f0ff" }
+  ],
+  "marks": [
+    { "id": "yard", "at": [0, 0, 2], "yaw": 0 }, { "id": "yard_roof", "at": [-16, 3.4, 0], "yaw": 90 }, { "id": "yard_tower", "at": [-17, 6.2, -14], "yaw": 90 },
+    { "id": "yard_lane", "at": [10.5, 0, -14], "yaw": 180 }, { "id": "yard_water", "at": [0, 0, 2.2], "yaw": 180 }
+  ],
+  "things": [], "zones": []
+}

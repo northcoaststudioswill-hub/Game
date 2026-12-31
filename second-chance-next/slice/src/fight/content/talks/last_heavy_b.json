@@ -1,0 +1,25 @@
+{
+  "_note": "The last man standing is sitting. He put his ear on you, and there was nothing in there. By the combat designer; the head writer has the last word. It holds no evidence on purpose: they are two men who saw somebody hold a bag too tightly.",
+  "who": ["dez", "heavy_b"], "start": "a",
+  "nodes": {
+    "a": { "lines": [
+        { "who": "heavy_b", "say": "I put my ear on you. There was nothing in there.", "cam": "heavy_b", "hands": "none", "look": "dez", "voice": "heavy_b_f01" }
+      ],
+      "verbs": { "press": { "go": "why" }, "joke": { "go": "joke" }, "letlie": { "go": "quiet" } } },
+    "why": { "lines": [
+        { "who": "dez", "say": "What did you want with it?", "cam": "heavy_b", "voice": "dez_f01" },
+        { "who": "heavy_b", "say": "You had it so tight. We thought it was worth something.", "voice": "heavy_b_f02" },
+        { "who": "dez", "say": "It's teeth.", "voice": "dez_f02" },
+        { "who": "heavy_b", "say": "I know it's teeth.", "voice": "heavy_b_f03" }
+      ], "end": true },
+    "joke": { "lines": [
+        { "who": "dez", "say": "You should have heard it this morning.", "cam": "heavy_b", "voice": "dez_f03" },
+        { "who": "heavy_b", "say": "Was there something in there this morning?", "voice": "heavy_b_f04" },
+        { "who": "dez", "say": "Nobody checked.", "cam": "two", "voice": "dez_f04" }
+      ], "end": true },
+    "quiet": { "lines": [
+        { "do": "He reaches over and picks one of the parcels out of the wet. He wipes it on his sleeve and puts it back.", "wait": 1.6, "who": "heavy_b", "cam": "two" },
+        { "who": "heavy_b", "say": "That one's the lady's.", "voice": "heavy_b_f05" }
+      ], "end": true }
+  }
+}

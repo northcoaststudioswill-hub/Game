@@ -1,0 +1,9 @@
+{
+  "stand": "doorway_you",
+  "quiet": "open",
+  "props": {
+    "iggy": {
+      "handL": "strap"
+    }
+  }
+}
