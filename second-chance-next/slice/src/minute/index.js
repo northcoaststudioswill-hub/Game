@@ -23,7 +23,7 @@
 import { makeMinute } from './model.js'; import { rainIn, cones, reaches, makeSight } from './light.js'; import { makeDrops } from './drops.js'; import { makeProps, drop } from './stage.js'; import { makeHear, WHEN, OUT } from './hear.js'; import { makeView } from './view.js';
 const HOLD_LOOK = 1.1, HOLD_IN = 0.55, HOLD_OUT = 0.9, RAD = Math.PI / 180, ease = k => k * k * (3 - 2 * k);
 export function install(game) {
-  const { input, layers, render, world, people, player, cam, bus, content, data } = game; let M = null, all = {}, st = null, over = 0, busy = false, eyes = null, wantEyes = null, inside = 0, go = -1, tick = 0, stood = 0, heardAt = 0, heardN = 0, lastNear = null, asked = 0, told = {}, visits = 0, read = null, holding = 0, wore = 0, printing = false, view = null, still = 0, scrawl = null, hush = 0;
+  const { input, layers, render, world, people, player, cam, bus, content, data } = game; let M = null, all = {}, st = null, over = 0, busy = false, eyes = null, wantEyes = null, inside = 0, go = -1, tick = 0, stood = 0, heardAt = 0, heardN = 0, lastNear = null, asked = 0, told = {}, visits = 0, read = null, holding = 0, wore = 0, printing = false, view = null, still = 0, scrawl = null, hush = 0, squint = 1;
   const hear = makeHear(game), props = makeProps(game), W = (id, fb) => { const t = data.line(id); return t === id ? fb ?? '' : t; }, extra = () => (content.minute_props || {})[M.def.id] || {}, me = { x: 0, y: 0, z: 0 };
   const N = {
     model: null, look: 0, progress: 0, near: null, lid: 0, hear, get reading() { return !!read; }, get eyesOf() { return eyes; }, get inside() { return inside; }, get read() { return read; }, get stage() { return st; },
@@ -31,13 +31,13 @@ export function install(game) {
     win(id) { if (M) M.win(id); }, state: () => { if (!M) return null; const s = M.save(); delete s.side; delete s.known; delete s.where; return { id: M.def.id, look: Math.round(N.look * 100) / 100, near: N.near, eyes, reading: !!read, said: hear.now ? hear.now.text : '', ...s }; }, entry: () => M && M.entry(),
     enter() {
       if (busy || layers.now === 'minute') return; busy = true; input.done('attend');
-      game.flow.dip(() => { stage(true); layers.set('minute'); game.mode.push('minute'); cam.use('minute'); N.look = 0; render.look.calm = 0; render.look.mirrorLayer = null; game.worldScale = 0; busy = false; arrive(); bus.emit('minute.in'); if (M && game.store.decl.stub_been) game.store.set('stub_been', true); }, 0.18, 0.5);
+      game.flow.dip(() => { stage(true); layers.set('minute'); game.mode.push('minute'); cam.use('minute'); N.look = 0; render.look.calm = 0; render.look.mirrorLayer = null; render.look.exposure = LIT; game.worldScale = 0; busy = false; arrive(); bus.emit('minute.in'); if (M && game.store.decl.stub_been) game.store.set('stub_been', true); }, 0.18, 0.5);
     },
     leave() {
       if (busy || layers.now !== 'minute') return; busy = true; if (read) shutBook(); wantEyes = null; N.eyes(null); hear.hush(); go = 0; game.sound.play('minute.fall'); if (M.S.entered && !told.entered) { told.entered = 1; bus.emit('minute.entered', M.def.id); }
-      game.flow.dip(() => { strike(); shade(true); layers.set('tonight'); game.mode.pop('minute'); cam.use('street'); game.worldScale = 1; busy = false; bus.emit('minute.out'); }, 0.42, 0.5);
+      game.flow.dip(() => { strike(); shade(true); layers.set('tonight'); game.mode.pop('minute'); cam.use('street'); render.look.exposure = 1; game.worldScale = 1; busy = false; bus.emit('minute.out'); }, 0.42, 0.5);
     },
-    eyes(id) { if (id === eyes) return; const was = eyes; eyes = id; if (id) { const l = M.light(id); gaze.l = l; gaze.x = gaze.y = 0; cam.use('witness', 0); player.hold('eyes'); if (player.figure) player.figure.root.visible = false; } else if (was) { if (layers.now === 'minute') cam.use('minute', 0); player.release('eyes'); if (player.figure) player.figure.root.visible = true; } glints(); },
+    eyes(id) { if (id === eyes) return; const was = eyes; eyes = id; if (id) { const l = M.light(id); gaze.l = l; gaze.x = gaze.y = 0; cam.use('witness', 0); player.hold('eyes'); me0(false); const e = l.eye, t = l.look, d = Math.hypot(t[0] - e[0], t[1] - e[1], t[2] - e[2]); squint = Math.min(1, Math.pow(world.ray(e[0], e[1], e[2], (t[0] - e[0]) / d, (t[1] - e[1]) / d, (t[2] - e[2]) / d, 9) / 9, 2.8)); if (st) st.drops.wear(e[0], e[2], e[1] - 0.6, e[1] + 0.6, 0.8); /* a thing close to his eyes is bright: they get used to it */ } else if (was) { if (layers.now === 'minute') cam.use('minute', 0); player.release('eyes'); me0(true); squint = 1; } glints(); if (st) show(); },
     /* the clerk writes it down. If nothing has been put out yet, or too much has, he says so. He never says which */
     sign() {
       if (!M || M.S.entered) return; const no = M.lacks(); if (M.ready()) { M.enter(true); open(); return; }
@@ -45,13 +45,13 @@ export function install(game) {
       if (talk && (asked % 2 === 0 || no === 'lights')) { hear.hush(); game.talk.start('clerk', { with: 'm:clerk' }); return; } const w = asked > 2 && no === 'none_out' && M.S.won.length === 3 ? W('tally_none_out') : ''; if (w || M.def.the_clerk_asks) game.ui.note(w || M.def.the_clerk_asks, 6);
     },
     /* used by flow when a checkpoint or a save starts inside the minute */
-    begin() { stage(true); for (const l of M.lights()) M.S.known[l.id] = sig(l); for (const a of st.lights) { a.f = a.want = M.isOn(a.id) ? 1 : 0; a.wait = 0; } show(); game.mode.push('minute'); cam.use('minute'); game.worldScale = 0; inside = 0; visits++; shade(false); },
+    begin() { stage(true); for (const l of M.lights()) M.S.known[l.id] = sig(l); for (const a of st.lights) { a.f = a.want = M.isOn(a.id) ? 1 : 0; a.wait = 0; } show(); game.mode.push('minute'); cam.use('minute'); render.look.exposure = LIT; game.worldScale = 0; inside = 0; visits++; shade(false); },
     print,
     fixed(dt) { if (layers.now === 'tonight') { if (!busy) road(dt); return; } if (layers.now !== 'minute' || !M || !st) return; if (printing) return; street(dt); },
     frame(alpha, real) { if (view) view(N, M, real); },
     reset() { shade(true); printing = false; N.eyes(null); strike(); all = {}; N.model = M = null; N.look = 0; N.near = lastNear = null; N.progress = 0; N.lid = 0; over = 0; eyes = wantEyes = null; busy = false; go = -1; asked = 0; told = {}; read = null; visits = 0; hear.hush(); player.release('clerk'); player.release('chalk'); hush = 0; }
   };
-  const sig = l => l.eye.join(' ');
+  const sig = l => l.eye.join(' '), LIT = 1.7, me0 = on => { if (player.figure) player.figure.root.visible = on; };
 
   /* ---------- tonight: you hold still by standing water, and the rain makes up its mind */
   function road(dt) {
@@ -77,7 +77,7 @@ export function install(game) {
   /* ---------- that street */
   function street(dt) {
     const b = player.body; inside += dt; tick++; me.x = b.x; me.y = b.y; me.z = b.z; if (go >= 0) { go += dt; st.drops.fall(go); return; }
-    hear.fixed(dt); write(dt); lights(dt); if (scrawl) scribble(dt); if (hush > 0 && ((hush -= dt) <= 0 || (hush < 1 && (input.x || input.y)))) { hush = 0; cam.use('minute', 0.5); player.release('chalk'); } clerk(dt); still = Math.abs(b.vx) + Math.abs(b.vz) < 0.05 ? still + dt : 0;
+    hear.fixed(dt); write(dt); lights(dt); if (scrawl) scribble(dt); if (hush > 0 && ((hush -= dt) <= 0 || (hush < 1 && (input.x || input.y)))) { hush = 0; cam.use('minute', 0.5); me0(true); player.release('chalk'); } clerk(dt); still = Math.abs(b.vx) + Math.abs(b.vz) < 0.05 ? still + dt : 0;
     if (!eyes) { st.drops.around(b.x, b.z); if (still < 0.2) { const n = st.drops.wear(b.x, b.z, b.y - 0.1, b.y + 1.86, 0.34); if (n && inside > wore) { wore = inside + 0.07; game.sound.play('minute.drop', AT(b, 0.6)); } } const v = cam.view; st.drops.wear(v.x, v.z, v.y - 0.34, v.y + 0.34, 0.42); }
     if (tick % 6 === 0 && !eyes) near(b);
     /* lids: his close, and it is somebody else who opens them */
@@ -102,8 +102,8 @@ export function install(game) {
   }
   /* draw every light as far as it has got: drops, lamp, the lids it comes from, and whoever it has reached */
   function show() {
-    for (let i = 0; i < st.lights.length; i++) { const a = st.lights[i], k = ease(a.f), d = k * a.reach * 1.01; a.drawn = a.f; st.drops.front(a.id, d); const v = Math.min(1, k * k * 1.05); for (let j = 0; j < a.lamps.length; j++) render.setLamp(a.lamps[j], v); if (a.eyes) props.lids(a.eyes, Math.min(1, a.f * 4)); }
-    for (let i = 0; i < st.figs.length; i++) { const f = st.figs[i]; let on = false; for (let j = 0; j < st.lights.length && !on; j++) { const a = st.lights[j]; if ((a.l.shows || EMPTY).includes(f.id)) on = ease(a.f) * a.reach >= Math.hypot(a.l.eye[0] - f.d.at[0], a.l.eye[2] - f.d.at[2]) - 0.7 && a.f > 0.12; } if (f.f.root.visible !== on) f.f.root.visible = on; if (f.name) f.name.mesh.visible = on; }
+    for (let i = 0; i < st.lights.length; i++) { const a = st.lights[i], k = ease(a.f), d = k * a.reach * 1.01; a.drawn = a.f; st.drops.front(a.id, d); const v = Math.min(1, k * k * 1.05) * (a.id === eyes ? squint : 1); for (let j = 0; j < a.lamps.length; j++) render.setLamp(a.lamps[j], v); if (a.eyes) props.lids(a.eyes, Math.min(1, a.f * 4)); }
+    for (let i = 0; i < st.figs.length; i++) { const f = st.figs[i]; let on = false; for (let j = 0; j < st.lights.length && !on; j++) { const a = st.lights[j]; if ((a.l.shows || EMPTY).includes(f.id)) on = ease(a.f) * a.reach >= Math.hypot(a.l.eye[0] - f.d.at[0], a.l.eye[2] - f.d.at[2]) - 0.7 && a.f > 0.12; } if (eyes && f.by === eyes) on = false; if (f.f.root.visible !== on) f.f.root.visible = on; if (f.name) f.name.mesh.visible = on; }
   }
   const EMPTY = [];
   function glints() { if (st) for (const a of st.lights) if (a.eyes) a.eyes.visible = a.id !== eyes; }
@@ -124,13 +124,13 @@ export function install(game) {
   function bark(on, front) { const B = barks(), l = B && on && B.find(q => q.on === on); if (!l || told[on]) return; told[on] = 1; hear.say(l.who, l.say, 0, l.voice, front); }
 
   /* ---------- the four acts that need a word or a thing */
-  function choose(title, items, done) { game.mode.push('menu'); let shut = false; const close = () => { if (shut) return; shut = true; game.mode.pop('menu'); if (done) done(); }; game.ui.menu({ title, close, items: items.map(i => ({ label: i.label, value: i.value, run: () => { bus.emit('ui.close'); i.run && i.run(); } })) }); }
+  function choose(title, items, done) { game.mode.push('menu'); let shut = false; const close = () => { if (shut) return; shut = true; game.mode.pop('menu'); if (done) done(); }; game.ui.menu({ title, close, items: items.map(i => ({ label: i.label, value: i.value, run: () => { if (i.run) i.run(); bus.emit('ui.close'); } })) }); }
   const personName = id => { const n = (M.def.names || []).find(q => q.id === id); return n ? n.name : data.cast(id).name; };
   function name(f) {
-    const b = player.body, dx = b.x - f.d.at[0], dz = b.z - f.d.at[2], n = Math.hypot(dx, dz) || 1, ux = dx / n, uz = dz / n, y = f.d.at[1], d = Math.max(1.5, Math.min(3.1, world.ray(f.d.at[0], y + 1.4, f.d.at[2], ux, 0, uz, 3.4) - 0.3)), side = Math.atan2(dx, dz); let wrote = false; const list = M.def.names || Object.keys(content.cast).map(id => ({ id, name: data.cast(id).name }));
-    /* close enough to see his hands. Not his face */
+    const b = player.body, dx = b.x - f.d.at[0], dz = b.z - f.d.at[2], n = Math.hypot(dx, dz) || 1, ux = dx / n, uz = dz / n, y = f.d.at[1], d = Math.max(1.55, Math.min(2.7, world.ray(f.d.at[0], y + 1.4, f.d.at[2], ux, 0, uz, 3.4) - 0.3)), side = Math.atan2(dx, dz); let wrote = false; const list = M.def.names || Object.keys(content.cast).map(id => ({ id, name: data.cast(id).name }));
+    /* close enough to see his hands. Not his face */ me0(false);
     cam.shot({ at: [f.d.at[0] + ux * d + uz * 0.35, y + 1.42, f.d.at[2] + uz * d - ux * 0.35], look: [f.d.at[0] - uz * 0.72, y + 0.98, f.d.at[2] + ux * 0.72], fov: 40 }, 0.45);
-    const had = M.S.named[f.id], items = list.map(p => ({ label: p.name, value: had === p.id ? () => '·' : undefined, run: () => { M.name(f.id, p.id, side); wrote = true; } })); if (had) items.push({ label: W('minute_nobody'), run: () => M.name(f.id, null) }); choose(W('minute_who'), items, () => { if (!wrote) { cam.use('minute', 0.45); return; }
+    const had = M.S.named[f.id], items = list.map(p => ({ label: p.name, value: had === p.id ? () => '·' : undefined, run: () => { M.name(f.id, p.id, side); wrote = true; } })); if (had) items.push({ label: W('minute_nobody'), run: () => M.name(f.id, null) }); choose(W('minute_who'), items, () => { if (!wrote) { cam.use('minute', 0.45); me0(true); return; }
       /* and down to the road, to watch it written */
       const w = Math.max(1.9, d); cam.shot({ at: [f.d.at[0] + ux * w - uz * 0.5, y + 1.55, f.d.at[2] + uz * w + ux * 0.5], look: [f.d.at[0] + ux * 0.75, y + 0.05, f.d.at[2] + uz * 0.75], fov: 50 }, 0.4); player.hold('chalk'); hush = 1.75; });
   }
@@ -151,22 +151,24 @@ export function install(game) {
     const no = M.lacks(), k = 'clerk ' + no, n = told[k] || 0; if (!no || no === 'lights' || no === 'many_out' || n > 1 || (n && inside < K.again)) return; told[k] = n + 1; K.again = inside + 25;
     if (no === 'none_out') { const T = content.talks && content.talks.clerk, L = T && T.nodes.three ? T.nodes.three.lines : []; if (n) { if (M.S.won.length === 3) hear.say('tally', W('tally_none_out')); } else for (const l of L) hear.say('tally', l.say, 0, l.voice); } else if (no === 'no_name') { if (n) hear.say('tally', W('tally_no_name')); else { hear.say('tally', W('tally_name_1')); hear.say('tally', W('tally_name_2')); } } else if (n) hear.say('tally', W('tally_nothing_down')); else { hear.say('tally', W('tally_set_1')); hear.say('tally', W('tally_set_2')); }
   }
+  /* he writes for himself, until you ask him to enter it. Then he turns the book round so that you can read it, and goes on writing, upside down */
+  function turnBook(K, u) { K.u = u; const r = K.book.root, k = ease(u); r.rotation.set(-Math.PI / 2, Math.PI * (1 - k), 0, 'YXZ'); r.rotateX(0.3); r.position.y = extra().clerk.book[1] + Math.sin(k * Math.PI) * 0.09; K.book.pen.rotation.z = Math.PI * k; }
   /* the entry, in his words, one line of the book each. The same words and the same pace whatever is in it */
   function lines() {
     const E = M.entry(), who = id => W('read_' + id, id), at = id => { const m = (M.def.marks || []).find(q => q.id === id); return m && m.say || W('read_road', id); }, fill = (t, o) => t.replace(/\{(\w+)\}/g, (s, k) => o[k]);
     return [...E.struck.map(id => fill(W('read_struck', '{who}'), { who: W('read_' + id, data.cast(M.light(id).who).name) })), ...E.present.map(p => fill(W('read_present', '{who}, {where}'), { who: who(p.person), where: at(p.where) })), ...E.exhibit.map(x => fill(W('read_exhibit', '{what}, {where}'), { what: who(x.card), where: at(x.where) })), W('read_entered', data.line('entered'))];
   }
   function open() {
-    const K = st.clerk; hear.hush(); told.entered = 0; read = { list: lines(), i: -1, t: 0, line: null, n: 0, text: '', done: false }; player.hold('clerk'); wantEyes = null; if (K && K.book) { const m = K.f.mover, B = extra().clerk.book; cam.shot({ at: [m.x + 0.5, m.y + 1.62, m.z - 0.16], look: [m.x + B[0] + 0.1, m.y + B[1], m.z + B[2] + 0.02], fov: 34, to: { at: [m.x + 0.34, m.y + 1.46, m.z + 0.04], look: [m.x + B[0] + 0.12, m.y + B[1], m.z + B[2]], fov: 27 }, over: 9 }, 1.1); } read.t = 1;
+    const K = st.clerk; hear.hush(); told.entered = 0; read = { list: lines(), i: -1, t: 0, line: null, n: 0, text: '', done: false }; player.hold('clerk'); wantEyes = null; if (K && K.book) { const m = K.f.mover, B = extra().clerk.book; cam.shot({ at: [m.x - 0.25, m.y + 1.5, m.z + 1.45], look: [m.x + B[0] + 0.02, m.y + B[1] + 0.12, m.z + B[2]], fov: 44, to: { at: [m.x + 0.02, m.y + 1.42, m.z + 1.12], look: [m.x + B[0] + 0.1, m.y + B[1], m.z + B[2] + 0.01], fov: 27 }, over: 6 }, 1); me0(false); } read.t = 1.5; game.mode.push('scene');
   }
   /* he writes; you watch the pen. 0.8 of a second between lines, always */
   function write(dt) {
-    if (!read) return; const R = read, K = st.clerk; if (!R.line) { if ((R.t -= dt) > 0) return; R.i++; if (R.i >= R.list.length) { if (!R.done) { R.done = true; R.t = 2.4; return; } N.leave(); return; } R.text = R.list[R.i]; R.n = 0; R.len = 0; R.line = K && K.book ? K.book.line(R.text) : { strokes: new Array(R.text.length * 3), x: 0, y: 0 }; if (R.i === R.list.length - 1) { told.entered = 1; bus.emit('minute.entered', M.def.id); } else bus.emit('minute.say', 'tally', R.text, ''); }
+    if (!read) return; const R = read, K = st.clerk; if (K && K.book && K.u < 1) turnBook(K, Math.min(1, K.u + dt / 0.9)); if (!R.line) { if ((R.t -= dt) > 0) return; R.i++; if (R.i >= R.list.length) { if (!R.done) { R.done = true; R.t = 2.4; return; } N.leave(); return; } R.text = R.list[R.i]; R.n = 0; R.len = 0; R.line = K && K.book ? K.book.line(R.text) : { strokes: new Array(R.text.length * 3), x: 0, y: 0 }; if (R.i === R.list.length - 1) { told.entered = 1; bus.emit('minute.entered', M.def.id); } else bus.emit('minute.say', 'tally', R.text, ''); }
     const S = R.line.strokes, was = R.n | 0; R.n = Math.min(S.length, R.n + dt * 74); const n = R.n | 0; if (n !== was) { if (R.line.mesh) { R.line.mesh.geometry.setDrawRange(0, S[n - 1].end); const s = S[n - 1]; K.book.pen.position.set(R.line.x + s.x2, R.line.y + s.y2, 0.0075); K.px = 0; K.y = R.line.y + s.y2; } if (n % 5 === 0) game.sound.play('minute.nib', AT(K ? K.f.mover : me, 1.4)); }
     if (R.n >= S.length) { R.line = null; R.t = R.i === R.list.length - 1 ? 2.6 : 0.8; if (R.i === R.list.length - 1) { R.i++; R.done = true; } }
   }
   function hurry() { const R = read; if (R.line) R.n = Math.max(R.n, R.line.strokes.length - 0.5); else R.t = 0; }
-  function shutBook() { read = null; player.release('clerk'); }
+  function shutBook() { read = null; me0(true); game.mode.pop('scene'); player.release('clerk'); }
 
   /* ---------- putting it up and taking it down. It is the same minute every time, so nothing in it is left to chance twice */
   const Dice = game.rng('minute').constructor, seed = s => { let h = 1147; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
@@ -174,27 +176,28 @@ export function install(game) {
   function stage(now) {
     if (!M) return; if (st) { if (now) work(99); return; } M.refresh(); const g = layers.groups.minute, x = extra(), figs = x.figures || {}; st = { drops: makeDrops(game, g), lights: [], figs: [], jobs: [], clerk: null, thing: null }; wore = 0;
     for (const l of M.lights()) { const a = light(l), k = M.S.known[l.id], old = k && k !== sig(l) && M.def.lights.find(q => q.id === l.id && sig(q) === k); if (old) Object.assign(a, light(old), { next: l }); st.lights.push(a); a.f = a.want = M.isOn(l.id) ? 1 : 0; a.wait = k && !old ? 0 : 1e9; }
-    for (const d of M.def.figures) if (d.cast) { const f = people.make(d.cast, 'minute', [...d.at, (d.yaw || 0) * RAD], 'm:' + d.id), p = figs[d.id]; f.pose(d.pose_wanted && people.hasPose(d.pose_wanted) ? d.pose_wanted : d.pose || 'still'); if (d.hands && !d.pose_wanted) f.hands(d.hands); f.live(2); f.live(2); const held = p ? props.dress(f, p) : null; f.freeze(true); if (held) f.root.add(held); if (d.cast === 'dez') layers.bit(f.root, 'NO_MIRROR'); f.root.visible = false; const s = { id: d.id, d, f, name: null }; st.figs.push(s); tag(s); chalk(s, true); }
+    for (const d of M.def.figures) if (d.cast) st.jobs.push(() => { const f = people.make(d.cast, 'minute', [...d.at, (d.yaw || 0) * RAD], 'm:' + d.id), p = figs[d.id]; f.pose(d.pose_wanted && people.hasPose(d.pose_wanted) ? d.pose_wanted : d.pose || 'still'); if (d.hands && !d.pose_wanted) f.hands(d.hands); f.live(2); f.live(2); const held = p ? props.dress(f, p) : null; f.freeze(true); if (held) f.root.add(held); if (d.cast === 'dez') layers.bit(f.root, 'NO_MIRROR'); f.root.visible = false; const own = M.lights().find(l => Math.hypot(l.eye[0] - d.at[0], l.eye[2] - d.at[2]) < 0.8 && Math.abs(l.eye[1] - d.at[1] - 1.5) < 0.5); /* it is his own light: he is not in the way of it */ if (own && d.cast !== 'dez') f.root.traverse(o => { o.castShadow = false; }); const s = { id: d.id, d, f, name: null, by: own ? own.id : '' }; st.figs.push(s); tag(s); chalk(s, true); });
     const at = (x.clerk && x.clerk.at) || M.def.clerk || (world.marks().shelter ? 'shelter' : null);
-    if (at) { const c = x.clerk, f = people.make('tally', 'minute', c ? [...c.at, (c.yaw || 0) * RAD] : at, 'm:clerk'); f.pose(c && c.pose && people.hasPose(c.pose) ? c.pose : 'sit'); if (!c) f.hands('work'); f.live(2); f.live(2); const K = st.clerk = { f, t: 1, n: 0, px: 0, y: 0.02, hand: 0, lit: false, again: 0, book: null }; if (c && c.book) { K.book = props.book(); const r = K.book.root; r.position.set(...c.book); r.rotation.set(-Math.PI / 2 + 0.32, 0, Math.PI, 'YXZ'); r.rotation.set(-Math.PI / 2, Math.PI, 0, 'YXZ'); r.rotateX(0.3); f.root.add(r); K.book.line(W('minute_book_head').replace('{clock}', M.def.clock), true); K.book.line(W('minute_book_place'), true); K.y = 0.05; if (M.S.entered) for (const t of lines()) K.book.line(t, true); }
-      seat(); }
-    thing(); relamp(); for (const a of st.lights) eyesOf(a); for (const a of st.lights) st.jobs.push(a); show(); if (now) work(99); st.drops.around(player.body.x, player.body.z);
+    if (at) st.jobs.push(() => { const c = x.clerk, f = people.make('tally', 'minute', c ? [...c.at, (c.yaw || 0) * RAD] : at, 'm:clerk'); f.pose(c && c.pose && people.hasPose(c.pose) ? c.pose : 'sit'); if (!c) f.hands('work'); f.live(2); f.live(2); const K = st.clerk = { f, t: 1, n: 0, px: 0, y: 0.02, hand: 0, lit: false, again: 0, book: null }; if (c && c.book) { K.book = props.book(); const r = K.book.root; r.position.set(...c.book); turnBook(K, 0); f.root.add(r); K.book.line(W('minute_book_head').replace('{clock}', M.def.clock), true); K.book.line(W('minute_book_place'), true); K.y = 0.05; if (M.S.entered) for (const t of lines()) K.book.line(t, true); }
+      seat(); });
+    thing(); relamp(); for (const a of st.lights) eyesOf(a); for (const a of st.lights) st.jobs.push(() => rain(a)); show(); if (now) work(99); st.drops.around(player.body.x, player.body.z);
   }
-  function seat() { const f = st.clerk.f, on = M.S.entered; game.act.add({ id: 'clerk', at: () => f.mover, r: 2.2, layer: 'minute', mode: 'minute', label: 'Mr. Tally', get verb() { return M && M.ready() ? W('minute_enter') : W('minute_ask'); }, run: on ? () => { const T = content.talks && content.talks.clerk; if (T) game.talk.start('clerk', { with: 'm:clerk' }); } : N.sign }); }
-  function tag(s) { if (!s.d.nameable || M.S.entered) { game.act.remove('who:' + s.id); return; } const had = M.S.named[s.id]; game.act.add({ id: 'who:' + s.id, at: () => s.f.root.visible ? s.f.mover : null, r: 2.4, layer: 'minute', mode: 'minute', verb: had ? personName(had) + '.' : W('minute_who'), label: had ? W('minute_again') : '', run: () => name(s) }); }
+  function seat() { const f = st.clerk.f, on = M.S.entered; game.act.add({ id: 'clerk', at: () => eyes ? null : f.mover, r: 2.2, layer: 'minute', mode: 'minute', label: 'Mr. Tally', get verb() { return M && M.ready() ? W('minute_enter') : W('minute_ask'); }, run: on ? () => { const T = content.talks && content.talks.clerk; if (T) game.talk.start('clerk', { with: 'm:clerk' }); } : N.sign }); }
+  function tag(s) { if (!s.d.nameable || M.S.entered) { game.act.remove('who:' + s.id); return; } const had = M.S.named[s.id]; game.act.add({ id: 'who:' + s.id, at: () => s.f.root.visible && !eyes ? s.f.mover : null, r: 2.4, layer: 'minute', mode: 'minute', verb: had ? personName(had) + '.' : W('minute_who'), label: had ? W('minute_again') : '', run: () => name(s) }); }
   function chalk(s, done) { if (s.name) { drop(s.name.mesh); s.name = null; } const p = M.S.named[s.id]; if (!p) return; s.name = props.name(personName(p), s.d, M.S.side[s.id] || 0, world); s.name.n = done ? 1e9 : 0; if (!done) s.name.mesh.geometry.setDrawRange(0, 0); layers.groups.minute.add(s.name.mesh); }
   function thing() { if (st.thing) { drop(st.thing); st.thing = null; game.act.remove('put'); } for (const m in M.S.put) { const c = M.S.put[m], w = M.S.where[c] || (q => q && [...q.at, 0])((M.def.marks || []).find(q => q.id === m)); if (!w) continue; const g = st.thing = props.thing(c); g.position.set(w[0], w[1] + 0.01, w[2]); g.rotation.y = (w[3] || 0) + 0.12; layers.groups.minute.add(g); if (!M.S.entered) game.act.add({ id: 'put', at: [w[0], w[1], w[2]], r: 1.15, layer: 'minute', mode: 'minute', verb: W('minute_pick_up'), label: data.card(c).name, run: () => M.pickUp(m) }); } }
   function eyesOf(a) { if (a.eyes) { drop(a.eyes); a.eyes = null; } if (a.l.who === 'dez') return; a.eyes = props.eyes(a.l); layers.groups.minute.add(a.eyes); }
   /* five lamps is all there is in that minute. The first throws the best shadow, so it goes to whoever sees furthest and says he saw through nothing */
   function relamp() {
     render.clearLamps('minute'); const near = st.clerk && st.clerk.lit, L = st.lights.slice().sort((a, b) => (a.l.through && a.l.through.length ? 1 : 0) - (b.l.through && b.l.through.length ? 1 : 0) || b.reach - a.reach); for (const a of st.lights) a.lamps.length = 0;
-    for (const a of L) a.cones.forEach((c, i) => { if (i && !c.pool && near) return; const id = 'w:' + a.id + (i ? ':' + i : ''), thr = a.l.through || []; a.lamps.push(id); render.addLamp({ id, layer: 'minute', at: [c.ex, c.ey, c.ez], aim: c.look, angle: c.cone / 2, color: a.l.color || '#eef2ff', power: (a.l.power || 60) * (c.pool ? 0.2 : i ? 0.5 : thr.length ? 0.9 : 0.42), range: c.reach * 1.25, edge: 'hard', shadow: !thr.length, through: thr, level: 0 }); });
+    for (const a of L) a.cones.forEach((c, i) => { if (i && !c.pool && near) return; const id = 'w:' + a.id + (i ? ':' + i : ''), thr = a.l.through || []; a.lamps.push(id); const out = c.pool ? 0 : 0.35; render.addLamp({ id, layer: 'minute', at: [c.ex + c.dx * out, c.ey + c.dy * out, c.ez + c.dz * out], aim: c.look, angle: c.cone / 2, color: a.l.color || '#eef2ff', power: (a.l.power || 60) * (c.pool ? 0.16 : i ? 0.4 : thr.length ? 0.72 : 0.32), range: c.reach * 1.25, edge: 'hard', shadow: !thr.length, through: thr, level: 0 }); });
     if (near) { const m = st.clerk.f.mover; render.addLamp({ id: 'w:clerk', layer: 'minute', at: [m.x + 0.1, m.y + 0.78, m.z + 0.62], aim: [m.x, m.y + 1.6, m.z - 0.1], angle: 62, color: '#eef2ff', power: 1.1, range: 3.2, level: 1 }); }
   }
-  /* the rain in each light is counted against every wall once. One light a step while the road clears, so the picture does not stop */
-  function work(n) { while (n-- > 0 && st && st.jobs.length) { const a = st.jobs.shift(), seen = M.def.figures.filter(f => (a.l.shows || []).includes(f.id) && f.shape && f.cast !== 'dez'), r = rainIn(a.l, world, new Dice(seed(a.id + sig(a.l))), Math.round(game.quality.cfg.drops * 0.95), seen); st.drops.add(a.id, r); a.drawn = -1; show(); } }
+  /* one person, or one light's worth of rain (each drop is asked about every wall, once), in a step while the road clears, so the picture does not stop */
+  function work(n) { while (n-- > 0 && st && st.jobs.length) st.jobs.shift()(); if (st) show(); }
+  function rain(a) { const seen = M.def.figures.filter(f => (a.l.shows || []).includes(f.id) && f.shape && f.cast !== 'dez'), r = rainIn(a.l, world, new Dice(seed(a.id + sig(a.l))), Math.round(game.quality.cfg.drops * 0.95), seen); st.drops.add(a.id, r); a.drawn = -1; }
   /* asked again, he was somewhere else. His light shuts where it was, and opens where it is */
-  function swap(a) { const l = a.next, i = st.lights.indexOf(a), n = light(l); st.lights[i] = n; n.wait = 0.9; st.drops.remove(a.id); if (a.eyes) drop(a.eyes); a.eyes = null; a.wait = 0; eyesOf(n); relamp(); st.jobs.push(n); work(9); show(); }
+  function swap(a) { const l = a.next, i = st.lights.indexOf(a), n = light(l); st.lights[i] = n; n.wait = 0.9; st.drops.remove(a.id); if (a.eyes) drop(a.eyes); a.eyes = null; a.wait = 0; eyesOf(n); relamp(); st.jobs.push(() => rain(n)); work(9); }
   /* on coming in: what you already know is burning. What you have won since opens in front of you, one at a time */
   function arrive() { inside = 0; visits++; go = -1; let t = 1.1; for (const a of st.lights) if (a.wait > 1e8 || a.next) { a.wait = t; t += 1.9; if (!a.next) a.f = a.want = 0; } show(); shade(false); }
   function strike() { if (!st) return; st.drops.dispose(); render.clearLamps('minute'); for (const s of st.figs) { game.act.remove('who:' + s.id); if (s.name) drop(s.name.mesh); } for (const a of st.lights) if (a.eyes) drop(a.eyes); if (st.thing) drop(st.thing); game.act.remove('put'); game.act.remove('clerk'); people.clear('minute'); st = scrawl = null; go = -1; N.near = lastNear = null; }
@@ -205,14 +208,14 @@ export function install(game) {
   /* the photograph. Taken from across the road, and cut down until there is only you in it */
   const shot = { x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, fov: 5 }; cam.register('print', { view(o) { Object.assign(o, shot); } });
   function print(on) {
-    if (on === printing || !M) return; if (!on) { printing = false; strike(); layers.set('tonight'); cam.use('street', 0); game.worldScale = 1; if (player.figure) player.figure.root.visible = true; return; }
+    if (on === printing || !M) return; if (!on) { printing = false; strike(); layers.set('tonight'); cam.use('street', 0); render.look.exposure = 1; game.worldScale = 1; me0(true); return; }
     if (st) strike(); stage(true); printing = true; const you = st.figs.find(f => f.d.cast === 'dez'), own = M.def.lights.find(l => l.who === 'dez'), far = M.def.lights.find(l => l.id !== 'own' && l.again) || M.def.lights[0], e = (far.again || far).eye, y = you ? you.d.at : own.eye, d = Math.hypot(y[0] - e[0], y[2] - e[2]);
     for (const a of st.lights) { a.f = a.want = own && a.id === own.id && M.isOn(a.id) ? 1 : 0; } show(); render.clearLamps('minute'); render.addLamp({ id: 'w:flash', layer: 'minute', at: [e[0], e[1] + 0.25, e[2] + 0.3], aim: [y[0], y[1] + 1, y[2]], angle: 7.5, color: '#ffffff', power: 900, range: d * 1.6, shadow: true, edge: 'hard', level: 1 }); if (own && M.isOn(own.id)) { const c = cones(own); c.forEach((q, i) => render.addLamp({ id: 'w:own' + i, layer: 'minute', at: [q.ex, q.ey, q.ez], aim: q.look, angle: q.cone / 2, color: '#eef2ff', power: own.power * (q.pool ? 0.3 : 1), range: q.reach * 1.25, level: 1 })); }
-    for (const f of st.figs) { f.f.root.visible = f === you; if (f.name) f.name.mesh.visible = false; } if (st.thing) st.thing.visible = false; shot.x = e[0]; shot.y = e[1]; shot.z = e[2]; shot.tx = y[0]; shot.ty = y[1] + 0.95; shot.tz = y[2]; shot.fov = 2 * Math.atan(1.22 / d) / RAD; st.drops.around(y[0], y[2] - 3, true); if (player.figure) player.figure.root.visible = false; layers.set('minute'); cam.use('print', 0); game.worldScale = 0;
+    for (const f of st.figs) { f.f.root.visible = f === you; if (f.name) f.name.mesh.visible = false; } if (st.thing) st.thing.visible = false; shot.x = e[0]; shot.y = e[1]; shot.z = e[2]; shot.tx = y[0]; shot.ty = y[1] + 0.95; shot.tz = y[2]; shot.fov = 2 * Math.atan(1.22 / d) / RAD; st.drops.around(y[0], y[2] - 3, true); me0(false); render.look.exposure = 1; layers.set('minute'); cam.use('print', 0); game.worldScale = 0;
   }
 
   /* ---------- listening to the rest of the game */
-  bus.on('store.flag', () => { if (M && M.refresh() && st) { const now = layers.now === 'minute'; strike(); stage(now); if (now) { for (const l of M.lights()) M.S.known[l.id] = sig(l); for (const a of st.lights) { a.wait = 0; a.next = null; a.f = a.want = M.isOn(a.id) ? 1 : 0; } show(); } } });
+  bus.on('store.flag', () => { if (M && M.refresh() && st) { const now = layers.now === 'minute'; if (now) for (const l of M.lights()) M.S.known[l.id] = sig(l); strike(); stage(now); } });
   bus.on('minute.light', (id, on) => { if (!st || layers.now !== 'minute') return; if (on) { if (!told.relit) { told.relit = 1; hear.say('tally', W('tally_relit')); } } else { hear.hush(); heardN = 0; heardAt = stood + 1; stood = 0; bark(OUT[id], true); } });
   bus.on('minute.won', () => { if (st) { const now = layers.now === 'minute'; strike(); stage(now); if (now) arrive(); } });
   bus.on('minute.named', id => { if (!st) return; const s = st.figs.find(q => q.id === id); if (s) { tag(s); chalk(s); if (s.name) { game.sound.play('minute.chalk', AT(s.d.at)); scrawl = s; } show(); } });
