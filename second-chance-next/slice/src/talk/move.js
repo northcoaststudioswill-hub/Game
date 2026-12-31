@@ -20,7 +20,7 @@ export function makeMove(game) {
     drop() { if (T) end(true); }, busy: () => !!T,
     fixed(dt) {
       since += dt; early -= dt; leanOn(dt); const street = game.mode.is('street'); if (T && !held && !street) { if (!game.mode.is('menu')) M.drop(); return; }
-      if (!T) { if (Q.length && street && since > READ.gap && !M.asking) { const id = Q.shift(), p = content.talks[id].play; if (!p || game.rules.test(p.when)) M.begin(id); } hands(dt, street); return; }
+      if (!T) { if (Q.length && street && since > (content.talks[Q[0]].walk ? 2.5 : READ.gap) && !M.asking) { const id = Q.shift(), p = content.talks[id].play; if (!p || game.rules.test(p.when)) M.begin(id); } hands(dt, street); return; }
       if (now.walk) { const f = figure(now.who); now.apart = !f || Math.hypot(f.mover.x - player.body.x, f.mover.z - player.body.z) > 4.5 || Math.abs(f.mover.y - player.body.y) > 2.2; if (now.apart) return; }
       if (T.line) {
         const run = player.figure && player.figure.speed > 3.2, l = T.line, f = figure(l.who); t += run ? dt * 0.8 : dt; if (f && f.speak) f.speak(l.say && t < dur - 0.5 ? 0.35 + 0.65 * Math.abs(Math.sin(t * 11) * Math.sin(t * 4.3 + 1)) : 0);

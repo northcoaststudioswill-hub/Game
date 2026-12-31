@@ -1,7 +1,9 @@
 /* FLOW: what it draws itself: the name of the game going by over the street, the flash, the word that helps you pull free, the print, and the last two lines.
    All of it is state first (flow.ending.page, flow.opening) and drawn second. The interface department takes it over by saying ui.draws = { pages: true }. */
 const CSS = `
-#scn .fl { position: absolute; inset: 0; pointer-events: none; } #scn .fl .hid { display: none !important; }
+#scn .lay > .fl { position: absolute; inset: 0; pointer-events: none; } #scn .fl .hid { display: none !important; }
+#scn.fl-first .l-minute { display: none; }
+#scn.fl-front .l-menu .menu { top: auto; bottom: 9%; transform: none; background: none; width: auto; min-width: 15em; padding: 0; } #scn.fl-front .l-menu .menu h2 { display: none; } #scn.fl-front .l-menu .ans { background: #0b0e14d9; font-size: 1.2em; padding: .5em 1.1em; } #scn.fl-front .l-menu .ans.on, #scn.fl-front .l-menu .ans:hover { background: #edeff2; }
 #scn .fl-flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
 #scn .fl-title { position: absolute; left: max(6%, 22px); bottom: 11%; color: #f6f4ee; text-shadow: 0 2px 24px #000a; } #scn .fl-title b { display: block; font: 800 clamp(3.2em, 11vw, 9em)/.84 "Big Shoulders Display", "Barlow Condensed", Impact, "Arial Narrow", sans-serif; letter-spacing: -.005em; } #scn .fl-title span { display: block; margin-top: .55em; font: 500 1.55em/1.2 Newsreader, "Iowan Old Style", Georgia, serif; font-style: italic; }
 #scn .fl-title.on b { animation: fl-cut .09s steps(1) both; } #scn .fl-title.on span { animation: fl-late .5s .9s both; } @keyframes fl-cut { from { opacity: 0; } } @keyframes fl-late { from { opacity: 0; } }
@@ -25,6 +27,7 @@ export function makePages(game, F) {
   }
   /* the print, cut down close with scissors and not straight: a hole in the dark, the shape of the paper */
   function cut() { const w = innerWidth, h = innerHeight, u = Math.min(h * 0.86, w * 1.1), x = w / 2, y = h * 0.47, P = [[-0.262, -0.468], [0.247, -0.487], [0.268, 0.452], [-0.249, 0.474]].map(p => `${(x + p[0] * u).toFixed(1)} ${(y + p[1] * u).toFixed(1)}`); E.path.setAttribute('d', `M0 0H${w}V${h}H0ZM${P.join('L')}Z`); }
+  bus.on('flow.front', f => { if (mine()) { make(); document.getElementById('scn').classList.toggle('fl-front', !!f); } });
   bus.on('flow.title', on => { if (!mine()) return; make(); hide(E.title, !on); E.title.classList.toggle('on', on); });
   bus.on('flow.shot', n => { if (!mine()) return; make(); flash = n === 1 ? (game.settings.get('motion') === 'less' ? 0.5 : 1) : 0.22; });
   bus.on('flow.page', p => { if (!mine() || (!p && !E)) return; make(); hide(E.print, !p || p.kind !== 'print'); hide(E.card, !p || p.kind !== 'card'); if (!p) return; if (p.kind === 'print') { E.print.className = 'fl-print ' + p.side; E.svg.style.display = p.side === 'front' ? '' : 'none'; if (p.side === 'front') cut(); E.turn.replaceChildren(key('press'), document.createTextNode(L('envelope_turn'))); hide(E.turn, p.side !== 'back'); } else E.card.classList.toggle('q', p.question); });

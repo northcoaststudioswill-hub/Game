@@ -18,11 +18,14 @@ export function makeStage(game) {
   const S = {
     /* everybody where they belong, at once: nobody is looking (a checkpoint, a save) */
     set(night) { list = []; ids.length = 0; sent = []; for (const s of Object.values(game.content.staging || {})) if (world.map && s.map === world.map.id && (s.night || null) === (night || null)) { for (const t of s.things || []) act.add({ ...t }); for (const z of s.zones || []) act.zone({ ...z }); for (const p of s.people || []) list.push({ ...p, id: p.id || p.cast }); } for (const p of list) if (!ids.includes(p.id)) ids.push(p.id); for (const id of ids) { const p = want(id); if (p) put(p); } },
+    /* somebody no scene needs any more: gone when nobody is looking */
+    leave(id) { const f = people.get(id); if (!f) return; f.entry = LEFT; if (!ids.includes(id)) ids.push(id); },
     eyed, seen, put, away, spot,
     /* walk somebody who is not part of any scene: the other side, going about its business */
     send(id, path, speed = 1.2, o = {}) { let f = people.get(id); const pts = path.map(spot); if (!f) { f = people.make(o.cast || id, 'tonight', [pts[0].x, pts[0].y, pts[0].z, 0], id); pts.shift(); f.mover.yaw = pts.length ? Math.atan2(pts[0].x - f.mover.x, pts[0].z - f.mover.z) : 0; f.mover.pyaw = f.mover.yaw; } f.hands('none'); sent = sent.filter(q => q.id !== id); sent.push({ id, f, pts, speed, keep: !!o.keep, done: o.done || null, t: 0 }); return f; },
     sending: id => sent.some(q => q.id === id),
     fixed(dt, w) {
+      if (F) keepUp(w);
       for (let i = sent.length - 1; i >= 0; i--) {
         const q = sent[i], b = q.f.mover, p = q.pts[0]; q.t += w; if (people.get(q.id) !== q.f) { sent.splice(i, 1); continue; }
         if (p) { const dx = p.x - b.x, dz = p.z - b.z, d = Math.sqrt(dx * dx + dz * dz), s = q.speed * w; if (d <= s + 0.02) { b.x = p.x; b.z = p.z; q.pts.shift(); } else { b.x += dx / d * s; b.z += dz / d * s; b.yaw += turnTo(b.yaw, Math.atan2(dx, dz)) * Math.min(1, w * 6); } b.y = world.ground(b.x, b.z, b.y + 0.2); if (b.y < -100) b.y = 0; q.f.speed = q.speed; q.f.pose(q.speed > 3 ? 'run' : 'walk'); }
@@ -37,20 +40,20 @@ export function makeStage(game) {
         if (f && !seen(f) || !f) { const k = p && spot(p.at); if (p && eyed(k.x, k.y, k.z)) continue; if (f) away(id); if (p) put(p); }
       }
     },
-    follow(id, on) { if (!on) { if (F) { F.f.entry = LEFT; F = null; } return; } const f = people.get(id); if (f) { F = { id, f }; f.entry = null; act.remove('talk:' + id); n = 0; head = 0; mark(player.body, true); f.hands('umbrella'); f.rest = 'umbrella'; } },
-    get follower() { return F ? F.f : null; }, step(dt, w) { if (F) keepUp(dt, w); },
+    follow(id, on) { if (!on) { if (F) { F.f.entry = LEFT; F = null; } return; } const y = player.body.yaw, f = people.get(id) || people.make(id, 'tonight', [player.body.x - Math.sin(y) * 1.3, player.body.y, player.body.z - Math.cos(y) * 1.3, y], id); if (f) { F = { id, f }; f.entry = null; act.remove('talk:' + id); n = 0; head = 0; mark(player.body, true); f.hands('umbrella'); f.rest = 'umbrella'; } },
+    get follower() { return F ? F.f : null; },
     reset() { list = []; ids.length = 0; sent = []; F = null; n = 0; }
   };
   const LEFT = { id: '', when: '', block: 0 };       // he is where he was left, and goes home when nobody is looking
   /* ---------- somebody who keeps up. He goes exactly where Dez went, a little behind, ladders and all, so there is nowhere he can get stuck */
   const N = 240, X = new Float32Array(N), Y = new Float32Array(N), Z = new Float32Array(N), C = new Uint8Array(N); let F = null, n = 0, head = 0, side = 0;
   function mark(b, force) { const i = (head - 1 + N) % N; if (!force && n && Math.hypot(b.x - X[i], b.y - Y[i], b.z - Z[i]) < 0.22) return; X[head] = b.x; Y[head] = b.y; Z[head] = b.z; C[head] = b.state === 'climb' ? 1 : 0; head = (head + 1) % N; n = Math.min(N, n + 1); }
-  function keepUp(dt, w) {
+  function keepUp(w) {
     const f = F.f, b = f.mover, p = player.body; if (people.get(F.id) !== f) { F = null; return; } if (game.mode.is('talk')) return; mark(p, false); const gap = Math.hypot(p.x - b.x, p.z - b.z) + Math.abs(p.y - b.y);
     if (n < 2) return; const i = (head - n + N) % N; let dx = X[i] - b.x, dy = Y[i] - b.y, dz = Z[i] - b.z, d = Math.sqrt(dx * dx + dz * dz), all = Math.sqrt(d * d + dy * dy);
     const up = C[i] === 1 || Math.abs(dy) > 0.5, v = up ? 1.5 : Math.min(5.2, Math.max(0, (gap - 1.25) * 2.6)); if (v < 0.25) { f.speed = 0; f.pose('idle'); f.lookAt(player.figure); b.yaw += turnTo(b.yaw, Math.atan2(p.x - b.x, p.z - b.z)) * Math.min(1, w * 4); return; }
     const s = v * w; if (all <= s + 0.03) { b.x = X[i]; b.y = Y[i]; b.z = Z[i]; n--; } else { b.x += dx / all * s; b.y += dy / all * s; b.z += dz / all * s; } if (d > 0.05) b.yaw += turnTo(b.yaw, Math.atan2(dx, dz)) * Math.min(1, w * 8); f.speed = up ? 0.8 : v; f.pose(up ? 'climb' : v > 3 ? 'run' : 'walk');
   }
-  rules.effect('send', ['?', '?', '?'], (id, path, v) => S.send(id, path.split(' ').map(q => q.includes(',') ? q.split(',').map(Number) : q), +(v || 1.2))); rules.effect('follow', ['?', '?'], (id, on) => S.follow(id, on !== '0'));
+  rules.effect('send', ['?', '?', '?'], (id, path, v) => S.send(id, path.split(' ').map(q => q.includes(',') ? q.split(',').map(Number) : q), +(v || 1.2))); rules.fact('following', id => !!F && F.id === id); rules.effect('follow', ['?', '?'], (id, on) => S.follow(id, on !== '0'));
   return S;
 }

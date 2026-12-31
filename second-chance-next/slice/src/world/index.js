@@ -30,16 +30,18 @@ import { Solids, STEP_UP } from './collide.js';
 import { EXTRA_SOLIDS, SCENERY_LAMPS } from './street/index.js';
 import { dress } from './dress.js';
 /* maps that have a street made for them */
-const LOOKS = { ferry: { solids: EXTRA_SOLIDS, lamps: SCENERY_LAMPS } }, NIGHT = 23 * 60 + 46.6;
+const LOOKS = { ferry: { solids: EXTRA_SOLIDS, lamps: SCENERY_LAMPS,
+  /* a wet mark on a dry step is seen by the lamp that shines on it. Put the lamp out and it has gone with the light */
+  things: { print: { when: 'lamp:alley' } } } }, NIGHT = 23 * 60 + 46.6;
 
 export function install(game) {
-  const { bus, render, layers, content } = game; let solids = new Solids(), floors = [], lamps = [], byId = {}, marks = {}, built = [], shut = {}, look = null, doors = {}, clockAt = null, said = -1, props = [], propT = 0;
+  const { bus, render, layers, content } = game; let solids = new Solids(), floors = [], lamps = [], byId = {}, marks = {}, built = [], shut = {}, look = null, doors = {}, clockAt = null, said = -1, props = [], propT = 0, doorT = 0;
   const W = {
     map: null, solids, ladders: [], ledges: [], lamps,
     load(id) {
       if (W.map && W.map.id === id) return; const m = content.maps[id]; if (!m) throw new Error('no map ' + id); W.clear(); W.map = { ...m, id }; const mine = LOOKS[id]; W.solids = solids = new Solids(mine ? m.solids.concat(mine.solids) : m.solids); floors = m.floors; W.ladders = m.ladders || []; W.ledges = m.ledges || []; marks = Object.fromEntries((m.marks || []).map(k => [k.id, { x: k.at[0], y: k.at[1], z: k.at[2], yaw: (k.yaw || 0) * Math.PI / 180 }]));
       W.lamps = lamps = (m.lamps || []).concat(mine ? mine.lamps : []).map(l => ({ ...l, level: l.on === false ? 0 : 1, to: l.on === false ? 0 : 1, rate: 0 })); byId = Object.fromEntries(lamps.map(l => [l.id, l])); render.pools(m.pools || []); for (const l of lamps) { if (l.light !== false) render.addLamp({ ...l, layer: 'tonight' }); render.setLamp(l.id, l.level); }
-      if (mine) { if (!game.headless) furnish(m); } else build(m); doors = {}; for (const d of m.doors || []) if (d.hinge) doors[d.id] = { id: d.id, open: 0, to: 0, rate: 0 }; props = (m.things || []).map(t => ({ id: t.id, when: t.when || '', force: null, taken: false, card: (t.effects || []).map(e => /^give (\w+)/.exec(e)).filter(Boolean).map(e => e[1])[0] || null, on: true })); said = -1; propT = 0; for (const k of ['things', 'zones']) for (const t of m[k] || []) (k === 'things' ? game.act.add : game.act.zone)({ ...t }); bus.emit('world.loaded', id);
+      if (mine) { if (!game.headless) furnish(m); } else build(m); doors = {}; for (const d of m.doors || []) if (d.hinge) doors[d.id] = { id: d.id, open: 0, to: 0, rate: 0 }; props = (m.things || []).map(t => ({ id: t.id, when: t.when || '', force: null, taken: false, card: (t.effects || []).map(e => /^give (\w+)/.exec(e)).filter(Boolean).map(e => e[1])[0] || null, on: true })); said = -1; propT = 0; for (const k of ['things', 'zones']) for (const t of m[k] || []) (k === 'things' ? game.act.add : game.act.zone)({ ...t, ...(mine && mine.things && k === 'things' ? mine.things[t.id] : null) }); bus.emit('world.loaded', id);
     },
     clear() { for (const o of built) { o.removeFromParent(); o.traverse(q => q.geometry && q.geometry.dispose()); } built = []; look = null; render.clearLamps('tonight'); game.act.clear(); W.map = null; },
     mark(id) { const k = marks[id]; if (!k) throw new Error(`no mark "${id}" on map ${W.map && W.map.id}`); return k; }, marks: () => marks,
@@ -53,12 +55,14 @@ export function install(game) {
     lamp: id => byId[id] || null, ladderDown: id => { const l = W.ladders.find(q => q.id === id); return !!l && (!l.up || shut[id] === true); },
     setLamp(id, v, secs = 0) { const l = byId[id]; if (!l) throw new Error('no lamp ' + id); l.to = v; if (secs > 0) l.rate = Math.abs(v - l.level) / secs; else { l.rate = 0; l.level = v; render.setLamp(id, v); } bus.emit('world.lamp', id, v); },
     lampState: () => Object.fromEntries(lamps.map(l => [l.id, Math.round(l.level * 100) / 100])),
-    door(id, open, secs = 0) { const d = doors[id]; if (!d) throw new Error('no door ' + id); if (d.to === open) return; d.to = open; if (secs > 0) d.rate = Math.abs(open - d.open) / secs; else { d.rate = 0; d.open = open; swing(d); } bus.emit('world.door', id, open); },
+    door(id, open, secs = 0, own = false) { const d = doors[id]; if (!d) throw new Error('no door ' + id); if (!own) d.asked = true; if (d.to === open) return; d.to = open; if (secs > 0) d.rate = Math.abs(open - d.open) / secs; else { d.rate = 0; d.open = open; swing(d); } bus.emit('world.door', id, open); },
     doorOpen: id => doors[id] ? doors[id].open : 0,
     clock(minutes) { clockAt = minutes === null || minutes === undefined ? null : minutes - game.t / 60; said = -1; },
     prop(id, on) { const p = props.find(q => q.id === id); if (!p) throw new Error('no such thing ' + id); p.force = on; propT = 0; },
     under(x, z, y = 0) { const C = W.map && W.map.cover; if (C) for (let i = 0; i < C.length; i++) { const c = C[i]; if (x > c.x[0] && x < c.x[1] && z > c.z[0] && z < c.z[1] && y >= c.y[0] - 0.2 && y < c.y[1]) return c.id; } return ''; },
     fixed(dt) {
+      /* his door stands open while he is on his step, unless somebody has said otherwise */
+      const sd = doors.side_door; if (sd && !sd.asked && --doorT <= 0) { doorT = 20; const o = game.people && game.people.get('otis'), on = o && o.layer !== 'minute' && Math.abs(o.root.position.x + 2.25) < 1 && Math.abs(o.root.position.z - 16.5) < 1.2 ? 1 : 0; if (sd.to !== on) W.door('side_door', on, 0.7, true); }
       for (const id in doors) { const d = doors[id]; if (d.open !== d.to) { const s = d.rate * dt; d.open = Math.abs(d.to - d.open) <= s ? d.to : d.open + Math.sign(d.to - d.open) * s; swing(d); } }
       if (look) { const now = Math.floor((clockAt === null ? NIGHT : clockAt) * 4 + game.t / 15); if (now !== said) { said = now; look.clock(now / 4); } if (--propT <= 0) { propT = 15; for (let i = 0; i < props.length; i++) { const p = props[i], on = p.force !== null ? p.force : !(p.card && game.store.has(p.card)) && (!p.when || game.rules.test(p.when)); if (on !== p.on) { p.on = on; look.prop(p.id, on); } } } }
       for (let i = 0; i < lamps.length; i++) { const l = lamps[i]; if (l.level !== l.to) { const s = l.rate * dt; l.level = Math.abs(l.to - l.level) <= s ? l.to : l.level + Math.sign(l.to - l.level) * s; render.setLamp(l.id, l.level); } } }
@@ -70,6 +74,8 @@ export function install(game) {
     for (const l of m.ladders || []) if (l.up) look.ladder(l.id, shut[l.id] ? 0 : 1);
   }
   bus.on('quality.tier', () => { if (look) look.tier(); });
+  /* in that minute he had come out in a hurry, and it stands half open */
+  bus.on('layer', l => { if (look && doors.side_door) look.door('side_door', l === 'minute' ? 0.55 : doors.side_door.open); });
   /* ---------- grey boxes, joined by material so a street is a handful of draws */
   function build(m) {
     const street = new THREE.Group(), tonight = new THREE.Group(), bins = new Map(); street.name = 'world.street'; tonight.name = 'world.tonight';
@@ -85,6 +91,6 @@ export function install(game) {
 
   game.rules.effect('door', ['?', '?', '?'], (id, v, s) => W.door(id, +(v ?? 1), +(s || 0)));
   game.rules.effect('toggle', ['lamps'], id => W.setLamp(id, W.lamp(id).to > 0.5 ? 0 : 1, 0.15)); game.rules.effect('lamp', ['lamps', '?', '?'], (id, v, s) => W.setLamp(id, +(v ?? 1), +(s || 0))); game.rules.effect('solid', ['?', '?'], (id, on) => W.solid(id, on !== '0')); game.rules.fact('lamp', id => { const l = byId[id]; return l && l.level > 0.5; }, 'lamps');
-  game.saves.part('world', { save: () => ({ map: W.map && W.map.id, lamps: W.lampState(), shut: { ...shut }, doors: Object.fromEntries(Object.keys(doors).map(k => [k, doors[k].to])) }), load(o) { if (o.map) W.load(o.map); for (const id in o.lamps) if (byId[id]) W.setLamp(id, o.lamps[id]); for (const id in o.shut) W.solid(id, o.shut[id]); for (const id in o.doors || {}) if (doors[id]) W.door(id, o.doors[id]); }, reset() { for (const id in shut) W.solid(id, true); shut = {}; for (const l of W.ladders) if (l.up && look) look.ladder(l.id, 1); for (const id in doors) W.door(id, 0); clockAt = null; said = -1; for (const p of props) p.force = null; for (const l of lamps) if (l.id !== 'kitchen') W.setLamp(l.id, l.on === false ? 0 : 1); } });
+  game.saves.part('world', { save: () => ({ map: W.map && W.map.id, lamps: W.lampState(), shut: { ...shut }, doors: Object.fromEntries(Object.keys(doors).map(k => [k, doors[k].to])) }), load(o) { if (o.map) W.load(o.map); for (const id in o.lamps) if (byId[id]) W.setLamp(id, o.lamps[id]); for (const id in o.shut) W.solid(id, o.shut[id]); for (const id in o.doors || {}) if (doors[id]) W.door(id, o.doors[id]); }, reset() { for (const id in shut) W.solid(id, true); shut = {}; for (const l of W.ladders) if (l.up && look) look.ladder(l.id, 1); for (const id in doors) { W.door(id, 0); doors[id].asked = false; } clockAt = null; said = -1; for (const p of props) p.force = null; for (const l of lamps) if (l.id !== 'kitchen') W.setLamp(l.id, l.on === false ? 0 : 1); } });
   return W;
 }

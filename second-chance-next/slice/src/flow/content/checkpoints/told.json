@@ -3,4 +3,4 @@
   "night": "friday",
   "at": "mouth",
   "quest": "friday",
-  "effects": ["light own", "give card", "set r_street", "set r_coat", "set r_goat", "set signed", "set r_wake", "set satchel_met", "set satchel_men 1", "set fought", "give slip", "give ticket", "set read_slip", "set r_satchel", "set r_slip", "set met_otis", "set passed", "light otis", "set r_soup"]}
+  "effects": ["light own", "give card", "set r_street", "set r_coat", "set r_goat", "set signed", "set r_wake", "set satchel_met", "set fought", "give slip", "give ticket", "set read_slip", "set r_satchel", "set r_slip", "set met_otis", "set passed", "light otis", "set r_soup"]}

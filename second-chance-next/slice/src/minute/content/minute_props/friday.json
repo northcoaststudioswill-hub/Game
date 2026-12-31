@@ -1,6 +1,7 @@
 {
   "_note": "What the still people are holding, in metres from the ground between their feet, as they face +z. Read off the outlines in minutes/friday. Kept apart from that file, which a tool writes over. A figure that already holds one of these (f.holds) keeps its own.",
-  "poses": { "hat_over_watch": { "tL": 0, "tLZ": 0.66, "kL": 0, "tR": 0.03, "spineX": 0.1, "headX": 0.42, "sRX": 0.72, "sRZ": -0.12, "eR": 1.2, "sLX": 0.5, "sLZ": -0.1, "eL": 1.35 } },
+  "poses": { "hat_over_watch": { "tL": 0, "tLZ": 0.66, "kL": 0, "tR": 0.03, "spineX": 0.1, "headX": 0.42, "sRX": 0.72, "sRZ": -0.12, "eR": 1.2, "sLX": 0.5, "sLZ": -0.1, "eL": 1.35 },
+    "writing_on_his_knee": { "hipY": -0.42, "tL": 1.45, "tR": 1.45, "kL": 1.45, "kR": 1.45, "spineX": 0.22, "headX": 0.5, "sLX": 0.55, "sLZ": 0.16, "eL": 1, "sRX": 0.6, "sRZ": 0.2, "eR": 1.05 } },
   "figures": {
     "you": { "with": [{ "make": "handset", "at": [-0.13, 1.67, 0.2] }], "wet": [[0.2, 1.47, 0.1], [-0.2, 1.47, 0.08]] },
     "shoes": { "black": true, "with": [{ "make": "shoes", "at": [[-0.07, 0, 0.04], [0.07, 0, 0.04]], "long": 0.31, "wide": 0.1, "white": true }] },

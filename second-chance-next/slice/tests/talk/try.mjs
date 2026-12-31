@@ -1,0 +1,6 @@
+/* node tests/talk/try.mjs [nights] [checkpoint] [first seed]: play whole nights and say what was never tried */
+import { makeBot } from './bot.mjs'; import content from '#content';
+const tried = new Map(), from = process.argv[3] || undefined, s0 = +(process.argv[4] || 1); let bad = 0; const times = [];
+for (let i = s0; i < s0 + +(process.argv[2] || 3); i++) { const b = makeBot(tried, i); try { b.night({ from, save: i % 3 === 0 }); times.push(Math.round(b.time)); const odd = b.log.filter(l => /could not|gave up/.test(l)); if (odd.length) console.log(i, odd.join('; ')); } catch (e) { bad++; console.log(i, 'FAILED', Math.round(b.time), e.stack.slice(0, 1300), '\n', b.log.join(' ').slice(-900)); } }
+const never = []; for (const id in content.talks) { const t = content.talks[id]; for (const n in t.nodes) for (const v in t.nodes[n].verbs || {}) if (v === 'show' ? !['card', 'slip', 'ticket', 'bulb'].some(c => tried.has(`${id}#${n}.show.${c}`)) : ![...tried.keys()].some(k => k === `${id}#${n}.${v}`) && !(v === 'press' && t.stop)) never.push(`${id}#${n}.${v}`); }
+console.log(`${times.length} finished, ${bad} failed; ${Math.min(...times)} to ${Math.max(...times)} s; never tried: ${never.filter(k => !/^(stub|nell_up)/.test(k)).join(' ')}`);
