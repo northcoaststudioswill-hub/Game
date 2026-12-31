@@ -7,7 +7,7 @@ export function makeWords(game, F) {
   function choose(dt) {
     H.id = ''; if (!F.on || F.rest || F.down || F.ending) return; if (F.def.kind === 'grip') { if (F.grip.held()) put('loose', p.x, p.y + 1.95, p.z); return; } const D = F.dez;
     if (D.state === 'hugged') { put('loose', p.x, p.y + 1.95, p.z); return; } if (D.state === 'hold' && !know('shove')) { put('shove', D.held.body.x, D.held.body.y + 2.05, D.held.body.z); return; }
-    if (!know('step')) for (let i = 0; i < F.men.length; i++) { const m = F.men[i], b = m.body; if (m.state === 'windup' && m.kind !== 'hug' && m.kind !== 'answer' && m.know) { const s = m.arm * 0.95; put('step', b.x - Math.cos(b.yaw) * s, b.y + 1.5, b.z + Math.sin(b.yaw) * s); return; } }
+    if (!know('step')) for (let i = 0; i < F.men.length; i++) { const m = F.men[i], b = m.body; if (m.state === 'windup' && m.kind !== 'hug' && m.kind !== 'answer' && m.know) { const s = m.arm * 0.7; put('step', b.x - Math.cos(b.yaw) * s, b.y + m.figure.height + 0.22, b.z + Math.sin(b.yaw) * s); return; } }
     const l = F.lamp(); if (D.bottle && l && l.level > 0.5) { put('lamp', l.at[0], l.at[1] - 0.35, l.at[2]); return; }
     if (!know('hold') && D.best && D.best.blocks && !D.state) { put('hold', D.best.body.x, D.best.body.y + 2.05, D.best.body.z); return; }
     if (D.quiet && D.hidden > 0.5) { quietT += dt; if (quietT > 1.5) { quietT = -99; did('quiet'); did('quiet'); } } if (!know('quiet') && D.hidden > 0.6 && !D.state && F.near) put('quiet', p.x, p.y + 1.95, p.z);
