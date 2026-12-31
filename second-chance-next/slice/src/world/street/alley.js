@@ -49,7 +49,7 @@ function east(m) {
 function end(m) {
   m.set({ chunk: 'alley' }, () => {
     const F = facade(m, [0, 0, 35, 180, -1], -2.75, 2.75, 0, 7, { tone: 0.25, shade: (x, y) => (y < 0.7 ? 0.7 : 1) });
-    F.recess(-0.1, 0.0, 2.5, 2.9, 0.13, { back: { kind: 'wall', tone: 0.33 } }); F.put(-0.1, 2.9, () => m.small(() => { for (let i = 0; i < 13; i++) { const a = -1.25 + 2.5 * i / 13, b = a + 2.5 / 13 - 0.012, k = (i + 0.5) / 13 * 2 - 1; m.quad([a, 0, 0.008], [b, 0, 0.008], [b + k * 0.09, 0.3, 0.008], [a + k * 0.09, 0.3, 0.008], { kind: 'stone', tone: 0.27 + 0.05 * ((i * 5) % 3) }); } }, 2));
+    F.recess(-0.1, 0.0, 2.5, 2.9, 0.025, { back: { kind: 'wall', tone: 0.33 } }); F.put(-0.1, 2.9, () => m.small(() => { for (const x of [-1.36, 1.25]) m.box(x, -2.9, -0.02, x + 0.11, 0, 0.05, { kind: 'wall', tone: 0.3, skip: 'nd' }); for (let i = 0; i < 13; i++) { const a = -1.25 + 2.5 * i / 13, b = a + 2.5 / 13 - 0.012, k = (i + 0.5) / 13 * 2 - 1; m.quad([a, 0, 0.008], [b, 0, 0.008], [b + k * 0.09, 0.3, 0.008], [a + k * 0.09, 0.3, 0.008], { kind: 'stone', tone: 0.27 + 0.05 * ((i * 5) % 3) }); } }, 2));
     F.text('NO WAY OUT', 0, 4.35, 0.52, { tone: 0.82, t: 0.2, worn: true, fit: 4.6 }); F.band(6.72, 0.14, 0.08); F.band(3.9, 0.1, 0.04); F.done();
     m.quad([-2.75, 7, 35], [2.75, 7, 35], [2.75, 7, 37], [-2.75, 7, 37], { kind: 'roof', tone: 0.1, n: [[0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0]] });
     /* glass in the mortar, so nobody need try it */

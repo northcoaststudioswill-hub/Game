@@ -13,7 +13,7 @@ export function roof(m) {
 }
 function skylight(m) { /* 2.6 by 2.4, not to be stood on. The stairs are under it and there is a bulb on the top landing */
   m.at(6.9, 6.4, 18.2, 0, () => {
-    m.box(-1.3, 0, -1.2, 1.3, 0.2, 1.2, { kind: 'stone', tone: 0.34, skip: 'd' }); const G = (s, k, tone, dz, group) => m.set(group ? { group } : {}, () => m.quad(...(s > 0 ? [[-1.24, 0.2 + dz, 1.16], [1.24, 0.2 + dz, 1.16], [1.24, 0.53 + dz, 0], [-1.24, 0.53 + dz, 0]] : [[1.24, 0.2 + dz, -1.16], [-1.24, 0.2 + dz, -1.16], [-1.24, 0.53 + dz, 0], [1.24, 0.53 + dz, 0]]), { kind: k, tone })); for (const s of [1, -1]) { G(s, 'pane', 0.04, 0); G(s, 'glow', 0.075, 0.004, 'tonight'); }
+    m.box(-1.3, 0, -1.2, 1.3, 0.2, 1.2, { kind: 'stone', tone: 0.34, skip: 'd' }); const G = (s, k, tone, dz, group) => m.set(group ? { group } : {}, () => m.quad(...(s > 0 ? [[-1.24, 0.2 + dz, 1.16], [1.24, 0.2 + dz, 1.16], [1.24, 0.53 + dz, 0], [-1.24, 0.53 + dz, 0]] : [[1.24, 0.2 + dz, -1.16], [-1.24, 0.2 + dz, -1.16], [-1.24, 0.53 + dz, 0], [1.24, 0.53 + dz, 0]]), { kind: k, tone })); for (const s of [1, -1]) { G(s, 'pane', 0.04, 0); G(s, 'glow', 0.048, 0.004, 'tonight'); }
     for (const x of [-1.27, 1.27]) m.quad(...(x > 0 ? [[x, 0.2, 1.16], [x, 0.2, -1.16], [x, 0.53, 0], [x, 0.53, 0]] : [[x, 0.2, -1.16], [x, 0.2, 1.16], [x, 0.53, 0], [x, 0.53, 0]]), { kind: 'paint', tone: 0.18 });
     for (const s of [1, -1]) for (let i = 0; i <= 5; i++) { const x = -1.24 + i * 2.48 / 5; m.beam([x, 0.215, s * 1.18], [x, 0.545, 0], 0.035, 0.035, { kind: 'paint', tone: 0.2 }); } m.box(-1.3, 0.52, -0.05, 1.3, 0.57, 0.05, { kind: 'iron', tone: 0.16 });
   });
