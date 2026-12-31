@@ -5,7 +5,7 @@ import { U, COMMON } from './shared.js';
 const VS = /* glsl */`varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }`;
 const FS = /* glsl */`
 varying vec3 vD; ${COMMON}
-uniform vec3 uDeep, uSea, uBright; uniform vec4 uGoal; uniform float uFlood, uScale, uHaze, uMir, uGlow, uAir, uStars; uniform vec4 skTide;
+uniform vec3 uDeep, uSea, uBright; uniform vec4 uGoal; uniform float uFlood, uScale, uHaze, uMir, uGlow, uAir, uStars, uCloud; uniform vec2 uMute; uniform vec4 skTide;
 // height and slope of the sea; long swells plus wind chop
 vec3 sea(vec2 p, float lod) {
   float t = skTime; vec3 r = vec3(0.); p *= uScale;
@@ -30,13 +30,13 @@ void main() {
   vec3 d = normalize(vD), col = skHaze(d); float H = skCauP.w - cameraPosition.y;
   if (skInSea > 1.5) { // out through the top: clear evening air above the sea, first stars, long clouds, sun on the water
     if (d.y > -.002) {
-      float s = max(dot(d, skSun), 0.); vec2 q = d.xz / (d.y + .10); float cl = texture2D(skNoise, q * vec2(.030, .075) + skTime * .0012).r * .65 + texture2D(skNoise, q * vec2(.09, .20) - skTime * .002).r * .35; cl = smoothstep(.50, .72, cl) * smoothstep(.01, .16, d.y) * smoothstep(.95, .3, d.y);
+      float s = max(dot(d, skSun), 0.); vec2 q = d.xz / (d.y + .10); float cl = texture2D(skNoise, q * vec2(.030, .075) + skTime * .0012).r * .65 + texture2D(skNoise, q * vec2(.09, .20) - skTime * .002).r * .35; cl = smoothstep(.50 - .20 * uCloud, .72 - .16 * uCloud, cl) * smoothstep(.01, .16, d.y) * smoothstep(.95, .3, d.y);
       col = mix(mix(skHor, skHorSun, pow(s, 3.)), skUp, smoothstep(0., .55, d.y)); vec2 st = floor(d.xz / (d.y + .35) * 150.); float h = fract(sin(dot(st, vec2(12.9898, 78.233))) * 43758.5); col += uStars * step(.9972, h) * smoothstep(.25, .8, d.y) * (.5 + .5 * sin(skTime * 2. + h * 900.)) * vec3(.9, .95, 1.) * .9;
-      col = mix(col, mix(skHor, skSunCol, .35 + .5 * pow(s, 2.)) * 1.05, cl * .8); col += skSunCol * (pow(s, 900.) * 9. + pow(s, 40.) * .45 + pow(s, 6.) * .14);
+      col = mix(col, mix(skHor, skSunCol, .35 + .5 * pow(s, 2.)) * (1.05 - .34 * uCloud), cl * .8); col += skSunCol * (pow(s, 900.) * 9. + pow(s, 40.) * .45 + pow(s, 6.) * .14);
     } else {
       float t = (cameraPosition.y - uAir) / -d.y; vec2 p = cameraPosition.xz + d.xz * t; float lod = 1. / (1. + t * .004); vec3 s = sea(p, lod), n = normalize(vec3(-s.y * 1.5, 1., -s.z * 1.5)); vec3 rf = reflect(d, n); float fr = .03 + .97 * pow(clamp(1. - max(dot(n, -d), 0.), 0., 1.), 5.), thin = smoothstep(-3., 4., s.x);
-      vec3 w = mix(uDeep, uSea, .25 + thin * .6); float sp = max(dot(rf, skSun), 0.); col = mix(w, mix(skHor, skUp, clamp(rf.y * 1.4, 0., 1.)), fr) + skSunCol * (pow(sp, 220.) * 5. + pow(sp, 18.) * .35); float fo = texture2D(skNoise, p * vec2(.02, .045) + n.xz * .3).g * thin; col = mix(col, uBright, smoothstep(.44, .62, fo) * .6 * lod);
-      col = mix(col, mix(skHor, skHorSun, pow(max(dot(normalize(vec3(d.x, 0., d.z)), skSun), 0.), 3.)), 1. - exp(-max(0., t - 60.) * .0016));
+      vec3 w = mix(uDeep, uSea, .25 + thin * .6); float sp = max(dot(rf, skSun), 0.); col = mix(w, mix(mix(skHor, skUp, clamp(rf.y * 1.4, 0., 1.)), uSea, uMute.x), fr) + skSunCol * (pow(sp, 220.) * 5. + pow(sp, 18.) * .35); float fo = texture2D(skNoise, p * vec2(.02, .045) + n.xz * .3).g * thin; col = mix(col, uBright, smoothstep(.44, .62, fo) * .6 * lod);
+      col = mix(col, mix(skHor, skHorSun, pow(max(dot(normalize(vec3(d.x, 0., d.z)), skSun), 0.), 3.)), 1. - exp(-max(0., t - 60. - uMute.y) * .0016));
     }
   } else if (skInSea > .5) { // inside the ocean above: light well overhead, blue-green depth, caustic veils
     float up = smoothstep(-.4, 1., d.y); col = mix(uDeep, uSea * 1.3, up);
@@ -78,7 +78,7 @@ void main() {
   #include <colorspace_fragment>
 }`;
 export function createSky(G) {
-  const u = { ...U, toneMappingExposure: { value: 1 }, uDeep: { value: new THREE.Color() }, uSea: { value: new THREE.Color() }, uBright: { value: new THREE.Color() }, uGoal: { value: new THREE.Vector4(0, 0, -9999, 1) }, uFlood: { value: 0 }, uScale: { value: .6 }, uHaze: { value: 1 }, uMir: { value: .8 }, uGlow: { value: 1 }, uAir: { value: 1e5 }, uStars: { value: 1 } };   // uStars: 1 as on the Peal, the town fades them in towards evening
+  const u = { ...U, toneMappingExposure: { value: 1 }, uDeep: { value: new THREE.Color() }, uSea: { value: new THREE.Color() }, uBright: { value: new THREE.Color() }, uGoal: { value: new THREE.Vector4(0, 0, -9999, 1) }, uFlood: { value: 0 }, uScale: { value: .6 }, uHaze: { value: 1 }, uMir: { value: .8 }, uGlow: { value: 1 }, uAir: { value: 1e5 }, uStars: { value: 1 }, uCloud: { value: 0 }, uMute: { value: new THREE.Vector2(0, 0) } };   // uCloud 0..1 draws clouds in; uMute: how much of its own colour the open sea keeps against the sky, and how many metres further until haze takes it. All three as on the Peal unless a place says otherwise. uStars: 1 as on the Peal, the town fades them in towards evening
   const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS, side: THREE.BackSide, depthWrite: false, fog: false, defines: G.quality === 'high' ? { SK_HQ: 1 } : {} });
   const dome = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 3), m); dome.frustumCulled = false; dome.renderOrder = 5; dome.name = 'sky';
   return { dome, u };

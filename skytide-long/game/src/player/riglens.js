@@ -1,0 +1,48 @@
+// THE LENS IN THE WOOD OF MASTS (Juno). camera.js asks this only where a level says  lens: 'rigging'; everywhere else nothing of it runs.
+//   He stands low in the picture, the horizon about its middle, the great mast with Finch's lamp in it as often as the way allows. If he stands still and the mast is out of the picture, it turns just far enough, slowly, and never soon after his own hand has turned it.
+//   When the wind turns it opens for a breath and looks on to what he could take now: the nearest arm, hoop or full sail before him.
+//   Hanging in a hoop or carried round on a yard the picture does not turn with him: the world turns, he moves in it.
+//   Masts and yards never push it in; the wood opens round him by itself (skSee).
+import * as THREE from 'three';
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wrap = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2)), soft = k => k * k * (3 - 2 * k), H = Math.hypot;
+export default function create(G) {
+  const next = new THREE.Vector3(), c = new THREE.Vector3(), out = { pitch: .16, dist: 11, tilt: 0, fov: 0, turn: 0, rate: 24, hold: false, look: new THREE.Vector3(), pull: new THREE.Vector3(), w: 0, push: new THREE.Vector3() };
+  let on = false, fresh = true, since = 9, has = false, slam = 9, tilt = .1, air = 0, still = 0, w = 0, home = 0, hang = 0, rest = 0, purse = .5;
+  G.events.on('wind:turn', () => { if (on) { since = 0; has = false; } }); G.events.on('ring', e => { if (on && e.kind === 'slam') slam = 0; });
+  // what he could take now: tips of the arms as they will stand, hoops on them, sails that are full, gongs
+  function choose(plan, p, yaw) {
+    const s = G.wind?.along ? 0 : 1, sp = H(p.vel.x, p.vel.z), f = sp > 3 ? Math.atan2(p.vel.x, p.vel.z) : yaw; let best = 1e9; has = false;
+    const ask = (x, y, z, plus = 0) => { const dx = x - p.pos.x, dy = y - p.pos.y, dz = z - p.pos.z, d = H(dx, dz); if (d < 5 || d > 24 || dy < -9 || dy > 13) return; const a = Math.abs(wrap(Math.atan2(dx, dz) - f)); if (a > 1.5) return; const q = d * .5 + a * 8 + Math.abs(dy) * .4 + plus; if (q < best) { best = q; has = true; next.set(x, y, z); } };
+    for (const y of plan.YARDS || []) { if (H(p.pos.x - y.pos[0], p.pos.z - y.pos[2]) < 10 && Math.abs(p.pos.y - y.pos[1]) < 1.5) continue; for (const d of y.arms) if (Math.abs(d) > 3) { const e = plan.endOf(y, s, d === y.arms[1] ? -d : d); ask(...e); } for (const h of y.hang || []) { const e = plan.endOf(y, s, h.d); ask(e[0], e[1] - h.drop, e[2], -3); } }
+    for (const q of plan.SAILS || []) if (q.wind === s) ask(...q.pos, -1); for (const q of plan.HOOPS || []) ask(...q.pos, -2); for (const q of plan.GONGS || []) ask(...q.pos, 1);
+  }
+  // a mast close before the lens is a wall in the picture: the lens steps aside, always to the side it is already on
+  function aside(plan, pos, yaw, real) {
+    const rx = -Math.cos(yaw), rz = Math.sin(yaw), fx = Math.sin(yaw), fz = Math.cos(yaw); let x = 0; for (const m of plan.MASTS || []) { if (pos.y < m[2] || pos.y > m[3]) continue; const dx = m[0] - pos.x, dz = m[1] - pos.z, f = dx * fx + dz * fz, s = dx * rx + dz * rz, wide = m[4] + 1.9 + Math.max(0, f) * .3; if (f < -.8 || f > 6.5 || Math.abs(s) > wide) continue; const k = (wide - Math.abs(s)) * clamp((6.5 - f) / 2.5, 0, 1) * clamp((f + .8) / .8, 0, 1); if (k > Math.abs(x)) x = s > 0 ? -k : k; }
+    c.set(rx * x, 0, rz * x); out.push.lerp(c, fresh ? 1 : 1 - Math.exp(-5 * real)); return out.push;
+  }
+  return {
+    out, aside, reset() { fresh = true; since = slam = 9; w = hang = 0; }, get on() { return on; }, set on(v) { on = v; },
+    step(plan, p, yaw, real, idle) {
+      const e = r => fresh ? 1 : 1 - Math.exp(-r * real), sp = H(p.vel.x, p.vel.z), cam = G.camera, vh = cam.fov * Math.PI / 360, hh = Math.atan(Math.tan(vh) * cam.aspect); since += real; slam += real; out.turn = 0;
+      const mv = p.groundMover, yard = mv && [...(G.wind?.things || [])].find(o => o.mover === mv), riding = !!yard && Math.abs(yard.s.v) > .4 || slam < .8 && since < .8, swing = p.state === 'swing'; out.hold = riding || swing;
+      home += ((G.rigging?.flying ? 1 : 0) - home) * e(1.5); if (G.rigging?.flying) { out.turn = wrap(p.yaw - yaw) * e(1.4); out.hold = true; }
+      air += ((p.grounded ? 0 : 1) - air) * e(p.grounded ? 3 : 1.6);
+      // hanging: half of the look rests on the hoop
+      const hoop = swing ? G.move?.on : null; hang += ((hoop ? 1 : 0) - hang) * e(5); if (hoop) out.pull.copy(hoop.pos); out.w = hang * .5; out.rate = riding ? 7 : 24;
+      // a breath after the wind has turned
+      if (since > .04 && since < 1.2 && !has) choose(plan, p, yaw); const go = since < 1.15 && !G.rigging?.flying ? 1 : 0; w += (go - w) * e(go ? 6 : 2.2); out.fov = 7 * w; c.set(0, 0, 0);
+      if (has && w > .02) { c.copy(next).sub(p.pos); const d = c.length(), a = wrap(Math.atan2(c.x, c.z) - yaw), over = Math.abs(a) - hh * .62; if (go && over > 0 && idle > .5 && !G.rigging?.flying) out.turn += Math.sign(a) * Math.min(over, clamp(over * 4, 0, 1.3) * real); c.multiplyScalar(Math.min(.3, 4 / d) * w); }
+      out.look.lerp(c, e(6));
+      // the great mast, and on it the lamp
+      const L = plan.NESTS?.find(n => n.id === 'finch')?.pos || [0, 76, 0], dx = L[0] - cam.position.x, dz = L[2] - cam.position.z, far = H(dx, dz), a = wrap(Math.atan2(dx, dz) - yaw), near = clamp((far - 8) / 12, 0, 1), seen = clamp((hh - Math.abs(a)) / .15, 0, 1) * near;
+      still = p.grounded && sp < 1 && Math.abs(G.input.move.x) + Math.abs(G.input.move.y) < .1 ? still + real : 0; rest += ((still > .6 ? 1 : 0) - rest) * e(still > .6 ? 1.6 : 3); const over = Math.abs(a) - hh * .72;
+      if (still > .7 && idle > 3.5 && near > .5 && over > 0 && since > 1.2) out.turn += Math.sign(a) * Math.min(over, clamp(over * 1.6, .05, .7) * clamp((still - .7) * 1.5, 0, 1) * real);
+      // running or flying it may lean towards the mast a little, out of a purse that only fills again with the metres he covers: whoever holds forward is never led in a circle
+      else if (still === 0 && idle > 1.2 && since > .5 && !out.hold && home < .1 && near > .3 && over > 0 && over < .9 && purse > 0) { const q = Math.min(over, purse, .55 * real); purse -= q; out.turn += Math.sign(a) * q; }
+      purse = Math.min(.5, purse + Math.min(sp, 14) * .011 * real);
+      const pitch = .17 + .05 * air * (p.vel.y < -4 ? 1 : 0) + .1 * home, base = .13 - .06 * air, up = Math.atan2(L[1] + 3 - cam.position.y, far) - (vh - .07) + pitch - base;
+      tilt += (base + clamp(up, 0, .15 + .11 * rest) * seen * (1 - .5 * air) - .06 * home - tilt) * e(2.4); out.tilt = tilt; out.pitch = pitch; out.dist = 11 + 2.4 * w + 4 * home; fresh = false; return out;
+    },
+  };
+}

@@ -21,19 +21,20 @@ export function makeSmall(G, tolly) {
   // the bell that stands there, and what one sees of its humming
   const put = bell.clone(true); put.visible = false; put.position.set(0, 0, 0); put.traverse(o => { o.visible = true; }); const stand = new THREE.Group(); stand.add(put); stand.visible = false; G.scene.add(stand);
   const hum = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.TorusGeometry(1, .022, 6, 44).rotateX(PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, depthWrite: false })); stand.add(m); return m; });
-  const a = V(), b = V(), c = V(); let t = 0, was = false, hop = 0;
+  const a = V(), b = V(), c = V(); let t = 0, was = false, hop = 0, scene = false;
   function scarf(e, dt, P, anchor) {
     const seg = .085, m = Math.min(dt, 1 / 40); if (e.fresh) { e.p.forEach((q, i) => { q.copy(anchor); q.y -= i * seg; e.o[i].copy(q); }); e.fresh = false; } e.p[0].copy(anchor); a.set(-P.vel.x, -P.vel.y * .7, -P.vel.z).multiplyScalar(.05); const gust = Math.sin(t * 9 + e.i * 2) * .5;
     for (let i = 1; i < e.n; i++) { const q = e.p[i], o = e.o[i]; b.subVectors(q, o).multiplyScalar(.86); if (b.length() > .5) b.setLength(.5); o.copy(q); q.add(b); q.x += (a.x + Math.cos(P.yaw) * gust * .25) * m * 2; q.z += (a.z - Math.sin(P.yaw) * gust * .25) * m * 2; q.y += (a.y - 9) * m * m * 1.2 + a.y * m; } for (let k = 0; k < 3; k++) for (let i = 1; i < e.n; i++) { b.subVectors(e.p[i], e.p[i - 1]); const l = b.length() || 1e-3; e.p[i].copy(e.p[i - 1]).addScaledVector(b, seg / l); }
     const A = e.g.attributes.position, w = (.17 - e.i * .03) / 2, sx = Math.cos(P.yaw) * w, sz = -Math.sin(P.yaw) * w; for (let i = 0; i < e.n; i++) { const q = e.p[i], k = 1 - i / e.n * .25; A.setXYZ(i * 2, q.x - sx * k, q.y, q.z - sz * k); A.setXYZ(i * 2 + 1, q.x + sx * k, q.y, q.z + sz * k); } A.needsUpdate = true; e.g.computeVertexNormals();
   }
-  return { own, stand, frame(dt, real) {
-    t += dt; const M = G.move, P = G.player, off = !!M?.off, B = M?.bellAt || null, C = P.clapper; if (off !== was) { was = off; tolly.bare = off ? 1 : 0; for (const e of ends) e.fresh = true; }
-    own.visible = off; for (const e of ends) e.m.visible = off && tolly.root.visible; stand.visible = !!B; line.visible = false;
+  // show(true): a scene has taken his bell off by itself (cine/granny.js): hair and scarf, without clapper and without the standing bell
+  return { own, stand, show(on) { if (on !== scene) for (const e of ends) e.fresh = true; scene = !!on; }, frame(dt, real) {
+    t += dt; const M = G.move, P = G.player, off = !!M?.off, B = M?.bellAt || null, C = P.clapper; if (off !== was) { was = off; scene = false; tolly.bare = off ? 1 : 0; for (const e of ends) e.fresh = true; }
+    own.visible = off || scene; for (const e of ends) e.m.visible = (off || scene) && tolly.root.visible; stand.visible = !!B; line.visible = false;
     if (B) { const k = clamp(B.k ?? 1), r = B.ring ?? 9, w = Math.exp(-r * 2.6) * Math.sin(r * 34) * .16; stand.position.copy(B.pos); stand.rotation.set(0, B.yaw || 0, 0); put.position.y = (1 - k) * .55; put.rotation.set(w, 0, Math.sin(t * 38) * .006 + w * .6); put.scale.setScalar(1 + Math.exp(-r * 6) * .08); hum.forEach((m, i) => { const u = (t * .7 + i / 3) % 1; m.scale.setScalar(.75 + u * 1.5); m.position.y = .35 + u * .15; m.material.opacity = (1 - u) * (1 - u) * .55 * k; }); }
-    if (!off) return; const root = tolly.root; root.updateMatrixWorld(true); a.set(.12, .3, -.27); kid.localToWorld(a); const anchor = c.copy(a); for (const e of ends) scarf(e, dt, P, anchor);
+    if (!off && !scene) return; const root = tolly.root; root.updateMatrixWorld(true); a.set(.12, .3, -.27); kid.localToWorld(a); const anchor = c.copy(a); for (const e of ends) scarf(e, dt, P, anchor);
     hop = damp(hop, clamp(-P.vel.y / 14, -.5, .7), 10, dt); hair.scale.set(1 - hop * .06, 1 + hop * .22, 1 - hop * .06); hair.rotation.z = Math.sin(t * 7) * .02; hair.position.y = hop * .03;
-    const home = C.state === 'home', run = clamp(P.speed / 9); clap.visible = home; clap.position.set(-.5, .3 + Math.abs(Math.sin(t * 11)) * .07 * run, -.2 - run * .1); clap.rotation.set(.5 * run + Math.sin(t * 11) * .3 * run, 0, .3);   /* he drags it along behind him */
+    if (!off) { clap.visible = false; return; } const home = C.state === 'home', run = clamp(P.speed / 9); clap.visible = home; clap.position.set(-.5, .3 + Math.abs(Math.sin(t * 11)) * .07 * run, -.2 - run * .1); clap.rotation.set(.5 * run + Math.sin(t * 11) * .3 * run, 0, .3);   /* he drags it along behind him */
     if (!home) { b.copy(P.pos); b.y += .75; line.visible = true; line.position.copy(b); a.subVectors(C.pos, b); const l = a.length() || .01; line.scale.set(1, l, 1); line.quaternion.setFromUnitVectors(UP, a.divideScalar(l)); tolly.clapper.visible = true; tolly.clapper.position.copy(C.pos); }
   } };
 }

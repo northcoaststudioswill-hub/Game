@@ -6,9 +6,9 @@
 import * as THREE from 'three';
 import { COL, CLOTH } from '../art/town.js';
 const PI = Math.PI, clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t;
-const rng = s => { s = (s * 2654435761 >>> 0) % 2147483646 + 1; return () => (s = s * 16807 % 2147483647) / 2147483647; };
+export const rng = s => { s = (s * 2654435761 >>> 0) % 2147483646 + 1; return () => (s = s * 16807 % 2147483647) / 2147483647; };
 const hash = t => { let h = 7; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
-const col = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; }, mul = (c, k) => [c[0] * k, c[1] * k, c[2] * k], mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+export const col = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; }, mul = (c, k) => [c[0] * k, c[1] * k, c[2] * k], mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 const W1 = [1, 1, 1];
 // ---------- colours: Vera's names; the tints lie on the painted materials of art/
 const WALL = { shell: COL.shell, rose: COL.rose, lilac: COL.lilac, jade: COL.jade, sky: COL.sky }, CHALK = { shell: [.12, 1.2], rose: [.30, 1.1], lilac: [.15, 1.08], jade: [.2, 1.12], sky: [.2, 1.12] }, LIME = col('#ead2cf');   // CHALK: how much white is in the lime, how bright: the lightest thing in a picture is a wall (Vera)
@@ -19,7 +19,7 @@ const BRONZE = '#5fae98';   // house bells, fish and rings: green bronze, never 
 const SAME = { metal_rust: ['shell', col('#8f5f6e')], rope: ['shell', col('#d9ab78')] }, WOOD = ['wood_dark', [1.9, 1.7, 1.45]], by = (a, b) => [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
 
 // ---------- the kit: triangles into bins, one bin per material
-class Kit {
+export class Kit {
   constructor() { this.bins = new Map(); this.panes = []; this.stack = [new THREE.Matrix4()]; this.fine = false; this.warp = null; this.root = new THREE.Matrix4(); this.v = new THREE.Vector3(); this.cast = []; this.sol = { stone: [], coral: [], wood: [] }; }
   get m() { return this.stack[this.stack.length - 1]; }
   push(p = [0, 0, 0], r = [0, 0, 0], s = 1) { const q = new THREE.Matrix4().compose(new THREE.Vector3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), Array.isArray(s) ? new THREE.Vector3(...s) : new THREE.Vector3(s, s, s)); this.stack.push(this.m.clone().multiply(q)); return this; }
@@ -355,12 +355,16 @@ function paneMaterial() {
 }
 
 export function buildHouses(G, list, { near = G.quality === 'low' ? 17 : 38, church: C = null, hall: M = null } = {}) {
-  const K = new Kit(); K.low = G.quality === 'low'; const object = new THREE.Group(), hs = list.map(norm); object.name = 'houses'; for (const h of hs) house(K, h); if (M) hall(K, M); if (C) church(K, C);
+  const K = new Kit(); K.low = G.quality === 'low'; const hs = list.map(norm); for (const h of hs) house(K, h); if (M) hall(K, M); if (C) church(K, C); return Object.assign(raise(G, K, { near }), { houses: hs });
+}
+// whatever lies in a Kit becomes meshes, panes, shadow and collision. K.house says whose each piece is; also for the ships (rigging/ships.js)
+export function raise(G, K, { near = G.quality === 'low' ? 17 : 38, name = 'house' } = {}) {
+  const object = new THREE.Group(); object.name = name + 's';
   const hat = new THREE.Group(); hat.name = 'the bell that is too big'; object.add(hat); const F = a => new THREE.BufferAttribute(new Float32Array(a), 3), stats = { far: 0, near: {}, meshes: 0, solid: 0 };
   // one mesh a material for the whole town; which houses are in it, and whether with everything that is only seen from near, says its index, written anew when he has gone or turned far enough (Joris's idea, town/pen.js)
   const who = new Map(), box = new THREE.Box3(), V = new THREE.Vector3(); for (const b of K.bins.values()) { b.cuts.at(-1).to = b.p.length / 3; for (const u of b.cuts) { let h = who.get(u.who); if (!h) who.set(u.who, h = { id: u.who, box: new THREE.Box3(), on: true, near: true, tris: 0, fine: 0 }); box.makeEmpty(); for (let i = u.from * 3; i < u.to * 3; i += 3) box.expandByPoint(V.set(b.p[i], b.p[i + 1], b.p[i + 2])); h.box.union(box); u.h = h; h[u.fine ? 'fine' : 'tris'] += (u.to - u.from) / 3; } }
   for (const h of who.values()) { h.c = h.box.getCenter(new THREE.Vector3()); h.r = h.box.getSize(V).length() / 2; }
-  for (const b of K.bins.values()) { const g = new THREE.BufferGeometry(), n = b.p.length / 3; g.setAttribute('position', F(b.p)); g.setAttribute('normal', F(b.n)); g.setAttribute('color', F(b.c)); g.setIndex(new THREE.BufferAttribute(Uint32Array.from({ length: n }, (_, i) => i), 1).setUsage(THREE.DynamicDrawUsage)); const o = b.mesh = new THREE.Mesh(g, G.art.material(b.mat, { vertexColors: true, through: 1 })); o.receiveShadow = true; o.frustumCulled = false; o.name = 'house-' + b.mat; (b.hat ? hat : object).add(o); stats.meshes++; b.p = b.n = b.c = null; }
+  for (const b of K.bins.values()) { const g = new THREE.BufferGeometry(), n = b.p.length / 3; g.setAttribute('position', F(b.p)); g.setAttribute('normal', F(b.n)); g.setAttribute('color', F(b.c)); g.setIndex(new THREE.BufferAttribute(Uint32Array.from({ length: n }, (_, i) => i), 1).setUsage(THREE.DynamicDrawUsage)); const o = b.mesh = new THREE.Mesh(g, G.art.material(b.mat, { vertexColors: true, through: 1 })); o.receiveShadow = true; o.frustumCulled = false; o.name = name + '-' + b.mat; (b.hat ? hat : object).add(o); stats.meshes++; b.p = b.n = b.c = null; }
   for (const h of who.values()) { stats.far += h.tris; stats.near[h.id] = h.fine; }
   const last = new THREE.Vector3(1e9, 0, 0), lastD = new THREE.Vector3(), D = new THREE.Vector3(); let lastC = 0;
   function see(cam) {
@@ -369,7 +373,7 @@ export function buildHouses(G, list, { near = G.quality === 'low' ? 17 : 38, chu
     for (const b of K.bins.values()) { let sig = ''; for (const u of b.cuts) sig += u.h.on && (!u.fine || u.h.near) ? 1 : 0; if (sig === b.sig) continue; b.sig = sig; const ix = b.mesh.geometry.index, a = ix.array; let k = 0; b.cuts.forEach((u, i) => { if (sig[i] === '1') for (let v = u.from; v < u.to; v++) a[k++] = v; }); b.mesh.geometry.setDrawRange(0, k); b.mesh.visible = k > 0; ix.clearUpdateRanges(); ix.addUpdateRange(0, k); ix.needsUpdate = true; }
   }
   // the shadow of all houses is thrown by few triangles that are never seen: in the picture itself nothing of them is drawn
-  { const g = new THREE.BufferGeometry(); g.setAttribute('position', F(K.cast)); const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })); o.name = 'house-shadow'; o.castShadow = true; o.frustumCulled = false; o.onBeforeShadow = () => g.setDrawRange(0, Infinity); o.onBeforeRender = () => g.setDrawRange(0, 0); object.add(o); stats.shadow = K.cast.length / 9; }
+  { const g = new THREE.BufferGeometry(); g.setAttribute('position', F(K.cast)); const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })); o.name = name + '-shadow'; o.castShadow = true; o.frustumCulled = false; o.onBeforeShadow = () => g.setDrawRange(0, Infinity); o.onBeforeRender = () => g.setDrawRange(0, 0); object.add(o); stats.shadow = K.cast.length / 9; }
   // the hands of Odd's clock: ten past eight, until the level of the clock is cleared; then a tick a second
   const hands = []; if (K.hands) for (const [a, L, w] of [[(8 + 10 / 60) / 12 * 2 * PI, .52, .13], [10 / 60 * 2 * PI, .80, .09]]) { const k = new Kit(), r = K.hands.r; k.box('shell', r * w, r * L, .04, 0, -r * .14, 0, mul(col(COL.dark), .8), { tx: .45 }); const b = k.bins.values().next().value, g = new THREE.BufferGeometry(); g.setAttribute('position', F(b.p)); g.setAttribute('normal', F(b.n)); g.setAttribute('color', F(b.c)); const o = new THREE.Mesh(g, G.art.material('shell', { vertexColors: true, through: 1 })), q = new THREE.Group(); q.applyMatrix4(K.hands.m); q.add(o); o.position.z = .13 + hands.length * .02; o.rotation.z = -a; object.add(q); hands.push({ o, a }); }
   // panes
@@ -380,8 +384,8 @@ export function buildHouses(G, list, { near = G.quality === 'low' ? 17 : 38, chu
   const windows = [], by = new Map(); for (const q of K.panes) { const lamp = q.lit > 2; if (lamp) { windows[windows.length - 1].spans.push([q.from, q.count]); continue; } const e = { id: q.house + ':' + q.n, house: q.house, pos: q.pos, w: q.w, h: q.h, color: q.bars === 4 ? '#7fae98' : COL.gold, lit: false, early: q.lit === 2 ? .3 : q.lit, k: 0, spans: [[q.from, q.count]] }; if (q.lit !== 2) e.n = [q.normal[0], q.normal[2]]; windows.push(e); if (!by.has(q.house)) by.set(q.house, []); by.get(q.house).push(e); }
   const put = q => { for (const [a, n] of q.spans) lit.array.fill(q.k, a, a + n); lit.needsUpdate = true; }, busy = new Set(), c = new THREE.Vector3(), set = (q, on, now) => { if (q.lit === on && !now) return; q.lit = on; if (now) { q.k = on ? 1 : 0; put(q); } else { busy.add(q); G.events?.emit('town:window', { id: q.id, house: q.house, on }); } };
   // collision: one mesh per ground, never drawn
-  const solids = Object.entries(K.sol).filter(([, a]) => a.length).map(([surface, a]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', F(a)); g.computeVertexNormals(); const o = new THREE.Mesh(g); o.name = 'house-solid-' + surface; o.userData.surface = surface; o.userData.camIgnore = true;   /* the lens may stand in a house, it opens round him (Juno) */ if (surface === 'coral') o.userData.oneWay = true;   /* a roof carries from above and lets him through from below, or he hangs under the eaves for ever (Moss) */ stats.solid += a.length / 9; return o; });
-  return { object, hat, tick(n) { const e = Math.floor(n) + Math.min(1, (n % 1) * 5); if (hands.length) { hands[1].o.rotation.z = -(hands[1].a + e * PI / 30); hands[0].o.rotation.z = -(hands[0].a + e * PI / 360); } }, windows, solids, stats, material: pm, houses: hs, set,
+  const solids = Object.entries(K.sol).filter(([, a]) => a.length).map(([surface, a]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', F(a)); g.computeVertexNormals(); const o = new THREE.Mesh(g); o.name = name + '-solid-' + surface; o.userData.surface = surface; o.userData.camIgnore = true;   /* the lens may stand in a house, it opens round him (Juno) */ if (surface === 'coral') o.userData.oneWay = true;   /* a roof carries from above and lets him through from below, or he hangs under the eaves for ever (Moss) */ stats.solid += a.length / 9; return o; });
+  return { object, hat, tick(n) { const e = Math.floor(n) + Math.min(1, (n % 1) * 5); if (hands.length) { hands[1].o.rotation.z = -(hands[1].a + e * PI / 30); hands[0].o.rotation.z = -(hands[0].a + e * PI / 360); } }, windows, solids, stats, material: pm, set,
     light(id, n = null, on = true, now = false) { (by.get(id) || []).forEach((q, i) => { if (n == null || i === n) set(q, on, now); }); },
     frame(dt) { pm.userData.u.uT.value += dt; for (const q of busy) { const t = q.lit ? 1 : 0; q.k = clamp(q.k + Math.sign(t - q.k) * dt * 1.4); if (Math.abs(q.k - t) < .01) { q.k = t; busy.delete(q); } put(q); } see(G.camera); },
     dispose() { object.traverse(o => o.geometry?.dispose()); for (const s of solids) s.geometry.dispose(); pm.dispose(); object.removeFromParent(); } };

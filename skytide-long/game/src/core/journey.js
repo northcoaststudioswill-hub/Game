@@ -3,6 +3,7 @@
 //   S.road = { at, town: [x, y, z, yaw], post: { id, i, pos, yaw }, gift, kept: { id: { key: value } } } in the save. at = where 'Continue' leads: a place of the first stretch (it begins anew, as in 1.0), 'gift', 'town', or a level behind a door at its last post
 //   G.journey.keep(id, key, value), kept(id, key)   what was found in a level survives leaving it.   Event 'road:resume' { id, i } when he comes back at post i
 import { LEVELS } from './game.js';
+import * as RIG from '../rigging/plan.js';
 export const DOORS = { rigging: 'rigging' };          // which door has a real level behind it; all others lead to the terrace (levels/beyond.js)
 export const FAR = ['town', 'beyond', 'rigging', 'scales'];
 export default function createJourney(G) {
@@ -14,11 +15,11 @@ export default function createJourney(G) {
   const lessons = () => Object.assign(S.settings.learned ??= {}, { move: true, jump: true, throw: true, slam: true });   // whoever is this far has the first stretch behind him
   async function town(from = null, { at = null } = {}) { lessons(); G.town.from = from; await G.game.startLevel('town'); if (at) stand(at.slice(0, 3), at[3]); }
   function stand(p, yaw) { G.events.emit('cine:none', {}); G.player.teleport(new G.THREE.Vector3(...p), yaw); G.cam.yaw = yaw; G.cam.snap?.(); }
-  async function level(id, anew) { const p = anew ? null : R().post; if (anew) delete R().post; lessons(); await G.game.startLevel(id); if (p?.id === id) { G.game.checkpoint.pos.set(...p.pos); G.game.checkpoint.yaw = p.yaw; stand(p.pos, p.yaw); G.events.emit('road:resume', { id, i: p.i }); } }
+  async function level(id, anew, at = null) { const p = at ? { id, i: at.i, pos: at.pos, yaw: at.yaw || 0 } : anew ? null : R().post; if (anew) delete R().post; lessons(); await G.game.startLevel(id); if (p?.id === id) { G.game.checkpoint.pos.set(...p.pos); G.game.checkpoint.yaw = p.yaw; stand(p.pos, p.yaw); G.events.emit('road:resume', { id, i: p.i }); } }
   // a scene of cine/: function (G) that returns a promise, or function (G, done)
   const scene = f => new Promise((ok, no) => { try { const r = f(G, ok); if (f.length < 2) Promise.resolve(r).then(ok, no); else r?.catch?.(no); } catch (e) { no(e); } });
   const J = {
-    through, far, get busy() { return busy; }, get road() { return R(); },
+    through, far, doors: DOORS, get busy() { return busy; }, get road() { return R(); },
     keep(id, key, v) { ((R().kept ??= {})[id] ??= {})[key] = v; save(); }, kept: (id, key) => { const k = R().kept?.[id]; return key ? k?.[key] : k || {}; },
     // where 'Continue' leads
     get started() { return !!(R().at && R().at !== 'mesas') || S.unlocked > 1 || !!S.levels.mesas?.done; },
@@ -26,10 +27,10 @@ export default function createJourney(G) {
     names: { gift: '', town: 'The Town', beyond: '', rigging: 'The Rigging', scales: 'The Scales' },
     takes: id => id === 'gift' || far(id),
     // called by the menus (ui/index.js go), its wave is already over the picture
-    async enter(id, { anew = false } = {}) {
+    async enter(id, { anew = false, at = null } = {}) {
       if (id === 'gift') { await G.game.startLevel('mesas', { keepState: true }); G.game.state = 'boot'; G.game.setState('ending'); return; }
       if (id === 'town') return town(null, { at: anew ? null : R().town });
-      try { return await level(id, anew); } catch (e) { console.warn('no level here yet', id, e); G.town.from = Object.keys(DOORS).find(d => DOORS[d] === id) || id; return G.game.startLevel('beyond'); }
+      try { return await level(id, anew, at); } catch (e) { console.warn('no level here yet', id, e); G.town.from = Object.keys(DOORS).find(d => DOORS[d] === id) || id; return G.game.startLevel('beyond'); }
     },
     toTown: () => through(() => town(DOORS[G.game.levelId] || G.game.levelId === 'scales' ? G.game.levelId : G.town.from)),
     // the first minute; false = there is no scene of our own yet, the menu then shows the opening of 1.0
@@ -42,7 +43,7 @@ export default function createJourney(G) {
       await G.seam?.close(420); G.chars.story?.stop?.(); R().gift = true; R().at = 'town'; delete R().town; save(); await town(); G.seam?.cover(500);
     },
     // Start anywhere: every point of this edition, always open. It changes nothing he has won, only where 'Continue' leads
-    anywhere() { const go = (id, o) => ({ id, ...o }); return [['The beginning', go('first')], ['Coral Mesas', go('mesas')], ['Wreck Graveyard', go('wrecks')], ['Lantern Deep', go('deep')], ['Kelp Cathedral', go('cathedral')], ['The Grand Hermit', go('hermit')], ['The sea comes home', go('gift')], ['The town, first time', go('town', { anew: true, again: true })], ['The Rigging', go('rigging', { anew: true })], ...(J.extra || [])]; },
+    anywhere() { const go = (id, o) => ({ id, ...o }); return [['The beginning', go('first')], ['Coral Mesas', go('mesas')], ['Wreck Graveyard', go('wrecks')], ['Lantern Deep', go('deep')], ['Kelp Cathedral', go('cathedral')], ['The Grand Hermit', go('hermit')], ['The sea comes home', go('gift')], ['The town, first time', go('town', { anew: true, again: true })], ['The Rigging', go('rigging', { anew: true })], ...(RIG.START || []).map((p, i) => [`The Rigging: ${p.name}`, go('rigging', { anew: true, at: { i: p.i ?? i, pos: p.pos, yaw: p.yaw } })]), ['The Scales: a grey sketch', go('scales', { anew: true })], ...(J.extra || [])]; },
     async anywhereGo(o) { if (o.again) G.events.emit('cine:again', { id: o.id }); await J.enter(o.id, o); },
     // THE FIRST PRESS. A browser gives no sound before it: so all stands still behind the cover until somebody presses anything; then the sea falls away, with sound. The press is used up
     cover() {

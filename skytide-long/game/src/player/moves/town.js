@@ -8,7 +8,7 @@
 //   he tows a thing        | throws it              | (held) let go: throws it        | on foot he slides with it, in the air it stays behind | leaves the bell, the thing stays there
 //   hangs in a hoop        | (held) let go: flies   | lets go (rope is taken)         | lets go                    | lets go, the bell stays on
 //   without his bell       | he to the bell         | the bell to him                 | the bell to him            | the bell to him
-//   L and R do nothing where nothing is marked, the wheel button looks ahead, as in 1.0. Held for ever, no pull button ever leaves the bell.
+//   L and R do nothing where nothing is marked, the wheel button looks ahead, as in 1.0; without his bell they call it like the others. Held for ever, no pull button ever leaves the bell.
 export default function create(G) {
   const hook = () => G.moves.all.hook, bell = () => G.moves.all.bell, pull = () => G.moves.all.pull, may = () => bell().off || (G.game.level?.move === 'town' && G.town && G.game.levelId === 'town' ? !!G.town.met('hole') : true);
   let hung = false;   // the drop button went down while he hung: until it is let go it only lets go of the hoop, it never leaves the bell

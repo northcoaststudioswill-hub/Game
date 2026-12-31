@@ -4,6 +4,7 @@ import { createBank } from './instruments.js';
 import { playTrack, trackInstruments, TRACKS } from './score.js';
 import STEMS from './stems.js';
 import createTownSound, { TRACK as TOWN } from './town.js'; TRACKS.town = TRACKS.beyond = TOWN;   // the first town plays itself (Finn)
+import createScenes from './scenes.js'; import createRiggingSound, { TRACK as RIG } from './rigging.js'; TRACKS.rigging = RIG;   // the first minute, the gift, the wood of masts (Finn)
 const URL_ = n => new URL(`../../assets/audio/${n}.mp3`, import.meta.url).href;
 const FILES = ['clank', 'shellbreak', 'slam', 'step_sand', 'step_stone', 'step_wood', 'throw', 'zip', 'splash', 'column', 'tell_snapper', 'tell_charger', 'tell_spitter', 'tell_drifter', 'tell_puffer', 'spit', 'greatbell', 'boss_step', 'boss_roar', 'boss_crack', 'whale'];
 const LAZY = ['seareturn', 'floodrise', 'amb_mesas', 'amb_wrecks', 'amb_cathedral'];
@@ -176,7 +177,7 @@ export default function create(G) {
       flushRing(); const P = G.player, st = G.game?.state; if (!P || !E) return;
       if (pendingSilence && (pendingSilence.in -= real) <= 0) { A.silence(pendingSilence.time + 1); pendingSilence = null; } if (silenced && (silentTimer -= real) <= 0) A.silence(0);
       tMuffle = Math.max(0, tMuffle - real); const sub = st === 'paused' ? .62 : st === 'dead' ? .5 : tMuffle > 0 ? .45 : P.state === 'swim' ? 0 : P.health === 1 && st === 'playing' ? .3 : muffle; if (Math.abs(sub - (A._m ?? -1)) > .01) { A._m = sub; E.muffle(sub, .12); }
-      Town.engine(E); Town.frame(dt, real);
+      Town.engine(E); Town.frame(dt, real); Scenes.engine(E); Scenes.frame(real); Rig.engine(E); Rig.frame(dt, real);
       heat = Math.max(0, heat - real * .09); const sp = Math.hypot(P.vel.x, P.vel.z), want = Math.min(1, heat + Math.min(.55, (P.chain || 0) * .11) + (sp > 5 ? .22 : 0)); A.intensity = (A.intensity || 0) + (want - (A.intensity || 0)) * Math.min(1, real * (want > (A.intensity || 0) ? 3 : .5)); if (((A._i = (A._i || 0) + real)) > .25) { A._i = 0; if (G.peal?.active) heat = Math.max(heat, Math.min(.8, 1 - G.peal.water / 30)); if (flood && G.combat.flood?.on) flood.g.gain.setTargetAtTime(.1 + .55 * Math.max(0, Math.min(1, 1 - (P.pos.y - G.combat.flood.y - 3) / 16)), ctx.currentTime, .4); mus?.intensity(G.game.levelId === 'hermit' ? Math.max(A.intensity, A.phase * .3) : A.intensity); }
       // whoever is glad (Nia's crabs) dances in time: a soft tick on every half beat of the music, louder the more they are
       if (mus?.t0 && mus.beat && st === 'playing') { const h = Math.floor((ctx.currentTime - mus.t0) / mus.beat * 2); if (h !== A._h) { A._h = h; const n = G.chars.life?.where?.()?.glad || 0; if (n) E.hiss(h % 2 ? 2600 : 1900, 1400, .035, { gain: .035 + .012 * Math.min(6, n), pan: h % 2 ? .35 : -.35, wet: .1 }); } }
@@ -197,7 +198,7 @@ export default function create(G) {
   const quietDown = () => ctx?.suspend(), wake = () => { if (!document.hidden) ctx?.resume(); };
   document.addEventListener('visibilitychange', () => document.hidden ? quietDown() : wake()); addEventListener('pagehide', quietDown); addEventListener('pageshow', wake);
 
-  const Town = A.town = createTownSound(G, A); TOWN.play = Town.music;
+  const Town = A.town = createTownSound(G, A); TOWN.play = Town.music; const Scenes = A.scenes = createScenes(G, A, Town), Rig = A.rigging = createRiggingSound(G, A, Town); RIG.play = Rig.music;
   const on = (n, f) => G.events.on(n, f), sfx = A.sfx; let stepN = 0;
   const levelMusic = () => G.game.levelId;
   on('level:start', ({ id }) => { if (!quiet && !small && id !== 'hermit' && G.game.state !== 'title') setTimeout(() => load('mus_breach_calm'), 6000); A.phase = 0; heat = 0; flood?.stop(.5); flood = null; A.silence(0); ambience(id); if (G.game.state === 'title' || G.game.state === 'boot') A.music('title'); else A.music(id); });
@@ -305,7 +306,7 @@ export default function create(G) {
     // the Hermit takes the bell (Vera): first only something very large that breathes, then two claws round the brass
     else if (st === 'shadow') { sfx('boss_roar', { gain: .3, rate: .4 }); live(() => { E.tone(74, 50, 1.1, { gain: .3, attack: .35 }); E.hiss(420, 140, 1.1, { gain: .14, attack: .5 }); }); }
     else if (st === 'claw') { sfx('clank', { gain: 1.2, rate: .5 }); after(.13, () => { sfx('clank', { gain: 1, rate: .42 }); sfx('step_metal', { gain: 1.4, rate: .6 }); }); }
-    else if (st === 'lamp') { live(() => E.tone(1500, 520, .7, { gain: .05, attack: .1, wet: .6 })); after(.72, () => { sfx('step_metal', { gain: .7, rate: 1.7 }); say(7, { inst: 'box', gain: .2 }); }); after(2.3, () => { live(() => E.hiss(1800, 300, .5, { gain: .07, attack: .02 })); say(2, { inst: 'box', gain: .13 }); }); }
+    else if (st === 'lamp' && Scenes.dark) { /* with her he never sees the lamp; that is her line now */ } else if (st === 'lamp') { live(() => E.tone(1500, 520, .7, { gain: .05, attack: .1, wet: .6 })); after(.72, () => { sfx('step_metal', { gain: .7, rate: 1.7 }); say(7, { inst: 'box', gain: .2 }); }); after(2.3, () => { live(() => E.hiss(1800, 300, .5, { gain: .07, attack: .02 })); say(2, { inst: 'box', gain: .13 }); }); }
     // the bridge into High Tide: he turns his bell over, sits down in it, laughs, and the sea lifts him like a cork
     else if (st === 'bridge') { crossing = true; E?.duck(.55, 5); load('floodrise'); } else if (st === 'flip') { sfx('step_metal', { gain: 1.8, rate: .62 }); live(() => E.tone(250, 470, .5, { type: 'triangle', gain: .13, attack: .1 })); after(.55, () => { sfx('clank', { gain: .45, rate: .7 }); sfx('land', { gain: .5 }); }); after(.95, () => { say(7, { inst: 'box', gain: .26 }); say(9, { inst: 'box', gain: .26, at: .1 }); }); }
     else if (st === 'up2') { sfx('column', { gain: 1.4 }); sfx('splash', { gain: .9 }); live(() => { E.tone(130, 820, 2.6, { type: 'triangle', gain: .15, attack: .4, wet: .5 }); for (let i = 0; i < 16; i++) E.tone(300 + i * 45, 620 + i * 70, .08, { gain: .06, at: i * .15 + Math.random() * .05, pan: Math.random() - .5 }); for (let i = 0; i < 8; i++) say(i + 1, { gain: .12 + i * .012, at: .3 + i * .24, pan: i % 2 ? .4 : -.4 }); }); }
@@ -318,7 +319,7 @@ export default function create(G) {
     else if (st === 'up') [4, 5, 6, 7].forEach((d, i) => say(d, { gain: .4, at: [0, .34, .5, .68][i] }));   // the theme's first four notes, on Tolly's own bell
     else if (st === 'end') { A.silence(0); pendingSilence = null; flood?.stop(.5); flood = null; A.setMuffle(.12); if (G.game.state === 'title') A.music('title'); }
     else if (st === 'home') { A.setMuffle(.12); if (!amb && E) load('amb_mesas').then(() => { amb ??= E.air('amb_mesas', .4, 2); }); }
-    else if (st === 'answer') { if (crossing) sfx('greatbell', { gain: .8 }); say(5 + (e.n || 0) % 6, { gain: .32, pan: e.pan || 0 }); } if (st === 'end') crossing = false; });
+    else if (st === 'answer' && !Scenes.hush) { if (crossing) sfx('greatbell', { gain: .8 }); say(5 + (e.n || 0) % 6, { gain: .32, pan: e.pan || 0 }); } if (st === 'end') crossing = false; });
   // his bell is too big for him (Lou): it slips over his eyes, tock, and he pushes it up again. 'cine:bell' {step: slip | up | down ...}
   on('cine:bell', e => live(() => { if (e.step === 'slip') { E.tone(430, 300, .07, { type: 'triangle', gain: .2 }); E.hiss(1500, 700, .03, { gain: .1 }); } else if (e.step === 'down') { if (e.who === 'hide') { for (let i = 0; i < 9; i++) E.tone(i % 2 ? 310 : 260, 200, .045, { type: 'triangle', gain: .09, at: .2 + i * .068, wet: .05 }); }   /* only two boots are left, and the knees */ E.tone(380, 240, .12, { type: 'triangle', gain: .13 }); E.hiss(1200, 500, .05, { gain: .07 }); } else if (e.step === 'up') { E.tone(300, 520, .16, { type: 'triangle', gain: .1, attack: .04 }); } else if (e.step === 'stamp') { sfx('land', { gain: .7 }); sfx('step_metal', { gain: .8, rate: .9 }); } else if (e.step === 'float') [7, 9, 11].forEach((d, i) => say(d, { inst: 'box', gain: .2, at: i * .12 })); }));
   // the finale (Knox's events): the shell opens and the music goes; inside, every good swing tolls lower and wider;

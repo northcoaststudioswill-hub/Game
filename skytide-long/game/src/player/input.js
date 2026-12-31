@@ -19,7 +19,7 @@ export default function create(G) {
   // THREE MOVES TOGETHER (G.move.shares: town, rigging): a press on a pull button is decided ONCE, when it goes down. Something loose is marked: it pulls. Nothing marked: it does what this button did in 1.0 (Y and LB drop, L and R nothing, the wheel looks ahead).
   // It stays what it was until it is let go. A drop that came from a pull button is `quick`: held for ever it never leaves the bell; that is only ever the drop button itself (Pip, Esme, Juno)
   const ten = (base, own, c) => ['jump', 'throw', 'slam'].find(n => own?.[n] != null ? own[n] === c : base[n].includes(c) && !Object.entries(own || {}).some(([k, v]) => k !== 'pull' && v === c)) || null; let owner = null;
-  function settle(B, was) { let quick = false; if (!B.pull) owner = null; else if (!owner) { owner = !G.move?.shares || G.move.ready ? 'pull' : was || 'none'; if (owner === 'look') G.cam?.recenter?.(); } if (owner && owner !== 'pull') { B.pull = false; if (owner === 'slam') { quick = !B.slam; B.slam = true; } else if (owner === 'throw' || owner === 'jump') B[owner] = true; } I.slam.quick = quick; return B; }
+  function settle(B, was) { let quick = false; if (!B.pull) owner = null; else if (!owner) { owner = !G.move?.shares || G.move.ready ? 'pull' : G.move.off ? 'slam' : was || 'none'; /* without his bell every pull button calls it */ if (owner === 'look') G.cam?.recenter?.(); } if (owner && owner !== 'pull') { B.pull = false; if (owner === 'slam') { quick = !B.slam; B.slam = true; } else if (owner === 'throw' || owner === 'jump') B[owner] = true; } I.slam.quick = quick; return B; }
   const onUI = e => !!e.target?.closest?.('button,input,select,a,[data-ui],[role=button],[role=slider]');
 
   addEventListener('keydown', e => {

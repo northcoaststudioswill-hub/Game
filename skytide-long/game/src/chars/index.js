@@ -17,7 +17,7 @@ export default function create(G) {
   const track = c => { const d = c.dispose; live.add(c); c.dispose = () => { live.delete(c); d?.call(c); }; return c; };
   return {
     home, prologue: () => story.prologue(), epilogue: () => story.epilogue(), bridge: () => story.bridge(), story, get storyOn() { return story.on; },
-    tolly, ghost: () => makeGhost(G), angler: () => makeAngler(G),
+    tolly, small, ghost: () => makeGhost(G), angler: () => makeAngler(G),
     // wardrobe: pearls banked = sum of the best pearls of every level
     finishes: FINISHES.map(({ id, name, cost }) => ({ id, name, cost })), get pearlsBanked() { return Object.values(G.save.data.levels || {}).reduce((s, l) => s + (l.pearls || 0), 0); },
     setFinish(id) { return tolly.setFinish(id).id; }, get finish() { return tolly.finish; },
