@@ -16,7 +16,7 @@ export function makeOpening(game, F) {
     get stage() { return stage; }, get on() { return stage !== ''; }, get dark() { return dark; }, get pull() { return pull; }, get hint() { return hint > 0; },
     /* the night from its first frame. front: wait for Start */
     begin(d, front) {
-      D = d; dark = 0; halt = 0; nudged = false; pull = 0; hint = 0; render.look.drain = 0; talk.hushed = true; gone = []; for (const id of D.not_yet || []) { const q = act.things().find(z => z.id === id); if (q) { gone.push(q); act.remove(id); } }
+      D = d; dark = halt = pull = hint = was = goat = n = 0; nudged = false; render.look.drain = 0; talk.hushed = true; gone = []; for (const id of D.not_yet || []) { const q = act.things().find(z => z.id === id); if (q) { gone.push(q); act.remove(id); } }
       const M = game.content.minutes[D.minute]; for (const f of M.figures) if (D.there.includes(f.id)) { const g = people.make(f.cast, 'tonight', [f.at[0], f.at[1], f.at[2], (f.yaw || 0) * Math.PI / 180], 'then:' + f.id); g.pose(f.pose_wanted && people.hasPose(f.pose_wanted) ? f.pose_wanted : f.pose || 'still'); if (f.hands) g.hands(f.hands); }
       if (game.rules.verbs.has('hat')) game.rules.run('hat on'); grab = null; if (!game.content.fights.grip) { grab = people.make('heavy', 'tonight', [D.man.hides[0], D.man.hides[1], D.man.hides[2], D.man.hides[3] * Math.PI / 180], 'grabber'); grab.pose('still'); } player.hold('opening'); cam.shot(D.frame, 0); if (front) go('front'); else O.start();
     },
