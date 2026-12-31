@@ -39,7 +39,7 @@ export const MEN = {
   gap: [0.7, 1.3], pairLag: 0.3, blocksThen: 2,
   hug: { time: 1.9, hurt: 9, blows: 3 },
   /* what it costs a man's nerve */
-  wall: 4, man: 3, thing: 4.5, thrown: 3, friend: 6, heard: 1, friendDown: 2.5, whiff: 0.4, block: 0.12, dark: 0.45, darkAfter: 1.2, upAgain: 3.2, late: 58, tired: 2.4, steady: 1.5, steadyAfter: 1.4,
+  wall: 4, man: 3, thing: 4.5, thrown: 3, friend: 6, heard: 1, friendDown: 2.5, whiff: 0.4, block: 0.12, dark: 0.45, darkAfter: 1.2, upAgain: 3.2, late: 52, tired: 2.6, steady: 1.5, steadyAfter: 1.4,
   match: { after: 3.2, strike: 0.7, burn: 2.7, light: 3.3 }, blindEvery: 1.3, sorry: 3.2,
   noise: { run: 7.5, walk: 2.1, boots: 2.2, step: 3.2, blow: 7, crash: 12, glass: 18, scuffle: 5 }
 };
