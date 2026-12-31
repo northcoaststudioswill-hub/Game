@@ -1,3 +1,5 @@
+> **STOP. This file gives away the story, right to the end.** It is the finished game's own notes, kept for the people building the new one.
+
 # Second Chance: changelog
 
 ## v1.1.0 (Dec 22 2026): the city, lived in
@@ -238,7 +240,7 @@ The last night of the week. This entry is kept spoiler-free on purpose.
 
 ## v0.53.0 (Nov 30 2026): more to do on Friday, Wednesday and Thursday
 
-Three new side cases (Coben-sized: somebody with a problem, a thing to find, a liar, and a turn at the end, each with
+Three new side cases (somebody with a problem, a thing to find, a liar, and a turn at the end, each with
 SMART or STRAIGHT answers and Teddy to call in), two new wagers, and a room to explore.
 - **Friday: THE PHOTOGRAPH.** Iggy Marsh shoots the rain on Ferry Street. Tonight he got Halloran Alley at 11:46, heard
   the shots, ran, and dropped his plate holder. It's halfway down the alley, empty; Sal at the bait shack got there
@@ -359,7 +361,7 @@ mean.
 - **Teddy knew the judge.** Once Abernethy has named him, ask Teddy: he sat at Judge Pell's retirement dinner, where the
   judge toasted "the House, that keeps its books, and keeps its friends"; Teddy asked which house, and a grey hat
   walked him to his car. Conclusion: THE JUDGE WAS THE HOUSE'S FRIEND.
-- **Every night ends on a turn in the case**, the way a Coben chapter does: Friday on what happens to an account after it
+- **Every night ends on a turn in the case**, the way a good thriller chapter does: Friday on what happens to an account after it
   falls due, Saturday on the name Josie wrote in herself (and, if Dez read Nell's log, "I don't believe in
   coincidences. I believe in clocks"), Sunday on the road to the house, Monday on the page he didn't turn, Tuesday on
   the second name. (A night's ending can now take an extra shot from elsewhere: `SC.cineAppend`.)
@@ -369,7 +371,7 @@ mean.
 
 ## v0.48.0 (Nov 30 2026): SEVEN HOURS EARLIER, its own sound and movement, and two more cases
 
-- **A new prologue, SEVEN HOURS EARLIER**, told like a Harlan Coben episode. NEW GAME opens cold on Dez's body in
+- **A new prologue, SEVEN HOURS EARLIER**, told like an episode of a thriller. NEW GAME opens cold on Dez's body in
   Halloran Alley at 11:47 ("The night I died, I was on time for once"), a red coat at the end of the alley, the title,
   and then FRIDAY, 4:12 PM. The afternoon is Dez alive, on his rounds, with Nell on the radio, and it teaches the game
   as it goes:

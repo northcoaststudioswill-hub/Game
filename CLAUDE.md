@@ -55,3 +55,5 @@ When in doubt about whether something is relevant: it is probably not. Ask.
   decide, build, test, write it down and show the result, instead of the decision cards used on the finished game.
   That trust covers this folder and branch only: still no changes to the finished game, other games or `main`.
 - The writing already carries that inspiration. Build on the voice that is there; do not flatten it.
+- Story secrets and the studio's full notes are packed in `second-chance-next/design/sealed.txt` (its second line says
+  how to open it). DIRECTION.md inside it is the decision everything is built to. Do not unpack it into the repository.
