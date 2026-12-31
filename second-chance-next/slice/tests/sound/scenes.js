@@ -6,6 +6,8 @@ let clock = 0;
 export const SCENES = {
   /* the bot, from the first press, for as long as there is */
   first: () => makeBot(new Map(), 2).night(), hour: seed => makeBot(new Map(), seed || 2).night({ from: 'satchel' }), talk: () => makeBot(new Map(), 3).night({ from: 'door' }), roof: () => makeBot(new Map(), 3).night({ from: 'roof' }), ride: () => makeBot(new Map(), 4).night({ from: 'car' }), last: () => makeBot(new Map(), 3).night({ from: 'three' }),
+  /* the first half minute with no front page: the run, the coat, the alley, the shot, and what is left of the band */
+  start: () => { S.goto('opening'); const O = g.flow.opening; wait(4); for (let i = 0; i < 400; i++) { if (O.stage === 'held') { tap('hit'); wait(0.12); } else if (O.stage === 'run') S.walk([0, 0, 6.6], 1, 0.5); else if (O.stage === 'loose') S.walk(g.player.body.x < -2 && g.player.body.z < 12 ? [0, 0, 8] : [0, 0, 34], 0.5, 0.3); else wait(0.25); } },
   /* nobody presses anything: does it go quiet, one at a time */
   alone: () => { S.goto('told'); put(0, 0, 8, 0); face(90); for (;;) wait(1); },
   /* the rain on everything: road, awning, tin, alley, iron, roof; then the sign and the river */
