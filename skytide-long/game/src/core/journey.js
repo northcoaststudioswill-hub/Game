@@ -8,6 +8,8 @@ export const DOORS = { rigging: 'rigging', scales: 'scales' };          // which
 export const FAR = ['town', 'beyond', 'rigging', 'scales'];
 export default function createJourney(G) {
   const S = G.save.data, R = () => S.road ??= {}, wait = ms => new Promise(r => setTimeout(r, G.TEST ? 0 : ms)), PAINT = globalThis.requestAnimationFrame, painted = async n => { if (!G.TEST) while (n-- > 0) await new Promise(r => PAINT(r)); }, save = () => G.save.write();
+  // AN OLDER SAVE (skytide.html, 31 December). There the market door led to a terrace, or to a grey sketch, and both counted as done. Now the Scales are real: they are open and still to be done, and a post of the sketch is forgotten. All else stays
+  if ((S.road?.v || 0) < 2) { if (S.road?.at) { delete S.town?.done?.scales; delete S.levels.scales; if (S.road.post?.id === 'scales') delete S.road.post; } R().v = 2; }
   let busy = false, fresh = false, tick = 0; const far = id => FAR.includes(id ?? G.game?.levelId), known = id => LEVELS.includes(id) || far(id);
   const veil = document.createElement('div'); veil.style.cssText = 'position:fixed;inset:0;z-index:40;pointer-events:none;opacity:0;transition:opacity .28s ease-in;background:radial-gradient(circle at 50% 45%,#bff3e6,#2f9d94 55%,#0b4a4f)'; document.body.append(veil);
   // through a sheet of sea: it closes, the place changes, it opens

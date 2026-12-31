@@ -1,5 +1,6 @@
 // FINCH AT HOME (Pip). As soon as the Rigging is done he stands at Bru's table, where a loaf has lain for him the whole time. He eats, he looks at her, and he is a little too long for every chair.
 // The first time one comes near the two of them, one hears how she says hello (words.js BETWEEN: bru, finch). After that he talks like everybody else.
+import { onePiece } from '../art/onepiece.js'; const one = f => { onePiece(f.group); return f; };   // fourteen pieces in one draw a material (Hana)
 import * as THREE from 'three';
 import { createFinch } from '../chars/finch.js';
 import { createBubble } from './bubble.js';
@@ -10,9 +11,9 @@ export default function (K, G, plan) {
   const at = new THREE.Vector3(31.7, 9, -5), yaw = 2.2; K.entity({ type: 'townfinch', pos: at.toArray() });
   G.spawners.townfinch = () => {
     const o = new THREE.Group(); o.position.copy(at); const me = { pos: at, top: 2.75, r: .5 }; let road = -1, wait = 0, lost = 0, sp = 0, f = null, bub = null, near = 0, quiet = 0, talkT = 0, script = null, step = 0, t = 0, turn = yaw;
-    const home = () => { if (f || !G.town?.done('rigging')) return; const g = G.physics?.groundAt?.(at.x, at.y + 1.5, at.z, 4)?.point.y; if (g !== undefined) at.y = o.position.y = g; f = createFinch(G); f.pose('stand').snap(); f.group.rotation.y = yaw; o.add(f.group); f.lamp.visible = false; bub = createBubble(G); };
+    const home = () => { if (f || !G.town?.done('rigging')) return; const g = G.physics?.groundAt?.(at.x, at.y + 1.5, at.z, 4)?.point.y; if (g !== undefined) at.y = o.position.y = g; f = one(createFinch(G)); f.pose('stand').snap(); f.group.rotation.y = yaw; o.add(f.group); f.lamp.visible = false; bub = createBubble(G); };
     const open = (l, sec) => { bub.open(me, l, 'Finch'); talkT = sec; G.events.emit('town:talk', { id: 'finch', lines: l }); }, off = G.events.on('town:clear', home), off2 = G.events.on('town:talk', e => { if (e.id === 'bru' && !script) quiet = Math.max(quiet, 5); });
-    if (!G.town?.done('rigging') && G.town?.from === 'rigging' && G.save.data.levels?.rigging?.done) { const s = plan.BACK.rigging.pos; f = createFinch(G); f.pose('stand').snap(); f.lamp.visible = false; o.add(f.group); bub = createBubble(G); road = 0; wait = 3.6; me.pos = new THREE.Vector3(s[0] - .1, 2, s[2] - 3.3); o.position.copy(me.pos); turn = Math.atan2(31 - me.pos.x, -8 - me.pos.z); } else home();
+    if (!G.town?.done('rigging') && G.town?.from === 'rigging' && G.save.data.levels?.rigging?.done) { const s = plan.BACK.rigging.pos; f = one(createFinch(G)); f.pose('stand').snap(); f.lamp.visible = false; o.add(f.group); bub = createBubble(G); road = 0; wait = 3.6; me.pos = new THREE.Vector3(s[0] - .1, 2, s[2] - 3.3); o.position.copy(me.pos); turn = Math.atan2(31 - me.pos.x, -8 - me.pos.z); } else home();
     return { object: o, dispose() { off?.(); off2?.(); f?.dispose(); bub?.dispose?.(); }, frame(dt, real) {
       if (!f) return; dt = dt || 0; t += dt; quiet -= dt; const P = G.player.pos, dx = P.x - at.x, dz = P.z - at.z, d = Math.hypot(dx, dz), play = G.game.state === 'playing', close = play && road < 0 && d < 4.6 && Math.abs(P.y - at.y) < 1.6 && G.player.grounded;
       { const b = G.TOWNFOLK?.get?.('bru'); if (b) b.quiet = !!script || bub.on; }   // never two bubbles one over the other

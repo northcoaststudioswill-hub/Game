@@ -8,7 +8,7 @@
 //      HOME      her end, and then the two of them down past every room
 // WHY A HOUSE: with room to run his bell alone throws him 14 m up, and no scales are needed. Under a ceiling one may run as one likes, and there is a floor everywhere.  In front lies a cloth: whoever falls out is thrown back to where he stood last.
 import * as THREE from 'three'; import { rope, W, DIP } from '../../scales/rope.js'; import { parts, SEE } from '../../scales/parts.js'; import weights from '../../scales/weights.js'; import { turn } from '../../scales/turn.js'; import { thrift } from '../../scales/thrift.js';
-import look_ from '../../scales/look.js'; import house from '../../scales/house.js'; import goods from '../../scales/goods.js';   // the paint: VERA, IDA, JORIS, each a file of their own
+import again from '../../scales/again.js'; import look_ from '../../scales/look.js'; import house from '../../scales/house.js'; import goods from '../../scales/goods.js';   // the paint: VERA, IDA, JORIS, each a file of their own
 export const RED = 0xff6a55, BLUE = 0x46c8ff, Y = [0, 13, 25, 40, 55], FRONT = 3.4, X = 12, N = -20;
 export default function (K, G) {
   const Q = parts(K, G), { M, box, span, wall, grate, floor, frame, leg, glass, ramp, pile, cyl, toy, heap, busy, ride, carry, awning, flap } = Q, [, Y1, Y2, Y3, Y4] = Y; Object.assign(G.save.data.settings.learned ??= {}, { move: true, jump: true, throw: true, slam: true });   // whoever is here has 1.0's lessons behind him
@@ -98,6 +98,7 @@ export default function (K, G) {
   G.weights = own; G.turn = T; G.scales = { ropes: [r1, r1b, r2, ...own.ropes, r1c, rH, T.rope], r1, r1b, r1c, r2, rH, own, T, Y, cloths: [[2.6, 6.4], [3.4, 5], [-3.6, 5]], open, spare, miss, holes: { D4, D3, D2 }, H1, H2, get opened() { return opened; }, get home() { return home; }, get falls() { return falls; } };
   { const live = []; if (G.params?.get?.('grey') !== '1') for (const [n, f] of Object.entries({ look: look_, house, goods })) try { const o = f(K, G, { S: G.scales, Q, Y, X, N, FRONT }); if (o) live.push(o); } catch (e) { console.error('scales ' + n, e); }   // ?grey=1: bare boxes
     K.entity({ type: 'scalespaint', pos: [0, 0, 0] }); G.spawners.scalespaint = () => ({ object: new THREE.Group(), frame(dt, real) { for (const o of live) o.frame?.(dt || 0, real); }, dispose() { for (const o of live) o.dispose?.(); } }); }
+  again(K, G, { T, open, home, Y, opened: () => opened, calm: () => { shown = 0; } });   // who quits in the middle of the turn finds what he had emptied (Hana)
   thrift(K, G);   // ESME: the price. The very last thing before the return
   return { name: 'THE SCALES', spawn: { pos: [0, .1, 43], yaw: Math.PI }, killY: -60, mood: 'scales', noFloor: true, cell: 40, bounds: 400, ceilingY: 110, move: 'town', stamp: 'air', snug };
 }

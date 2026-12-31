@@ -61,5 +61,7 @@ export function turn(K, G, Q, { top, z, her, pans, scene }) {
   });
   K.entity({ type: 'turnframe', pos: [X, Y, z] }); const hole = scene ? porthole(G, { y: () => O.y, home: Y, top: Y + her.up }) : null;   // Pip: she falls in a small round window while the lens stays with him
   G.spawners.turnframe = () => ({ object: new THREE.Group(), frame(dt, real) { ou.frame(dt); say?.frame(real ?? dt); hole?.frame(real ?? dt); }, dispose() { say?.dispose?.(); hole?.dispose(); ou.dispose(); } });
-  return { rope: R, O, pan: i => at(i).q, empty, clams, ounce: ou, said, pos: p, get left() { return left; }, get home() { return home; }, get who() { return st; }, get t() { return t; }, gone: i => gone.has(i), get riding() { return st === 'ride' && O.y < Y - 1.2 && O.y > (scene?.y0 ?? 0) + 1.5; } };
+  // he comes back (scales/again.js): these pans are empty already, she hangs that much lower, nobody screams (Hana)
+  function restore(list) { for (const i of list) { if (gone.has(i)) continue; gone.add(i); left--; const p = at(i); p.went = true; went++; was++; fell -= her.up / pans.length; p.q.w = 0; p.q.v = 0; p.q.y = p.y; heaps.get(i)?.mesh.removeFromParent(); for (const c of clams) if (c.p === p) { c.in = false; c.pos.set(p.x + (c.n - 1) * 1.5, c.floor, 1.2 - (c.n % 2) * .8); } } O.y = Y + her.up * left / pans.length; O.v = 0; }
+  return { rope: R, O, restore, pan: i => at(i).q, empty, clams, ounce: ou, said, pos: p, get left() { return left; }, get home() { return home; }, get who() { return st; }, get t() { return t; }, gone: i => gone.has(i), get riding() { return st === 'ride' && O.y < Y - 1.2 && O.y > (scene?.y0 ?? 0) + 1.5; } };
 }
