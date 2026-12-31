@@ -46,3 +46,6 @@ Everything anybody says between the first frame and the last press. The JSON fil
 - Hands are `still` for fear and nothing else, and more than one person here is afraid of something.
 - `otis_door#said`, `#who_else`, `#again`, `iggy_roof#said` and `iggy_again` are evidence. Ask the puzzle designer before moving a word. Nobody in this hour says that anything is right, wrong or odd.
 - Under the awning nobody speaks.
+- Jokes that have been used up. Nell working out where he is from a sound: five in the hour, no more. Somebody asked "which?" and saying the left: once, and it is the heater. The sevens on the slip: Otis and the clerk only. Nell writing down that he said nothing: twice.
+- When a bought man has spoken, Nell asks how it felt and never where it does not add up.
+- A quip in the street may be wrong about what a thing means. It may not be wrong about what the player saw happen.

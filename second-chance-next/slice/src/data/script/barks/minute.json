@@ -4,9 +4,9 @@
   "layer": "minute",
   "lines": [
     { "on": "near the white shoes", "who": "dez", "say": "Very clean shoes, for this alley. He'll have come by car.", "voice": "dez_163" },
-    { "on": "near the red coat", "who": "dez", "say": "I ran straight past her.", "voice": "dez_164" },
-    { "on": "near the man in Otis's light", "who": "dez", "say": "Hat off and held out, in this. He's begging. I never even slowed down.", "voice": "dez_165" },
-    { "on": "near five legs", "who": "dez", "say": "Five legs and no head. I've voted for worse.", "voice": "dez_166" },
+    { "on": "near the red coat", "who": "dez", "say": "She could have said something.", "voice": "dez_164" },
+    { "on": "near the man in Otis's light", "who": "dez", "say": "Hat off and held out, in this. He's picked a poor night to beg.", "voice": "dez_165" },
+    { "on": "near five legs", "who": "dez", "say": "Five legs and no head. That's been delivered to the wrong address.", "voice": "dez_166" },
     { "on": "near the man in Iggy's light", "who": "dez", "say": "He looks like a man whose wife said nine.", "voice": "dez_167" },
     { "on": "near Otis, in Iggy's light", "who": "dez", "say": "Size four, about. He's got feet like loaves.", "voice": "dez_168" },
     { "on": "near himself, the second time in", "who": "dez", "say": "Look at that coat. She's right about that coat.", "voice": "dez_169" },

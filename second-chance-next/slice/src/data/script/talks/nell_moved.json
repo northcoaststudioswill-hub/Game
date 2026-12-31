@@ -10,7 +10,7 @@
   "nodes": {
     "a": {
       "lines": [
-        { "who": "nell", "say": "You're stood in a road. I can hear it.", "voice": "nell_082" }
+        { "who": "nell", "say": "Where have you got to?", "voice": "nell_082" }
       ],
       "effects": [
         "set r_moved"
@@ -22,7 +22,7 @@
     },
     "b": {
       "lines": [
-        { "who": "dez", "say": "He said a ledge. Now it's a doorway.", "voice": "dez_126" },
+        { "who": "dez", "say": "The kid said a ledge. Now he says a doorway.", "voice": "dez_126" },
         { "who": "nell", "say": "Perhaps he's no good with heights.", "voice": "nell_083" },
         { "who": "dez", "say": "He lives on a roof.", "voice": "dez_127" },
         { "who": "nell", "say": "Then he'd know.", "voice": "nell_084" }
@@ -31,7 +31,7 @@
     },
     "q": {
       "lines": [
-        { "who": "nell", "say": "Is it a good road?", "voice": "nell_085" }
+        { "who": "nell", "say": "I sharpened the pencil specially.", "voice": "nell_085" }
       ],
       "end": true
     }

@@ -10,7 +10,7 @@
   "nodes": {
     "a": {
       "lines": [
-        { "who": "nell", "say": "That's twice you've done that. Is it nicer in there?", "voice": "nell_050" }
+        { "who": "nell", "say": "You did it again. Is it nicer in there?", "voice": "nell_050" }
       ],
       "effects": [
         "set r_two"
@@ -25,9 +25,9 @@
         { "who": "dez", "say": "Nobody talks.", "voice": "dez_070" },
         { "who": "nell", "say": "Charming.", "voice": "nell_051" },
         { "who": "dez", "say": "You do. You're stuck on a word.", "voice": "dez_071" },
-        { "who": "nell", "say": "Which word?", "voice": "nell_052" },
+        { "who": "nell", "say": "What word?", "voice": "nell_052" },
         { "who": "dez", "say": "\"Says.\"", "voice": "dez_072" },
-        { "who": "nell", "say": "That's a good place to stop. That's just before the good bit.", "voice": "nell_053" }
+        { "who": "nell", "say": "I'd have picked that one. It's just before the good bit.", "voice": "nell_053" }
       ],
       "end": true
     },

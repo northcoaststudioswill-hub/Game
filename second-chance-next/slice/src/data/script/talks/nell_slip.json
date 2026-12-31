@@ -10,7 +10,7 @@
   "nodes": {
     "a": {
       "lines": [
-        { "who": "nell", "say": "You've gone quiet. What have you got?", "voice": "nell_034" }
+        { "who": "nell", "say": "What else was in there?", "voice": "nell_034" }
       ],
       "effects": [
         "set r_slip"

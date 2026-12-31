@@ -48,7 +48,7 @@
     },
     "q": {
       "lines": [
-        { "who": "nell", "say": "Those are expensive shoes. Oh, Dez, you didn't ring Teddy.", "voice": "nell_076" }
+        { "who": "nell", "say": "Those are expensive shoes. Tell me that isn't Teddy.", "voice": "nell_076" }
       ],
       "end": true
     }

@@ -73,9 +73,7 @@
     "joke": {
       "lines": [
         { "who": "dez", "say": "Could you make me look alive?", "voice": "dez_083", "cam": "dez" },
-        { "who": "iggy", "say": "I do weddings. I've had worse.", "voice": "iggy_008", "cam": "iggy" },
-        { "who": "dez", "say": "Worse than this?", "voice": "dez_084" },
-        { "who": "iggy", "say": "You'd be surprised at grooms.", "voice": "iggy_009" },
+        { "who": "iggy", "say": "I do weddings. You'd be surprised at grooms.", "voice": "iggy_008", "cam": "iggy" },
         { "do": "The fingers come down. He looks at you without them.", "wait": 1.6, "who": "iggy", "hands": "none" },
         { "who": "iggy", "say": "You're him. From the alley.", "voice": "iggy_010" },
         { "who": "dez", "say": "Where were you at 11:47?", "voice": "dez_085", "cam": "two" }
@@ -85,7 +83,7 @@
     "strap": {
       "lines": [
         { "do": "You take the loose end of the strap. He pulls it tight. You hold on.", "wait": 2, "who": "dez", "hands": "open", "cam": "hands" },
-        { "who": "iggy", "say": "You're going to ask me where I was.", "voice": "iggy_011", "cam": "iggy", "hands": "work" },
+        { "who": "iggy", "say": "Aren't you going to ask me?", "voice": "iggy_011", "cam": "iggy", "hands": "work" },
         { "who": "dez", "say": "I'm holding a strap.", "voice": "dez_086", "cam": "two" },
         { "do": "You go on holding it. It takes about as long as a buckle.", "wait": 2.2, "who": "dez" },
         { "who": "iggy", "say": "All right.", "voice": "iggy_012", "cam": "iggy" }
@@ -111,7 +109,7 @@
     },
     "slip": {
       "lines": [
-        { "who": "iggy", "say": "Nice sevens.", "voice": "iggy_015", "cam": "hands" }
+        { "who": "iggy", "say": "You want to dry that flat. Under a book.", "voice": "iggy_015", "cam": "hands" }
       ],
       "go": "which"
     },

@@ -5,14 +5,14 @@
   "lines": [
     { "on": "leaving the photographer", "when": "iggy_told !iggy_bought", "who": "dez", "say": "A big man under an awning, waiting for the rain to stop. That's not a murderer.", "voice": "dez_182" },
     { "on": "straight after that", "when": "iggy_told !iggy_bought", "who": "dez", "say": "That's a tram stop.", "voice": "dez_183" },
-    { "on": "on the ledge, looking back at the door", "when": "met_iggy", "who": "dez", "say": "Eighty pounds of camera, and he brings it out here in the wet. That's love.", "voice": "dez_184" },
+    { "on": "on the ledge, looking back at the door", "when": "met_iggy", "who": "dez", "say": "Eighty pounds of camera, on this, in that. He must really like rain.", "voice": "dez_184" },
     { "on": "walking past the long car", "when": "!met_iggy", "who": "dez", "say": "Teddy Ashgrove. He'll sit there all night. He says it's the view.", "voice": "dez_185" },
     { "on": "look: end_bulb", "who": "dez", "say": "Not broken. Somebody's given it half a turn.", "voice": "dez_186" },
     { "on": "look: print", "who": "dez", "say": "One foot. Small. No shoe on it.", "voice": "dez_187" },
-    { "on": "look: tripod", "who": "dez", "say": "Out of the pawnshop, Tuesday. Good. Somebody's having a good week.", "voice": "dez_188" },
-    { "on": "look: bulb_box", "who": "dez", "say": "Flash bulbs, in straw. It's not full and it's not empty.", "voice": "dez_189" },
+    { "on": "look: tripod", "who": "dez", "say": "Out of the pawnshop, Tuesday. Somebody's having a good week.", "voice": "dez_188" },
+    { "on": "look: bulb_box", "who": "dez", "say": "Flash bulbs, in straw. I've carried eggs with less care.", "voice": "dez_189" },
     { "on": "pick up: bulb", "who": "dez", "say": "Glass. Milky, like an eye.", "voice": "dez_190" },
-    { "on": "look: print of the soup ticket", "who": "dez", "say": "Good for one bowl. I hit a man who hadn't had his supper.", "voice": "dez_191" },
+    { "on": "look: print of the soup ticket", "who": "dez", "say": "Good for one bowl. I've a drawer full of these.", "voice": "dez_191" },
     { "on": "look: card", "who": "dez", "say": "J. Calloway. It's a while since anybody wrote that down.", "voice": "dez_192" },
     { "on": "look: slip", "effects": [ "set read_slip" ], "who": "dez", "say": "Requested by Calloway. That's news to Calloway.", "voice": "dez_193" }
   ]

@@ -33,7 +33,7 @@
     },
     {
       "id": "ledge",
-      "goal": "He told you where he stood. What can you see from there?",
+      "goal": "The kid gave you a ledge. Go and have a look at it.",
       "at": "ledge",
       "done": "stood_ledge|iggy_moved"
     },

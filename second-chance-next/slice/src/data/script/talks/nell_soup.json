@@ -33,7 +33,7 @@
     },
     "q": {
       "lines": [
-        { "who": "nell", "say": "You've got your mouth full. Good.", "voice": "nell_043" }
+        { "who": "nell", "say": "Finish it first, then. I've got a cracker.", "voice": "nell_043" }
       ],
       "end": true
     }

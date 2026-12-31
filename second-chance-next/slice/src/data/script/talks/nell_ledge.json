@@ -22,7 +22,7 @@
     },
     "b": {
       "lines": [
-        { "who": "dez", "say": "How can you tell?", "voice": "dez_123" },
+        { "who": "dez", "say": "Why do you ask?", "voice": "dez_123" },
         { "who": "nell", "say": "You've gone polite.", "voice": "nell_078" },
         { "who": "dez", "say": "Thank you, Nell.", "voice": "dez_124" },
         { "who": "nell", "say": "There it is. How narrow?", "voice": "nell_079" },

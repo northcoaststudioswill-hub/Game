@@ -46,7 +46,7 @@
     },
     "q": {
       "lines": [
-        { "who": "nell", "say": "That good. I'll leave you a line for it.", "voice": "nell_070" }
+        { "who": "nell", "say": "Was he rude? I can have his milk stopped.", "voice": "nell_070" }
       ],
       "end": true
     }

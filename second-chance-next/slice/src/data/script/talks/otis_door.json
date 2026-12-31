@@ -110,7 +110,7 @@
     "bread": {
       "lines": [
         { "who": "dez", "say": "Is there bread?", "voice": "dez_051", "cam": "dez" },
-        { "who": "otis", "say": "It's in it. Heel of the loaf. You never have to ask.", "voice": "otis_015", "cam": "hands" }
+        { "who": "otis", "say": "It's in it. The heel. Look under the spoon.", "voice": "otis_015", "cam": "hands" }
       ],
       "effects": [
         "set otis_joked"
@@ -120,7 +120,8 @@
     "card": {
       "lines": [
         { "who": "dez", "say": "The man who gave me this took four minutes over one flight of stairs.", "voice": "dez_052", "cam": "hands" },
-        { "who": "otis", "say": "That'd be the leg.", "voice": "otis_016", "cam": "otis" }
+        { "who": "otis", "say": "That'd be the leg.", "voice": "otis_016", "cam": "otis", "when": "met_otis" },
+        { "who": "otis", "say": "Did you give him a chair?", "voice": "otis_040", "cam": "otis", "when": "!met_otis" }
       ],
       "go": "where_to"
     },

@@ -56,9 +56,9 @@
         { "who": "dez", "say": "Eating it.", "voice": "dez_156" },
         { "who": "nell", "say": "Wearing it and eating it.", "voice": "nell_132" },
         { "who": "dez", "say": "It only got as far as the sleeve.", "voice": "dez_157" },
-        { "who": "nell", "say": "Which sleeve?", "voice": "nell_133" },
-        { "who": "dez", "say": "Left.", "voice": "dez_158" },
-        { "who": "nell", "say": "There you are.", "voice": "nell_134" }
+        { "who": "nell", "say": "It got as far as the wig.", "voice": "nell_133" },
+        { "who": "dez", "say": "He never wore a wig.", "voice": "dez_158" },
+        { "who": "nell", "say": "Not after that, no.", "voice": "nell_134" }
       ],
       "end": true
     },

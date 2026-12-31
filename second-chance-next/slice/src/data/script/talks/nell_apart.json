@@ -22,10 +22,10 @@
       "else": "b",
       "lines": [
         { "who": "dez", "say": "Iggy says Otis was pointing at me.", "voice": "dez_133" },
-        { "who": "nell", "say": "He knows Otis?", "voice": "nell_101" },
-        { "who": "dez", "say": "He called him the barman.", "voice": "dez_134" },
-        { "who": "nell", "say": "And who called him Otis?", "voice": "nell_102" },
-        { "do": "He does not answer that.", "wait": 1.6 }
+        { "who": "nell", "say": "What did Teddy say?", "voice": "nell_101" },
+        { "who": "dez", "say": "He asked if that wasn't nicer for everyone.", "voice": "dez_134" },
+        { "who": "nell", "say": "And is it?", "voice": "nell_102" },
+        { "do": "Rain on the channel. He does not press the button.", "wait": 1.6 }
       ],
       "end": true
     },
@@ -57,8 +57,8 @@
       "lines": [
         { "who": "dez", "say": "Otis had some woman's shoes. Out in the rain.", "voice": "dez_139" },
         { "who": "nell", "say": "Then ask him.", "voice": "nell_107" },
-        { "who": "dez", "say": "I'd sooner ask anybody else.", "voice": "dez_140" },
-        { "who": "nell", "say": "That's how you know it's him to ask.", "voice": "nell_108" }
+        { "who": "dez", "say": "He gave me soup, Nell.", "voice": "dez_140" },
+        { "who": "nell", "say": "Then ask him with your mouth full.", "voice": "nell_108" }
       ],
       "end": true
     },

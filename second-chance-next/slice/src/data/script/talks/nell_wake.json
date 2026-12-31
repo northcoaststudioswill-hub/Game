@@ -44,7 +44,7 @@
         { "who": "nell", "say": "How many times?", "voice": "nell_019" },
         { "who": "dez", "say": "Three.", "voice": "dez_020" },
         { "who": "nell", "say": "And you're talking.", "voice": "nell_020" },
-        { "who": "dez", "say": "I'm feeling much better.", "voice": "dez_021" }
+        { "who": "dez", "say": "You asked me to.", "voice": "dez_021" }
       ],
       "go": "c"
     },
@@ -67,16 +67,16 @@
       "else": "didnt",
       "lines": [
         { "who": "dez", "say": "Tonight's free.", "voice": "dez_024" },
-        { "who": "nell", "say": "Was it a nice pen?", "voice": "nell_024" },
-        { "who": "dez", "say": "It was a very nice pen.", "voice": "dez_025" },
-        { "who": "nell", "say": "Then it isn't free.", "voice": "nell_025" }
+        { "who": "nell", "say": "And when you asked about tomorrow?", "voice": "nell_024" },
+        { "who": "dez", "say": "He said it was a very good pen.", "voice": "dez_025" },
+        { "who": "nell", "say": "Oh, Dez.", "voice": "nell_025" }
       ],
       "end": true
     },
     "didnt": {
       "lines": [
         { "who": "dez", "say": "It was raining.", "voice": "dez_026" },
-        { "who": "nell", "say": "Oh, Dez.", "voice": "nell_026" }
+        { "who": "nell", "say": "It's always raining.", "voice": "nell_026" }
       ],
       "end": true
     },

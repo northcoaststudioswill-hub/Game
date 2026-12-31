@@ -39,8 +39,11 @@
     },
     "sister": {
       "lines": [
-        { "who": "dez", "say": "Josie. She's my sister.", "voice": "dez_131" },
-        { "who": "nell", "say": "You've not said that name out loud in eleven years.", "voice": "nell_099" }
+        { "who": "dez", "say": "You know who J. is.", "voice": "dez_131" },
+        { "who": "nell", "say": "I'd like to hear you say it.", "voice": "nell_099" },
+        { "do": "It takes him a moment to find the button.", "wait": 1.6 },
+        { "who": "dez", "say": "Josie. My sister. It's eleven years.", "voice": "dez_194" },
+        { "who": "nell", "say": "I'll put her in ink.", "voice": "nell_148" }
       ],
       "end": true
     },

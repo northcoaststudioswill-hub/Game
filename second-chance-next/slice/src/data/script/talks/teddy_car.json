@@ -99,7 +99,7 @@
         { "who": "teddy", "say": "You did say stop. I'd only just got comfortable.", "voice": "teddy_013", "cam": "teddy", "hands": "work" },
         { "who": "dez", "say": "He was frightened of you.", "voice": "dez_110", "cam": "dez" },
         { "who": "teddy", "say": "Was he? He thanked me.", "voice": "teddy_014", "cam": "teddy" },
-        { "who": "dez", "say": "That was the frightened part.", "voice": "dez_111", "cam": "two" },
+        { "who": "dez", "say": "That's what it sounds like.", "voice": "dez_111", "cam": "two" },
         { "do": "He folds a sandwich paper in half, and in half, and in half.", "wait": 2, "who": "teddy", "hands": "work", "cam": "hands" },
         { "who": "teddy", "say": "What does one say instead?", "voice": "teddy_015", "cam": "teddy" }
       ],
