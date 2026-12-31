@@ -31,6 +31,7 @@
      render.reflectors           every pass that draws a reflection adds itself: { name, draw(camera, target) }. checkReflection() tests each of them
      render.checkReflection()    { ok, seen, leaks }: ok is false if one pixel of Dez is in any mirror. seen proves the test could have caught him
      render.warm()               compile everything before it is needed. Called by flow behind the still picture
+     render.prepare()            the same for what has arrived since, without stopping anything
      render.stats()              { calls, triangles, passes, programs, textureMB, bufferMB, geometryMB, w, h }
      render.canvas
    Draws last in every frame. In a Node game there is no renderer and every call above still answers.
@@ -68,7 +69,7 @@ export function install(game) {
     key(fig, k = 1) { keyOn = fig || null; keyK = k; }, edge(fig, k) { const i = edges.findIndex(e => e.fig === fig); if (i >= 0) { if (k > 0) edges[i].k = k; else edges.splice(i, 1); } else if (k > 0) { if (edges.length > 3) edges.shift(); edges.push({ fig, k }); } },
     pools(list) { if (list.length > 12) console.warn('only 12 pools of standing water are drawn'); for (let i = 0; i < 12; i++) { const p = list[i]; if (p) U.uPools.value[i].set(p.at[0], p.at[1], p.r[0], p.r[1]); else U.uPools.value[i].set(0, 0, 0, 0); } },
     fx: (kind, o = {}) => { if (!FX[kind]) throw new Error(`no effect called "${kind}". There are: ${Object.keys(FX).join(' ')}`); return FX[kind](game, U, o); },
-    checkReflection: () => ({ ok: true, seen: false, leaks: 0, why: 'no picture here' }), warm: async () => {}, stats: () => null, frame() { step(); },
+    checkReflection: () => ({ ok: true, seen: false, leaks: 0, why: 'no picture here' }), warm: async () => {}, prepare: async () => {}, stats: () => null, frame() { step(); },
     reset() { Object.assign(look, { drain: 1, calm: 0, mirrorLayer: null, fade: 0, exposure: 1 }); going = null; keyOn = talkOn = null; keyK = 1; edges.length = 0; }
   };
   const step = () => { if (going) { const k = Math.min(1, (game.t - going.t) / going.over); look.drain = going.from + (going.to - going.from) * k; if (k >= 1) going = null; } };
@@ -135,6 +136,8 @@ export function install(game) {
     if (!warmed) { warmed = new THREE.Group(); warmed.name = 'render.warm'; const g = new THREE.BoxGeometry(0.01, 0.01, 0.01); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(72).fill(1), 3)); for (const k of ['bead', 'crown']) { const o = new THREE.InstancedMesh(g, M.mat({ kind: k }), 1); o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3); warmed.add(o); } for (const m of [{ kind: 'flat', tone: 1 }, { kind: 'cloth' }, { kind: 'cloth', double: true }, { kind: 'cloth', vertex: true }, { kind: 'stone' }, { kind: 'stone', vertex: true }, { kind: 'road' }, { kind: 'glass' }, { kind: 'neon', glow: 1 }]) warmed.add(new THREE.Mesh(g, M.mat(m))); warmed.position.y = -50; scene.add(warmed); }
     const now = layers.now || 'tonight'; warmed.visible = true; for (const l of ['tonight', 'minute']) { layers.show(l); if (gl.extensions.has('KHR_parallel_shader_compile')) await gl.compileAsync(scene, eye).catch(() => {}); else gl.compile(scene, eye); } layers.show(now); warmed.visible = false;
   };
+  /* the same for whatever has come since, while the game is running. Only where a browser can do it on the side */
+  A.prepare = async () => { if (gl.extensions.has('KHR_parallel_shader_compile')) await gl.compileAsync(scene, eye).catch(() => {}); };
   A.stats = () => {
     let tb = 0, geo = 0; const g = new Set(), seen = new Set(); for (const k in tex) tb += tex[k].userData.bytes || 0; for (const p of pics.values()) tb += p.image.width * p.image.height * 4 * 1.34; tb += lights.extra();
     scene.traverse(o => { if (o.geometry && !g.has(o.geometry)) { g.add(o.geometry); for (const n in o.geometry.attributes) geo += o.geometry.attributes[n].array.byteLength; if (o.geometry.index) geo += o.geometry.index.array.byteLength; } }); seen.clear();

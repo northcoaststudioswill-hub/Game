@@ -24,7 +24,7 @@ export function makeTouch(game, P) {
   const el = (tag, cls, to, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (to) to.append(e); return e; };
   T.buzz = ms => { try { if (navigator.vibrate && ms > 0) navigator.vibrate(Math.min(60, ms)); } catch (e) { /* no motor */ } };
   /* which set of buttons belongs to this moment */
-  const mode = () => { const m = game.mode.now; return m === 'minute' && (game.minute.reading || game.minute.printing) ? 'none' : m === 'fight' || m === 'minute' ? m : m !== 'street' ? 'none' : b.state === 'climb' ? 'ladder' : b.state === 'hang' ? 'hang' : 'street'; };
+  const mode = () => { const m = game.mode.now, o = game.flow.opening && game.flow.opening.stage; return o === 'words' || o === 'shot' || o === 'black' ? 'none' : m === 'minute' && (game.minute.reading || game.minute.printing) ? 'none' : m === 'fight' || m === 'minute' ? m : m !== 'street' ? 'none' : b.state === 'climb' ? 'ladder' : b.state === 'hang' ? 'hang' : 'street'; };
   const say = (a, id) => { if (id) return data.line(id); if (a === 'use' && set === 'hang') return data.line('touch_up'); if (a === 'use' && set === 'ladder') return data.line('climb_up'); if (a === 'step' && (set === 'ladder' || set === 'hang')) return data.line('touch_letgo'); return data.line('touch_' + a); };
   function build(m) {
     for (const [id, q] of holds) { input.touch(q.a, false); holds.delete(id); } set = m; size = Math.max(58, Math.min(86, Math.min(w, h) * 0.175)); words = Math.max(1, settings.get('text')); for (const v of vis) v.e.remove(); vis.length = 0; k0 = -1;
@@ -38,7 +38,8 @@ export function makeTouch(game, P) {
     if (e.pointerType !== 'touch') return; e.preventDefault(); e.stopPropagation(); game.bus.emit('input.gesture'); input.setDevice('touch'); const q = e.target.closest && e.target.closest('button');
     try { pad.setPointerCapture(e.pointerId); } catch (er) { /* a made-up finger */ }
     if (q) { const a = q.dataset.a; input.touch(a, true); q.classList.add('dn'); holds.set(e.pointerId, { a, q, x: e.clientX, y: e.clientY, turning: false }); if (a === 'putout' || a === 'attend') T.buzz(8); return; }
-    if (set === 'none') return; if (e.clientX < w * 0.44 && stick.id < 0) { stick.id = e.pointerId; stick.ox = Math.max(stick.r * 0.8, e.clientX); stick.oy = Math.min(h - stick.r * 0.6, e.clientY); place(stick.ox, stick.oy); st.classList.add('on'); st.classList.remove('rest'); move(e); } else if (look.id < 0) { look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; look.v = 0; }
+    if (set === 'none') { if (game.mode.is('scene') && !(game.flow.ending && game.flow.ending.page)) { input.touch('use', true); input.touch('use', false); } return; }   /* people are talking: a tap goes on */
+    if (e.clientX < w * 0.44 && stick.id < 0) { stick.id = e.pointerId; stick.ox = Math.max(stick.r * 0.8, e.clientX); stick.oy = Math.min(h - stick.r * 0.6, e.clientY); place(stick.ox, stick.oy); st.classList.add('on'); st.classList.remove('rest'); move(e); } else if (look.id < 0) { look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; look.v = 0; }
   }
   function turn(dx, dy) { const d = Math.sqrt(dx * dx + dy * dy); look.v += (d - look.v) * 0.4; const k = 1.55 * Math.max(1, Math.min(1.7, 640 / Math.max(320, h))) * (0.72 + Math.min(0.5, look.v * 0.035)); input.touchLook(dx * k, dy * k * 0.8); }
   function move(e) {

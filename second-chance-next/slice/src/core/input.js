@@ -10,6 +10,7 @@
 export const ACTIONS = ['hit', 'power', 'use', 'step', 'attend', 'nell', 'coat', 'pause'];
 export const MEANS = { press: 'hit', putout: 'hit', show: 'power', setdown: 'power', climb: 'use', talk: 'use', joke: 'use', name: 'use', ok: 'use', letlie: 'step', leave: 'step', back: 'step', eyes: 'attend', lean: 'attend', square: 'attend' };
 /* standard gamepad numbers; keyboard codes; Mouse0 and Mouse2 are the buttons */
+export const MOVE = ['KeyW', 'KeyA', 'KeyS', 'KeyD'];   // up, left, down, right. The arrows always work as well
 export const BIND = {
   hit: { pad: [2], key: ['Mouse0', 'KeyJ'] }, power: { pad: [3], key: ['KeyR'] }, use: { pad: [0], key: ['KeyE', 'Enter'] }, step: { pad: [1], key: ['Space'] },
   attend: { pad: [6], key: ['Mouse2', 'KeyF'] }, nell: { pad: [5], key: ['KeyQ'] }, coat: { pad: [8], key: ['Tab'] }, pause: { pad: [9], key: ['Escape', 'KeyP'] }
@@ -38,7 +39,9 @@ export function makeInput(game) {
     setDevice(d) { if (I.device === d) return; I.device = d; bus.emit('input.device', d); },
     bindOf(n) { const k = MEANS[n] || n, b = settings.get('bind')[k] || {}; return { pad: b.pad || BIND[k].pad, key: b.key || BIND[k].key }; },
     /* rebind('use', 'key', 'KeyX'): anything else on that key gives it up, so two actions never share one */
-    rebind(n, dev, code) { const all = {}; for (const k of ACTIONS) { const b = I.bindOf(k); all[k] = { pad: b.pad.filter(c => dev !== 'pad' || c !== code), key: b.key.filter(c => dev !== 'key' || c !== code) }; } all[MEANS[n] || n][dev] = [code]; settings.set('bind', all); },
+    rebind(n, dev, code) { const all = settings.get('bind').move ? { move: settings.get('bind').move } : {}; for (const k of ACTIONS) { const b = I.bindOf(k); all[k] = { pad: b.pad.filter(c => dev !== 'pad' || c !== code), key: b.key.filter(c => dev !== 'key' || c !== code) }; } all[MEANS[n] || n][dev] = [code]; settings.set('bind', all); },
+    /* the four keys that move. moveKey(1, 'KeyQ'): left is Q now */
+    get moveKeys() { const b = settings.get('bind').move; return b && b.key || MOVE; }, moveKey(i, code) { const k = I.moveKeys.slice(); k[i] = code; settings.set('bind', { ...settings.get('bind'), move: { key: k } }); }, keyName,
     unbind() { settings.set('bind', {}); },
     /* the next key or button pressed is handed to fn(dev, code) instead of the game */
     catchNext(fn) { listen.fn = fn; },
@@ -55,7 +58,7 @@ export function makeInput(game) {
         if (a.v <= 0.35) a.spent = false;
         const run = settings.get('holds') === 'tap' ? a.latch : a.v > 0.35 && !a.spent; a.t = run ? a.t + dt : 0;
       }
-      const kx = (down('KeyD') || down('ArrowRight') ? 1 : 0) - (down('KeyA') || down('ArrowLeft') ? 1 : 0), ky = (down('KeyW') || down('ArrowUp') ? 1 : 0) - (down('KeyS') || down('ArrowDown') ? 1 : 0);
+      const K = I.moveKeys, kx = (down(K[3]) || down('ArrowRight') ? 1 : 0) - (down(K[1]) || down('ArrowLeft') ? 1 : 0), ky = (down(K[0]) || down('ArrowUp') ? 1 : 0) - (down(K[2]) || down('ArrowDown') ? 1 : 0);
       let x = kx + padX + stick.touch[0] + stick.sim[0], y = ky + padY + stick.touch[1] + stick.sim[1]; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } I.x = x; I.y = y;
       const s = settings.v, ix = s.invertX ? -1 : 1, iy = s.invertY ? -1 : 1;
       I.lookX = (turn.mx * 0.0022 * s.mouse + (padLX * 3.5 * s.pad + turn.sx) * dt) * ix; I.lookY = (turn.my * 0.0022 * s.mouse + (padLY * 2.4 * s.pad + turn.sy) * dt) * iy; turn.mx = turn.my = 0;

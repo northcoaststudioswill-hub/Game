@@ -38,12 +38,12 @@ export function makeOpening(game, F) {
     },
     reset() { if (stage === 'title') bus.emit('flow.title', false); if (stage) bus.emit('flow.hush'); stage = ''; if (!game.headless) document.getElementById('scn').classList.remove('fl-first'); dark = 0; away = null; match = false; if (gone.length) { for (const q of gone) act.add(q); gone = []; } }
   };
-  let match = false;
+  let match = false, there = true; if (!game.headless) { there = false; bus.on('game.ready', () => people.ready(['heavy']).then(() => { there = true; }, () => { there = true; })); }
   /* somebody looking at the rain. She tells him once that he has stopped; that is all that ever hurries him */
   function idle(dt) { was = Math.abs(input.x) + Math.abs(input.y) > 0.15 ? 0 : was + dt; if (was > 8 && !talk.radio.now && !game.store.get('r_stood')) talk.call('run_stood', { now: true }); }
   /* he steps out when you are nearly level with the truck, and he is quicker than you are */
   function chase(dt, b) {
-    if (!grab) { const lane = b.z < 4.8; if (b.x > (lane ? D.man.past_lane : D.man.past)) { talk.radio.drop(); if (lane) people.make('heavy', 'tonight', [b.x - 1.6, 0, 3.4, Math.PI / 2], 'heavy'); go('held'); game.fight.start('grip'); bus.emit('flow.grab', true); } return; }
+    if (!grab) { const lane = b.z < 4.8; if (b.x > (lane ? D.man.past_lane : D.man.past) && (there || b.x > -5)) {   /* he waits behind the truck until he has arrived over the wire */  talk.radio.drop(); if (lane) people.make('heavy', 'tonight', [b.x - 1.6, 0, 3.4, Math.PI / 2], 'heavy'); go('held'); game.fight.start('grip'); bus.emit('flow.grab', true); } return; }
     const m = grab.mover, dx = b.x - m.x, dz = b.z - m.z, d = Math.hypot(dx, dz); if (b.x < D.man.from) { grab.speed = 0; return; } const v = Math.min(6.4, 2.6 + Math.max(0, b.x - D.man.from) * 0.9 + (b.x > D.man.from + 3 ? 3 : 0)), s = Math.min(d, v * dt); m.x += dx / (d || 1) * s; m.z += dz / (d || 1) * s; m.y = world.ground(m.x, m.z, 0.3); m.yaw = Math.atan2(dx, dz); grab.speed = v; grab.pose('run');
     if (d < 0.95) { go('held'); pull = 0; hint = 0; player.hold('grab'); grab.speed = 0; talk.radio.drop(); const yaw = Math.atan2(dx, dz); m.x = b.x - Math.sin(yaw) * 0.72; m.z = b.z - Math.cos(yaw) * 0.72; grab.pose('grips', { over: 0.12 }); game.cam.shake(0.6); input.rumble(0.8, 0.5, 180); bus.emit('flow.grab', true); say(barks('the man by the truck has hold of the coat')); input.calm(0.15);
       /* the lens is already looking up the street, over both of them: what is up there is in the picture, small, and nobody points at it */

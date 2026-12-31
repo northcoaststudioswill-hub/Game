@@ -10,17 +10,18 @@ export function guessTier() {
   const small = Math.min(screen.width, screen.height) < 600, coarse = matchMedia('(pointer:coarse)').matches; return coarse || small ? 'phone' : 'standard';
 }
 const WINDOW = 40;
-export function makeQuality(bus, tier) {
-  let sum = 0, n = 0, good = 0, wait = 4, sinceUp = 99, floorFor = 0;
+/* start: how big the picture is to begin with. A game that has only guessed what machine it is on begins small and grows while frames really arrive on time; it grows quickly until the first time that was a mistake */
+export function makeQuality(bus, tier, start = 1) {
+  let sum = 0, n = 0, good = 0, wait = start < 1 ? 1 : 4, sinceUp = 99, floorFor = 0, long = 0;
   const Q = {
-    tier, cfg: TIERS[tier], factor: 1, auto: true,
+    tier, cfg: TIERS[tier], factor: Math.max(start, TIERS[tier].min), auto: true,
     set(t) { if (!TIERS[t]) throw new Error('no tier ' + t); Q.tier = t; Q.cfg = TIERS[t]; Q.factor = 1; good = 0; wait = 4; floorFor = 0; bus.emit('quality.tier', t); bus.emit('quality.scale', 1); },
-    /* one drawn frame took this long. Pauses and tab switches are thrown away */
+    /* one drawn frame took this long. One very long one is a pause or another tab and is thrown away; three in a row are a machine that cannot keep up */
     feed(ms) {
-      if (!Q.auto || ms > 250) return; sum += ms; if (++n < WINDOW) return;
+      if (!Q.auto) return; if (ms > 250) { if (++long < 3) return; ms = 250; } else long = 0; sum += ms; if (++n < (long ? 6 : WINDOW)) return;
       const avg = sum / n, goal = Q.cfg.ms; sum = n = 0; sinceUp++;
       if (avg > goal * 1.12) {
-        good = 0; if (sinceUp <= 3) wait = Math.min(64, wait * 2);                                             // going up was a mistake: wait longer next time
+        good = 0; if (sinceUp <= 3) wait = Math.max(4, Math.min(64, wait * 2));                                             // going up was a mistake: wait longer next time
         const f = Math.max(Q.cfg.min, Q.factor * Math.max(0.8, Math.sqrt(goal / avg)));
         if (f < Q.factor - 0.005) { Q.factor = f; floorFor = 0; bus.emit('quality.scale', f); }
         else if (++floorFor >= 6 && Q.tier !== 'phone') Q.set(Q.tier === 'high' ? 'standard' : 'phone');         // as small as it goes and still late

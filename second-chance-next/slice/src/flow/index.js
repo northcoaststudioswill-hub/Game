@@ -5,6 +5,7 @@
      flow.begin()              the first thing a player sees after the still picture: the street, and Start; or the newest save behind "Go on"
      flow.goto(id)             content/checkpoints/<id>: { name, map, night, at: mark, layer, quest: "quest.step", effects: [], open }. Everything is put back first
                                night: which staging, which story. A checkpoint without one gets the staging without one. open: run the first two minutes
+     flow.again()              the night from its first frame: Restart
      flow.load(doc)            a save document
      flow.save(label)          { ok, why }. Never during a fight, a talk, a beat or the opening (it waits for the end). Effect: "save 'The roof'"
      flow.dip(fn, down, up)    to black, fn() while nobody can see, and back. The only way to change place
@@ -25,12 +26,13 @@
    Saves: the night, the quest and the step, and what has been set off. */
 import { makeStage } from './stage.js'; import { makeLooks } from './looks.js'; import { makeFall } from './fall.js'; import { makeOpening } from './opening.js'; import { makeEnding } from './ending.js';
 export function install(game) {
-  const { bus, rules, content, input, saves, render, layers, cam, player, world, talk } = game, C = kind => content[kind] || {}, L = game.data.line; let ending = 0, q = null, qi = 0, base = 0, beat = null, bi = 0, bt = 0, dip = null, dipping = false, want = null, here = null, N = null, acts = [], fired = new Set(), wide = 0, front = false, first = false, stray = 0;
+  const { bus, rules, content, input, saves, render, layers, cam, player, world, talk } = game, C = kind => content[kind] || {}, L = game.data.line; let ending = 0, q = null, qi = 0, base = 0, beat = null, bi = 0, bt = 0, dip = null, want = null, here = null, N = null, acts = [], fired = new Set(), wide = 0, front = false, first = false, stray = 0;
   const F = {
     night: null, stage: makeStage(game), looks: makeLooks(game), falls: makeFall(game), get staging() { return F.opening.on && F.opening.stage !== 'title'; },
     begin() { const d = game.params.fresh ? null : saves.latest(); if (game.params.at) { F.goto(game.params.at); return; } if (d) { F.load(d); F.front(!!game.store.get('hour_done')); } else { first = true; F.goto(C('nights').friday ? C('nights').friday.first : 'start'); first = false; F.front(false); } },
+    /* the night from its first frame */
+    again: () => F.goto(C('nights').friday ? C('nights').friday.first : 'start'),
     goto(id) {
-      if (id === 'start' && dipping && C('nights').friday) id = C('nights').friday.first;       // "From the beginning" in the pause menu, until content/checkpoints/start is the beginning
       const c = C('checkpoints')[id]; if (!c) throw new Error(`no checkpoint "${id}". There are: ${Object.keys(C('checkpoints')).join(' ')}`); game.reset(); here = id; world.load(c.map); minuteFor(c.map); layers.set('tonight'); player.place(c.at); cam.use('street'); tonight(c.night || null); if (c.night) { rules.run(c.effects); for (const s of acts) if (s.a.on) s.armed = false; } F.populate(); if (c.quest) F.quest(...c.quest.split('.')); if (!c.night) rules.run(c.effects); if (c.struck) { game.minute.model.putOut(c.struck); game.minute.model.enter(); want = null; } if (c.layer && c.layer !== 'tonight') { layers.set(c.layer); if (c.layer === 'minute') game.minute.begin(); }
       if (c.with) { const f = game.people.get(c.with) || game.people.make(c.with, 'tonight', c.at); f.place(player.body.x - Math.sin(player.body.yaw) * 1.2, player.body.y, player.body.z - Math.cos(player.body.yaw) * 1.2, player.body.yaw); F.stage.follow(c.with, true); }
       if (c.open === 'terms') F.opening.terms(N.opening); else if (c.open) F.opening.begin(N.opening, first); bus.emit('flow.checkpoint', id);
@@ -47,13 +49,13 @@ export function install(game) {
     /* nothing but the street and a word or two. The first press is also what lets a browser make a sound */
     front(over) {
       const o = F.opening.stage === 'front', items = []; front = true; if (!game.mode.is('menu')) game.mode.push('menu'); player.hold('front'); talk.hushed = true; const shut = fn => () => { front = false; bus.emit('flow.front', null); game.ui.menu(null); game.mode.pop('menu'); player.release('front'); talk.hushed = F.opening.on; fn(); };
-      const again = () => F.dip(() => F.goto(C('nights').friday.first), 0.25, 0.8);
+      const again = () => F.dip(F.again, 0.25, 0.8);
       if (o) items.push({ label: L('start'), run: shut(() => F.opening.start()) }); else if (over) items.push({ label: L('back_street'), run: shut(() => F.dip(() => { F.ending.reset(); player.release('print'); game.mode.pop('scene'); talk.hushed = false; }, 0.05, 1)) }, { label: L('restart'), run: shut(again) }); else items.push({ label: L('go_on'), run: shut(() => {}) }, { label: L('restart'), run: shut(again) });
       bus.emit('flow.front', { over: !!over, fresh: o }); game.ui.menu({ title: over ? L('at_done') : '', items, front: true, close: () => { if (front) F.front(over); } });
     },
     get fronting() { return front; },
     fixed(dt) {
-      if (dip) { dip.t += dt; if (dip.fn) { wide = Math.min(1, dip.t / dip.down); if (dip.t >= dip.down + 0.05) { const f = dip.fn; dip.fn = null; dip.t = 0; dipping = true; try { f(); } finally { dipping = false; } } } else { wide = Math.max(0, 1 - dip.t / dip.up); if (dip.t >= dip.up) { dip = null; wide = 0; player.release('dip'); } } }
+      if (dip) { dip.t += dt; if (dip.fn) { wide = Math.min(1, dip.t / dip.down); if (dip.t >= dip.down + 0.05) { const f = dip.fn; dip.fn = null; dip.t = 0; f(); } } else { wide = Math.max(0, 1 - dip.t / dip.up); if (dip.t >= dip.up) { dip = null; wide = 0; player.release('dip'); } } }
       render.look.fade = Math.max(wide, F.opening.dark, F.falls.dark, F.ending.dark);
       if (input.take('pause')) { if (front) { /* there is nothing to pause */ } else if (game.mode.is('menu') && !game.paused) bus.emit('ui.close'); else F.pause(!game.paused); } if (game.paused || front) return;
       F.opening.fixed(dt); F.falls.fixed(dt); F.ending.fixed(dt); F.looks.fixed(dt);

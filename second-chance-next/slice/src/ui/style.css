@@ -77,7 +77,7 @@
 #scn .tk-reply.ui { width: auto; max-width: 100%; margin-top: .6em; pointer-events: auto; padding-bottom: .16em; animation: none; } #scn .tk-reply .drain { position: absolute; left: 0; bottom: 0; height: .24em; width: 100%; background: var(--ink); transform-origin: 0 0; }
 #scn .tk-ask.ui { position: absolute; left: var(--l); bottom: var(--b); width: min(26em, 88vw); }
 #scn .tk-ask.ui .who { margin-bottom: .4em; }
-#scn[data-dev=touch] .tk-air.ui:not([data-who=vo]) { bottom: auto; top: calc(var(--t) + 2px); width: min(52vw, 30em); }
+#scn[data-dev=touch] .tk-air.ui:not([data-who=vo]) { bottom: auto; top: calc(var(--t) + 2px); width: min(44vw, 30em); }
 #scn .tk-nell { display: none; }
 
 /* a sound, in words */
@@ -120,7 +120,7 @@
 #scn .coat .ways { margin-top: .8em; } #scn .coat .in .none { color: var(--quiet); }
 
 /* ---------- the name goes by */
-#scn .fl-title.ui { position: absolute; right: var(--r); bottom: 11vh; width: min(37vw, 66vh); color: var(--say); pointer-events: none; } #scn .fl-title.ui .mark { left: auto; top: auto; width: 100%; } #scn .fl-title.ui::before { content: ""; position: absolute; inset: -30% -22% -34% -30%; background: radial-gradient(closest-side, #05060ab0 0, #05060a78 48%, #05060a00 100%); } #scn .fl-title.ui .mark { position: relative; animation: cut .09s steps(1) both; } #scn .fl-title.ui .mark p { animation: late .5s .9s both; text-shadow: 0 0 .5em #000; } @keyframes cut { from { opacity: 0; } } @keyframes late { from { opacity: 0; } }
+#scn .fl-title.ui { position: absolute; right: var(--r); bottom: 11vh; width: min(37vw, 66vh); color: var(--say); pointer-events: none; } #scn .fl-title.ui .mark { left: auto; top: auto; width: 100%; } #scn .fl-title.ui::before { content: ""; position: absolute; inset: -30% -22% -34% -30%; background: radial-gradient(closest-side, #05060ab0 0, #05060a78 48%, #05060a00 100%); } #scn .fl-title.ui .mark { position: relative; } #scn .fl-title.ui .mark p { animation: late .5s .9s both; text-shadow: 0 0 .5em #000; } @keyframes late { from { opacity: 0; } }
 #scn .fl-flash.ui { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
 
 /* ---------- the last press */
@@ -137,12 +137,13 @@
 #scn .l-minute .m-root .m-key { display: flex; align-items: center; gap: .55em; width: fit-content; min-height: 2.2em; padding: .24em .8em .28em .4em; margin-top: .28em; background: var(--plate); font-weight: 700; font-size: 1.06em; } #scn .l-minute .m-root .m-way .m-key { flex-direction: row-reverse; padding: .24em .4em .28em .8em; } #scn .l-minute .m-root .m-key i { height: 100%; background: #f6f4ee40; } #scn .l-minute .m-root .m-key > * { position: relative; } #scn .l-minute .m-root .m-key > i { position: absolute; }
 #scn .l-minute .m-root .m-cap { bottom: auto; top: 9%; font: 500 var(--speech)/1.36 var(--voice); text-shadow: 0 0 .15em #000, 0 0 .3em #000, 0 0 .7em #000, 0 0 1.2em #000; text-wrap: balance; } #scn .l-minute .m-root .m-cap.read { top: auto; bottom: var(--b); background: var(--plate); text-shadow: none; } #scn .l-minute .m-root .m-cap b { font: 700 calc(var(--u) * 1)/1.3 var(--job); color: var(--quiet); }
 #scn.fl-first .l-minute { display: none; }
-#scn .l-minute .m-root .m-clock { top: 9%; font: 800 min(calc(var(--u) * 6.4), 26vmin)/1 var(--big); letter-spacing: 0; } #scn .l-minute .m-root.touch .m-foot { bottom: 48%; max-width: 40%; } #scn .l-minute .m-root.touch .m-cap { bottom: auto; top: 20%; } #scn.fl-first .l-minute, #scn.plate .l-minute { display: none; }
+#scn .l-minute .m-root .m-clock { top: 9%; font: 800 min(calc(var(--u) * 6.4), 26vmin)/1 var(--big); letter-spacing: 0; } /* on glass the thumbs have the bottom of the picture: whose light it is stands top left, what is heard beside it, and neither can reach the other */
+#scn .l-minute .m-root.touch .m-foot { top: var(--t); bottom: auto; max-width: 37vw; } #scn .l-minute .m-root.touch .m-cap { bottom: auto; top: var(--t); left: calc(var(--l) + 39vw); right: calc(var(--r) + 60px); width: auto; transform: none; text-align: left; } #scn .l-minute .m-root.touch .m-cap.read { top: auto; bottom: var(--b); left: 8vw; right: 8vw; text-align: center; } #scn.fl-first .l-minute, #scn.plate .l-minute { display: none; }
 /* the buttons under a thumb (src/player/touch.js) */
 #scn .l-touch .tp button { text-align: center; font-family: var(--job); font-weight: 700; border: 2px solid #f6f4ee9e; background: #07090d8c; } #scn .l-touch .tp button b { font-weight: 700; } #scn .l-touch .tp button.dn { background: var(--paper); } #scn .l-touch .tp button.top { border-color: #f6f4ee59; background: #07090d73; }
 
 /* ---------- the still picture while the first things arrive */
-#scn > div#still { position: absolute; inset: 0; background: #06070a url(./still.jpg) center/cover; transition: opacity .6s; } #scn #still::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 95% 62% at 14% 104%, #05060af0 0, #05060a99 46%, #05060a00 100%); } #scn #still i { position: absolute; left: var(--l); bottom: var(--b); height: 3px; width: 0; max-width: calc(100% - var(--l) - var(--r)); background: var(--say); } #scn #still p { position: absolute; left: var(--l); bottom: calc(var(--b) + 1em); margin: 0; max-width: min(34em, 86vw); font: 500 1.3em/1.4 var(--voice); } #scn #still p:empty { display: none; } #scn #still p { background: var(--plate); padding: .6em .8em; }
+#scn > div#still { position: absolute; inset: 0; background-color: #06070a; background-position: center; background-size: cover; transition: opacity .6s; } #scn #still::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 95% 62% at 14% 104%, #05060af0 0, #05060a99 46%, #05060a00 100%); } #scn #still i { position: absolute; left: var(--l); bottom: var(--b); height: 3px; width: 0; max-width: calc(100% - var(--l) - var(--r)); background: var(--say); } #scn #still p { position: absolute; left: var(--l); bottom: calc(var(--b) + 1em); margin: 0; max-width: min(34em, 86vw); font: 500 1.3em/1.4 var(--voice); } #scn #still p:empty { display: none; } #scn #still p { background: var(--plate); padding: .6em .8em; }
 
 /* ---------- a phone, sideways */
 @media (max-height: 480px) and (orientation: landscape) {
@@ -158,7 +159,7 @@
   #scn .l-menu > .dim { background: #07090deb; } #scn .l-menu.over > .dim { background: linear-gradient(0deg, #06070af2 0, #06070ad0 42%, #06070a00 66%); } #scn .l-menu.over .menu { width: auto; right: var(--r); justify-content: flex-end; }
   #scn .mark { width: min(78vw, 60vh); top: max(var(--t), 7vh); } #scn .mark p, #scn .mark em { font-size: min(calc(var(--u) * 1.6), 7vmin); } #scn .doors .slip { flex: 1 0 100%; } #scn .doors .four { margin: 0; width: 100%; } #scn .doors .four button { flex: 1 1 0; min-width: 0; padding: 0 .2em; min-height: 50px; } #scn .doors .about, #scn .doors .about.l { text-align: left; order: -1; }
   #scn .coat { grid-template-columns: 1fr; grid-template-rows: 1.5fr 1fr; } #scn .coat .in { padding: var(--t) var(--r) .8em var(--l); } #scn .coat .sheet { padding: 1.9em var(--r) var(--b) var(--l); } #scn .coat .sheet .holes { top: .55em; } #scn .coat h2 { max-width: none; font-size: min(calc(var(--u) * 2.4), 11vmin); } #scn .coat .about { padding: .5em 0; } #scn .coat .about p.said { min-height: 0; } #scn .coat .pockets { height: 56px; } #scn .coat .pockets button { flex-basis: 64px; padding: 5px; } #scn .coat .pockets button svg { height: 44px; max-height: 44px; }
-  #scn .fl-title.ui { width: 70vw; right: auto; left: var(--l); bottom: auto; top: 12vh; } #scn .fl-card.ui b { font-size: clamp(calc(var(--u) * 2.4), 17vw, 12vh); } #scn .l-minute .m-root .m-foot { max-width: 70vw; } #scn .l-minute .m-root.touch .m-foot { bottom: 42%; max-width: 62vw; }
+  #scn .fl-title.ui { width: 70vw; right: auto; left: var(--l); bottom: auto; top: 12vh; } #scn .fl-card.ui b { font-size: clamp(calc(var(--u) * 2.4), 17vw, 12vh); } #scn .l-minute .m-root .m-foot { max-width: 70vw; } #scn .l-minute .m-root.touch .m-foot { top: auto; bottom: 42%; max-width: 62vw; } #scn .l-minute .m-root.touch .m-cap { left: var(--l); top: calc(var(--t) + 62px); right: var(--r); }
 }
 /* big words on a small glass: the picture gives way, never the words */
 #scn.huge .tk-col.ui { width: min(58vw, 24em); } #scn.huge .verbs { font-size: .84em; } #scn.huge .menu .list { font-size: .92em; }

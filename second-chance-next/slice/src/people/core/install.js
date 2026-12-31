@@ -11,7 +11,7 @@
    people.ready(ids)   a promise: these people have their own bodies. Ask while the screen is dark
    A blow, a vault, a landing and the rest are in poses.js; content may add more (addPose). */
 import { makeFigure, Bodies } from './figure.js'; import { POSES, HANDS, SHAPES, addPose } from './poses.js'; import { FACES } from './face.js';
-/* o.cast(game, spec, id, castId): somebody else's figure for this person, or null */
+/* o.cast(game, spec, id, castId): somebody else's figure for this person, or null. o.load(game, ids): fetches the bodies of those of them that are his */
 export function install(game, overlap, o = {}) {
   const { layers } = game, list = new Map(), bodies = new Bodies(game), row = [];
   const signed = () => !!(game.store.decl.signed && game.store.get('signed')), sync = () => { for (const f of row) if (f.spec.mark && f.id === 'dez') f.mark(signed() ? 1 : 0); }; game.bus.on('save.loaded', sync); game.bus.on('flow.checkpoint', sync);
@@ -19,7 +19,7 @@ export function install(game, overlap, o = {}) {
   let bored = 0, busy = ''; const chance = game.rng('people.alone'); function alone(f, dt) { if (busy) { if (f.poseName !== busy) busy = ''; else if (f.speed > 0.15 || !game.mode.is('street')) { busy = ''; f.pose('idle', { over: 0.2 }); } return; } if (f.poseName !== 'idle' || f.handsName !== 'none' || f.speed > 0.05 || !game.mode.is('street')) { bored = 0; return; } bored += dt; if (bored < 11) return; bored = chance.range(-9, 0); const n = f.marked > 0.5 && chance.next() < 0.5 ? 'look_at_hand' : chance.next() < 0.5 ? 'collar' : 'wipe_rain'; f.pose(n, { over: 0.4 }); busy = n; }
   const P = {
     POSE: POSES, get POSES() { return Object.keys(POSES); }, HANDS: Object.keys(HANDS), FACES: Object.keys(FACES), SHAPES: Object.keys(SHAPES), addPose, hasPose: n => !!POSES[n], overlap: (a, b) => overlap(a, b), bodies,
-    makeFigure: (spec, id, castId) => o.cast && o.cast(game, spec, id, castId) || makeFigure(game, bodies, spec, id, castId), ready: (ids = ['dez']) => Promise.all(ids.map(i => bodies.load(i, (game.content.cast[i] || {}).spec))),
+    makeFigure: (spec, id, castId) => o.cast && o.cast(game, spec, id, castId) || makeFigure(game, bodies, spec, id, castId), ready: (ids = ['dez']) => Promise.all([...ids.map(i => bodies.load(i, (game.content.cast[i] || {}).spec)), o.load ? o.load(game, ids) : null]),
     make(castId, layer = 'tonight', at = null, id = castId) { if (list.has(id)) P.remove(id); const f = P.makeFigure(game.data.cast(castId).spec, id, castId); f.layer = layer; layers.groups[layer].add(f.root); game.track(f.mover, f.root); list.set(id, f); row.push(f); if (at) { const m = typeof at === 'string' ? game.world.mark(at) : { x: at[0], y: at[1], z: at[2], yaw: at[3] || 0 }, y = game.world.ground(m.x, m.z, m.y); f.place(m.x, y > -1e3 ? y : m.y, m.z, m.yaw); } if (castId === 'dez' && signed()) f.mark(1); return f; },
     get: id => list.get(id) || null, all: () => row.slice(), remove(id) { const f = list.get(id); if (f) { f.dispose(); list.delete(id); row.splice(row.indexOf(f), 1); } }, clear(layer) { for (const f of row.slice()) if (!layer || f.layer === layer) P.remove(f.id); },
     fixed(dt, w) { for (let i = 0; i < row.length; i++) { const f = row[i]; if (f.id === 'dez') { if (f.done !== undefined) alone(f, dt); f.live(dt); } else f.live(w); } },

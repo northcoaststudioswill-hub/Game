@@ -27,7 +27,7 @@ export function createGame(o = {}) {
   const params = o.params || {}, headless = !!o.headless, bus = makeBus(), g = { headless, params, bus, content, strict: headless || !!params.dev, build: o.build || 'dev', errors: [] };
   const storage = o.storage === undefined ? memoryStorage() : o.storage;
   g.rng = makeRng(+(params.seed || 1147)); g.saves = makeSaves(bus, storage, g.build); g.settings = makeSettings(bus, g.saves.raw);
-  const want = params.tier || g.settings.get('tier'); g.quality = makeQuality(bus, TIERS[want] ? want : guessTier());
+  const want = params.tier || g.settings.get('tier'); g.quality = makeQuality(bus, TIERS[want] ? want : guessTier(), headless || params.manual !== undefined || TIERS[want] ? 1 : 0.72);
   g.assets = makeAssets(bus, { readFile: o.readFile }); g.rules = makeRules(g); g.store = makeStore(bus, content, g.strict); g.layers = makeLayers(bus); g.scene = g.layers.scene;
   g.t = 0;            /* seconds of play */
   g.wt = 0;           /* seconds the world has lived: rain, people and lamps use this one */

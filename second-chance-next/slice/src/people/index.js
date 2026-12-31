@@ -24,5 +24,5 @@
    Emits: people.step(figure, 'walk' | 'run')    a foot comes down. The sound department listens
    Saves nothing: whoever places a person places them again.
    The bodies: core/ is the skeleton, the poses and Dez; cast/ is everybody else. More of what a figure can be asked is at the top of core/install.js. */
-import { install as core } from './core/install.js'; import { overlap } from './outline.js'; import { castFigure } from './cast/index.js';
-export const install = game => core(game, overlap, { cast: castFigure });
+import { install as core } from './core/install.js'; import { overlap } from './outline.js'; import { castFigure, castLoad } from './cast/index.js';
+export const install = game => core(game, overlap, { cast: castFigure, load: castLoad });

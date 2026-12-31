@@ -2,9 +2,8 @@
 
 The first playable piece of the new Second Chance: Ferry Street, Halloran Alley, a fire escape and one low roof. About fifteen minutes when it is done.
 
-**Today** it is the skeleton: the real street in grey boxes, people made of capsules, and every part of the game working in its crudest form from end to end.
-You can walk the street, climb to the ledge, talk to Otis with the four verbs, turn an answer into a light, look into standing water and be standing in the stopped
-minute, put a light out, sign, and come back.
+**Today** the whole hour plays from Start to the last press, with a controller, with a mouse and keyboard, and with fingers, and it keeps your place after every scene: the run, the coat, the
+shot, Mr. Tally's terms, the two men and your satchel, Otis, the water, the roof, the ledge, the doorway, the minute with three lights in it, the book, and the envelope.
 
 ```
 npm ci                          once
@@ -34,7 +33,7 @@ node tests/run.mjs              everything, about half a minute
 4. Commit small and often, only your own folder: `node tools/commit.mjs people "Otis stands like himself now."` It runs the quick tests first, waits its turn, and never pushes.
    Write for a player: plain, no spoilers.
 
-**Nothing is a list.** Adding a file adds the thing: content in `src/<department>/content/<kind>/<id>.json`, assets in `assets/<department>/`, rooms, and tests
+**Nothing is a list.** Adding a file adds the thing: content in `src/<department>/content/<kind>/<id>.json` (or `script/`), assets in `assets/<department>/`, rooms, and tests
 (`src/<department>/tests/*.test.mjs` for Node, `*.smoke.mjs` for the browser). If you find yourself editing a list somebody else also edits, something is wrong: tell the lead.
 
 **One browser at a time.** The machine has four cores and no graphics card. The test tools queue for the browser by themselves; use them instead of starting your own. Never quote a
@@ -43,7 +42,7 @@ frame rate from here.
 | Folder | Holds | Who |
 |---|---|---|
 | `src/core` | the clock, events, chance, rules, saves, input, camera, layers, quality, test hooks | lead engineer |
-| `src/data` | words, flags, cards, cast, talks, quests, staging, checkpoints; and the content checker | writer |
+| `src/data` | words, flags, cards, cast, quests; what people say is in `src/data/script`; and the content checker | writer |
 | `src/world` | the street: collision, lamps, water, maps | level and environment |
 | `src/render` | materials, light, mirror, rain, grade | rendering |
 | `src/people` | figures, poses, hands, outlines | characters |
@@ -69,15 +68,19 @@ frame rate from here.
 
 `ferry` is the real one and `start` begins on it. `stub` is a small test street that never changes, so the engine's own tests do not break when the real street moves; its checkpoints begin `stub`.
 
-## What is still a stand-in
+## What is not finished
 
-Everything a player would see. Bodies are capsules with no faces; walls are grey boxes; lights are the library's own; there is no baked light, no texture, no music, no voice, no title, no opening
-and no ending; every sound is a made-up noise; Otis has a few lines written only to exercise the format; the fight is one man who cannot hurt you; NAME puts down one name, SET DOWN the first card, and
-there is no list to choose from; there is no screen for changing buttons, though the engine can; the picture shown while loading is a studio test frame.
+- **Nobody has played it on a real machine.** It has been seen only on a computer without a graphics card, with a made-up controller and a made-up thumb. How fast it is, how it feels in the hand and how it
+  sounds in a room are not known. "Automatic" begins with a small picture and grows while frames really arrive on time; Display, Graphics quality, Low is the plain way out if it does not.
+- **No voices are recorded.** Everybody murmurs in the rhythm of the words. Every line has its number, so a recording dropped into `assets/sound/voice` is used.
+- **Faces and close hands are being made again** (branch `studio/heads`). Until then talk is filmed over a shoulder.
+- The rain, water, doors, glass and the shot are made in code, not recorded.
+- "Eleven years ago" has a look and no place to be seen in yet. There is no table, no hour back: they come with the rest of Friday.
 
-## Known
+## Playing it without hands
 
-- Seen only on a machine without a graphics card, with a made-up controller and a made-up thumb. Never on a real phone, pad or television.
-- The stand-in renderer gives each of up to ten lamps a live light of its own, which a phone will not like, and only the first lamp on the map throws a shadow. Baked light replaces both.
-- In the tram shelter the camera sits too close to his back.
-- The fonts of the interface design are not here: font files are not among the types we may serve, so they must go inside the script (`import url from './x.woff2'` does that).
+```
+node tests/hour/play.mjs keys|pad|touch --out=folder    Start to the last press through the page's own events, a picture of every scene, the page loaded again at every kept place
+node tests/hour/look.mjs folder list.json               many pictures of one page
+node tests/talk/try.mjs 20                              twenty nights in Node, and what was never tried
+```

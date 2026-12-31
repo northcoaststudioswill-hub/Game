@@ -117,7 +117,7 @@ Each important lamp is **its own layer of baked light**, so putting it out takes
 
 ## 7. A talk
 
-`content/talks/<id>.json`. See `src/data/content/talks/stub.json` for one of everything.
+`content/talks/<id>.json`, or `src/data/script/talks/<id>.json`: the loader reads both. See `src/data/content/talks/stub.json` for one of everything. A `press` says what you are pressing him about: give it a `label`.
 
 ```json
 { "who": ["dez", "otis"], "start": "door", "enter": [{ "when": "met_otis", "go": "again" }],
@@ -185,6 +185,9 @@ beats/<id>        { "steps": [{ "do": ["effects"] }, { "cam": { "at": [], "look"
 - `rules`: the first whose `if` holds runs when it is entered. The words are the same whichever it was.
 - **`truth` is for tests and later nights.** The build cuts it out of what is shipped, with every `_note`. No code may read it to decide what to show, and `SCN.state()` never holds it.
 
+- `minute.entry()` is what later nights are made from: `{ struck, standing, present: [{ figure, person, where }], exhibit: [{ card, where }], entered }`. One exhibit at a time unless the file says `"exhibits": n`.
+  Every light must be won before anything can be entered; nothing can be done in there before the terms are signed or a second light is won. `minute.print(on)` is the photograph.
+
 ## 10. Flags, cards, people, lines, poses
 
 ```json
@@ -207,9 +210,9 @@ A man sees you when there is a clear line **and** you are lit (`world.lit` over 
 
 ## 12. Sound
 
-`content/cues/<any>.json`: `"blow": { "files": ["sound/blow_1.mp3"], "gain": 0.7, "bus": "fx | voice | music", "loop": false, "caption": "", "synth": "thud" }`.
-`synth` is a stand-in until `files` exist. `sound.play('blow', { at: mover })` places it: heard from the lens, muffled by walls. Mostly you do not call it:
-sound listens to events and decides. Files are mp3 or wav.
+`content/cues/<any>.json`: `{ "take": "jab", "gain": 0.7, "pitch": 1, "reach": 2, "room": 0.2, "duck": 0.6, "caption": "" }`; `take` is a name in `assets/sound/bank.json`; what each word means is in
+`src/sound/content/cues/core.json`. `files` and `synth` still work. A cue of the sound department's own wins over a stand-in of the same name. `sound.play('blow', { at: mover })` places it: heard from the lens,
+muffled by walls. Mostly you do not call it: sound listens to events and decides. `sound.caption(q)` is sent only for what could be heard from where he stands.
 
 ## 13. Conditions and effects
 
@@ -260,7 +263,8 @@ use the same solids the puzzle designer's proofs use. **The test of an alibi, a 
 ## 16. Things in reach
 
 `{ "id", "at": [x, y, z], "r": 1.8, "label": "Otis", "verb": "Talk", "when": "", "layer": "tonight", "mode": "street", "effects": [] }` in a map or in staging, or
-`act.add({ ..., run() })` in code. One is best at a time, by nearness and facing; the interface pins one label to it; `use` runs it. `r: 0` is never offered.
+`act.add({ ..., run() })` in code. One is best at a time: `act.choose(things)` picks it, and that is `src/player/reach.js` (nearness, facing, looking, no wall between, no flicker). The interface pins one
+label to it; `use` runs it. `r: 0` is never offered. `weight` is metres, negative is preferred: a person has -0.5, so he comes before the box beside him. Ladders are things too: `ladder:<id>:low`, `ladder:<id>:top`.
 A zone is `{ "id", "at": [x, z], "r": 2 | "size": [w, d], "y": [lo, hi], "when", "once": true, "effects" }`.
 
 ## 17. The camera
@@ -269,6 +273,9 @@ Lent, never owned. A rig is `{ enter(view), fixed(dt), view(out, alpha) }` and f
 `cam.register('ledge', rig)`; `cam.use('ledge', 0.6)` hands over smoothly from wherever the picture was, `0` cuts; `cam.back()` after `use(id, s, true)`.
 Rigs so far: `street`, `minute` (player), `talk` (talk), `fixed` through `cam.shot({ at, look, fov, to, over })`, `orbit` (rooms). The horizon never tilts, in any scene:
 the mirror depends on it and so do stomachs. `cam.shake(0..1)` obeys the comfort setting. Only `core/cam.js` touches the THREE camera.
+
+`player.view` is where the player is looking (`yaw pitch sinceLook sinceTilt`), `player.focus = mover` squares up to somebody, `player.hide(why)` and `show(why)` take him out of the picture. The map's `camera`
+zones (`dist high pitch`) are obeyed by the street rig.
 
 ## 18. Input
 
@@ -294,6 +301,7 @@ forgotten and nothing but `step` is heard for a fifth of a second.
 Elements to draw in, from the back: `ui.layer('world' 'hud' 'touch' 'talk' 'minute' 'sheet' 'menu' 'note')`. Size everything in `em`: `--u` is never under 26 px on a
 television with a pad, 18 at a desk, 16 on a phone, times the player's setting. The interface reads state and calls `talk.answer`, `talk.next`, menu items and
 `input.touch`; it changes nothing else. No marker, no arrow, no objective line, and nothing that says an answer is right. Colour is never the only sign of anything.
+It draws the talks, the radio, the street's labels, captions and the last pages for everybody (`ui.draws`). `flow.front`, `ui.move ui.run ui.turn ui.back ui.paper` and `coat.look(card)` are its events.
 The page is one `<div id="scn">`; do not style `html` or `body`, because the host puts us inside its own page.
 
 ## 20. Saves
@@ -313,10 +321,11 @@ game. Nothing is saved during a talk, a fight or a beat: `flow` waits. When the 
 | `store.flag`, `store.card` | name, value / id, whether you have it |
 | `world.loaded`, `world.lamp` | map / id, level |
 | `act.focus`, `act.use` | the thing or null / id |
-| `player.climb`, `player.arrived`, `player.land`, `player.step_aside` | ladder / mark / speed |
+| `player.climb`, `player.arrived`, `player.land`, `player.step_aside` | ladder / mark / speed, hard, canvas / dx, dz |
+| `player.top`, `player.rung`, `player.over`, `player.let_go`, `player.leap`, `player.skid`, `player.sprint`, `player.teeter` | ladder / ladder, sliding / what, height / / / / on / |
 | `people.step` | figure, 'walk' or 'run' |
 | `talk.begin`, `talk.line`, `talk.choose`, `talk.answer`, `talk.end` | id / line / options / id, verb, card / id |
-| `minute.won`, `minute.look`, `minute.in`, `minute.out`, `minute.light`, `minute.named`, `minute.put`, `minute.entered` | id / 0..1 / / / id, lit / figure, person / card, mark / id |
+| `minute.won`, `minute.look`, `minute.in`, `minute.out`, `minute.light`, `minute.named`, `minute.put`, `minute.entered`, `minute.arrive`, `minute.say` | id / 0..1 / / / id, lit / figure, person / card, mark / id / id / who, text, voice |
 | `fight.begin`, `fight.sees`, `fight.windup`, `fight.hit`, `fight.struck`, `fight.down`, `fight.end` | id / man, yes / man / man / man / man / id, won |
 | `flow.checkpoint`, `flow.step`, `flow.beat`, `flow.beat_end`, `flow.say`, `flow.ask_nell`, `flow.pause` | id / quest, step / id / id / who, text / step / on |
 | `sound.cue` | name, options |

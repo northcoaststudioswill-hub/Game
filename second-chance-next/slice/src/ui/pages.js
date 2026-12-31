@@ -28,7 +28,7 @@ export function makePages(game, U) {
     keeping() { const l = game.saves.last(); if (l && !l.ok) return L('keep_' + l.why); const d = l && l.ok ? l : game.saves.list()[0]; return d ? fill(L('keep_ok'), { place: d.label }) : L('keep_none'); },
     root() {
       const last = game.saves.latest(), dip = fn => () => { game.flow.pause(false); game.flow.dip(fn); }, items = [{ label: L('resume'), run: U.close }, ...P.doors(), { label: L('buttons'), run: () => game.player.controls(), help: 'buttons_help' }];
-      if (last) items.push({ label: L('again'), value: () => last.label, run: dip(() => game.flow.load(game.saves.latest())), sure: true, gap: true }); items.push({ label: L('restart'), run: dip(() => game.flow.goto('start')), sure: true, gap: !last }, { label: L('copy'), run: () => U.menu(P.code()) }); if (input.device !== 'pad') items.push({ label: L('paste'), run: () => U.menu(P.paste()) });
+      if (last) items.push({ label: L('again'), value: () => last.label, run: dip(() => game.flow.load(game.saves.latest())), sure: true, gap: true }); items.push({ label: L('restart'), run: dip(() => game.flow.again()), sure: true, gap: !last }, { label: L('copy'), run: () => U.menu(P.code()) }); if (input.device !== 'pad') items.push({ label: L('paste'), run: () => U.menu(P.paste()) });
       return { title: L('pause'), root: true, mine: true, state: P.keeping, items, close: () => game.flow.pause(false) };
     },
     code() { const c = game.saves.code('code'); return { title: L('code_title'), mine: true, kind: 'code', code: c, readonly: true, help: 'code_copy_help', items: [{ label: L('code_copy'), run: () => U.copy(c) }] }; },
