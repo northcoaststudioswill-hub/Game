@@ -23,11 +23,8 @@ import { makeBank } from './bank.js'; import { makeDesk } from './mixer.js'; imp
 const NONE = {};
 export function install(game) {
   const { bus, assets, settings, content } = game, rng = game.rng('sound'), log = [], loops = new Map(), files = new Map(); let ctx = null, desk = null, noise = null, held = null, asked = false, taped = false;
-  for (const k of ['mono', 'quiet']) if (settings.v[k] === undefined) settings.v[k] = false;
   /* ours win over anybody else's stand-in of the same name */
   const all = content.cues || {}, cues = Object.assign({}, ...Object.keys(all).filter(k => k !== 'core').map(k => all[k]), all.core); delete cues._note;
-  /* what each witness heard is one recording here; where there are no recordings the minute plays its own sequence, step by step, and its tests listen for the steps */
-  if (game.headless) for (const k in cues) if (k.startsWith('hear.')) delete cues[k];
   const E = { get ctx() { return ctx; }, get desk() { return desk; }, bank: null, place: 'alley' }, env = () => ctx && desk && (taped || ctx.state === 'running') ? E : null, space = makeSpace(game), H = { g: 1, lp: 20000, pan: 0, back: 0, side: 0, ahead: 0, d: 0, way: '' };
   E.bank = makeBank(game); env.one = (take, v, pan, rate, room) => { const k = E.bank.pick(take); if (k && env()) shot(k, v, pan, 20000, rate, desk.fx, room, ctx.currentTime); };
   const street = makeStreet(game, env, space), voice = makeVoice(game, { now: env, space }), captions = makeCaptions(game, space), band = makeBand(game, env);

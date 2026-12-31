@@ -146,6 +146,10 @@ void main(){
   /* the one light of their own, for whoever matters */
   { float in_ = smoothstep(1.35, 1.0, length((vW - uKey.xyz) * vec3(1., .75, 1.))) * uKey.w; if (in_ > 0.) { float kn = max((dot(N, uKeyL.xyz) + .25) / 1.25, 0.); W += vec3(kn * kn) * in_ * uKeyL.w; float Fr; Ws += vec3(ggx(N, V, uKeyL.xyz, max(a, .08), NoV, f0, Fr) * Fr * 3.) * in_ * uKeyL.w; } }
 #endif
+#ifdef FIG
+  /* close under a lamp there is still a face in the light, and folds in a coat: cloth takes less and less of what is too much (skin has its own say: its wrap is more than .3) */
+  if (uM2.x < .3) { float y = lum(W) + lum(K); float s = y > .55 ? (.55 + .75 * log(1. + (y - .55) / .75)) / y : 1.; W *= s; K *= s; }
+#endif
   vec3 kc = al; if (uKeep < .5) { float gl = lum(al); al = mix(al, vec3(gl), uGrey); kc = al; } else W = mix(W, vec3(lum(W)), uGrey * .8);
   vec3 o = al * W / 3.14159 * (1. - uM2.w), k = kc * K / 3.14159 * (1. - uM2.w); vec3 mt = mix(vec3(1.), al * 3., uM2.w); o += Ws / 3.14159 * mt; k += Ks / 3.14159 * mt;
 #ifdef FIG
@@ -187,7 +191,7 @@ void main(){
 #endif
 }`;
 
-const FLATV = 'varying vec3 vW, vC; varying vec2 vU; void main(){ vU = uv; mat4 M = modelMatrix; vC = vec3(1.);\n#ifdef USE_INSTANCING\n M = M * instanceMatrix;\n#endif\n#ifdef USE_COLOR\n vC *= color.rgb;\n#endif\n#ifdef USE_INSTANCING_COLOR\n vC *= instanceColor.rgb;\n#endif\n vec4 w = M * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
+const FLATV = '#include <common>\n#include <skinning_pars_vertex>\nvarying vec3 vW, vC; varying vec2 vU; void main(){\n#include <begin_vertex>\n#include <skinbase_vertex>\n#include <skinning_vertex>\n vU = uv; mat4 M = modelMatrix; vC = vec3(1.);\n#ifdef USE_INSTANCING\n M = M * instanceMatrix;\n#endif\n#ifdef USE_COLOR\n vC *= color.rgb;\n#endif\n#ifdef USE_INSTANCING_COLOR\n vC *= instanceColor.rgb;\n#endif\n vec4 w = M * vec4(transformed, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
 /* a drop of rain that hangs: for an InstancedMesh of small solids, brightness in instanceColor. Close to the lens it goes soft and wide, as a drop on a film
    does, with a bright edge; further off it is a lens, with a point of light where the light goes in, a crescent where it comes out, and the street upside down in it */
 function bead(U, crown) {

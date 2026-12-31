@@ -5,5 +5,5 @@
   "bottle": [2.42, 0, 28.95], "satchel": [-0.35, 0, 30.1],
   "last": { "heavy": "last_heavy", "heavy_b": "last_heavy_b" }, "leave": [0.4, 12.4],
   "prize": { "label": "fight_satchel", "verb": "fight_pick", "effects": ["give slip", "give ticket"] },
-  "won": [], "lost": []
+  "won": ["set fought"], "lost": []
 }

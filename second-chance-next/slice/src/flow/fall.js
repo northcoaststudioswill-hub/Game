@@ -2,7 +2,7 @@
    answers there is more of the street and less of the ground. Nothing is lost but the hat. Nobody has to press anything quickly.
      down(why)   'fight' or 'height'. Also the effect "down fight" and the event player.flat(why). Counts the flag "falls" itself
    Emits: flow.fall(why), flow.up(why) */
-const STAGE = [[0.985, 'down'], [0.72, 'half_down'], [0.36, 'knee_down'], [0, 'idle']];
+const STAGE = [[0.955, 'down'], [0.72, 'half_down'], [0.36, 'knee_down'], [0, 'idle']];
 export function makeFall(game) {
   const { bus, player, talk, rules } = game; let on = null, k = 0, t = 0, said = 0, dark = 0, top = 0, wait = 0;
   const F = {

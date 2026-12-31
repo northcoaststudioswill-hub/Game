@@ -35,6 +35,6 @@ export function makeView(game, W) {
       if (street && !N.eyesOf) { E.way.replaceChildren(); if (N.may && game.store.cards().length) key(E.way, 'setdown', data.line('setdown')); key(E.way, 'leave', data.line('leave')); } barWas = -1;
     }
     if (E.bar && N.progress !== barWas) { barWas = N.progress; E.bar.style.width = (barWas * 100).toFixed(0) + '%'; }
-    const n = here && (street || N.reading) ? N.hear.now : null, R = here && N.reading && N.read && N.read.i < N.read.list.length - 1 && N.read.i >= 0 ? N.read : null, t = R ? R.text : n; if (t !== saidWas) { saidWas = t; E.cap.classList.toggle('off', !t); if (t) { E.cap.replaceChildren(); const who = R ? 'tally' : n.who; E.cap.classList.toggle('heard', !who); E.cap.classList.toggle('read', !!R); if (who) el('', E.cap, 'b').textContent = who === 'dez' ? 'Dez' : data.cast(who).name; E.cap.append(R ? t : n.text); } }
+    const n = here && !clock && (street || N.reading) ? N.hear.now : null, R = here && N.reading && N.read && N.read.i < N.read.list.length - 1 && N.read.i >= 0 ? N.read : null, t = R ? R.text : n; if (t !== saidWas) { saidWas = t; E.cap.classList.toggle('off', !t); if (t) { E.cap.replaceChildren(); const who = R ? 'tally' : n.who; E.cap.classList.toggle('heard', !who); E.cap.classList.toggle('read', !!R); if (who) el('', E.cap, 'b').textContent = who === 'dez' ? 'Dez' : data.cast(who).name; E.cap.append(R ? t : n.text); } }
   };
 }

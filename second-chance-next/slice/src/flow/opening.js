@@ -81,7 +81,7 @@ export function makeOpening(game, F) {
     if (cam.id !== 'fixed' && t > 5.4) { freeFor += dt; const d = Math.hypot(b.x - D.own.him[0], b.z - D.own.him[2]); if (d < 1.5) freeFor += dt * 2.5; if (freeFor > D.own.most || b.z < D.own.not_past) { go('leaving'); minute.leave(); } }
   }
   bus.on('minute.out', () => { if (stage !== 'own' && stage !== 'leaving') return; const M = minute.model; if (M) { for (const id of M.S.out.slice()) M.relight(id); for (const m of Object.keys(M.S.put)) M.pickUp(m); for (const f of Object.keys(M.S.named)) M.name(f, null); } bus.emit('flow.hush'); terms(); });
-  function terms() { dark = 1; for (const q of gone) act.add(q); gone = []; render.look.drain = 1; player.release('own'); player.release('opening'); player.place('wake'); player.figure.pose('half_down'); const f = people.make('tally', 'tonight', 'tally_kneel', 'tally'); f.pose('writes_down'); f.live(2); game.store.set('r_goat'); F.stage.set(F.night); nudged = false; go('terms'); }
+  function terms() { dark = 1; for (const q of gone) act.add(q); gone = []; render.look.drain = 1; player.release('own'); player.release('opening'); player.place('wake'); player.body.yaw = player.body.pyaw = 1.22; /* his legs are his own side of the book */ player.figure.pose('half_down'); const f = people.make('tally', 'tonight', 'tally_kneel', 'tally'); f.pose('writes_down'); f.live(2); game.store.set('r_goat'); F.stage.set(F.night); nudged = false; go('terms'); }
   O.terms = d => { D = d; talk.hushed = true; terms(); };
   function title() { go('title'); player.figure.pose('idle'); bus.emit('flow.title', true); away = { t: 0 }; }
   /* Mr. Tally unfolds, walks up the alley the way anybody would, and is not seen to get to the end of it */

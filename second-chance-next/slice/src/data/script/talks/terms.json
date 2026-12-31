@@ -11,10 +11,10 @@
         { "do": "He looks at his watch. He looks at the page. He uncaps a pen.", "wait": 1.2, "who": "tally", "hands": "watch" },
         { "who": "tally", "say": "Eleven forty-eight. You are dead, Mr. Calloway. Is that with two Ls?", "voice": "tally_001", "cam": "tally", "hands": "work" },
         { "who": "dez", "say": "In dead?", "voice": "dez_010", "cam": "dez" },
-        { "who": "tally", "say": "In Calloway.", "voice": "tally_002", "cam": "tally" },
+        { "who": "tally", "say": "In Calloway.", "voice": "tally_002", "cam": "low" },
         { "who": "dez", "say": "Two.", "voice": "dez_011" },
         { "who": "tally", "say": "Thank you. And I have three shots.", "voice": "tally_003" },
-        { "who": "dez", "say": "I counted three.", "voice": "dez_012", "cam": "two" },
+        { "who": "dez", "say": "I counted three.", "voice": "dez_012", "cam": "alley" },
         { "who": "tally", "say": "Then we agree. That is a good beginning.", "voice": "tally_004", "cam": "hands" }
       ],
       "go": "offer"
@@ -54,11 +54,11 @@
       "lines": [
         { "do": "You sign. The pen is colder than the rain. When you give it back, your palm is marked.", "wait": 1.8, "who": "dez", "cam": "hands", "hands": "open" },
         { "who": "dez", "say": "Who gets the copy?", "voice": "dez_017", "cam": "dez" },
-        { "who": "tally", "say": "The House.", "voice": "tally_012", "cam": "tally", "hands": "work" },
+        { "who": "tally", "say": "The House.", "voice": "tally_012", "cam": "low", "hands": "work" },
         { "who": "dez", "say": "Which house?", "voice": "dez_018" },
         { "who": "tally", "say": "You have the card, I believe.", "voice": "tally_013" },
         { "who": "tally", "say": "You asked. I have made a note that you asked.", "voice": "tally_014", "when": "asked_cost" },
-        { "who": "tally", "say": "So entered.", "voice": "tally_015", "cam": "two" },
+        { "who": "tally", "say": "So entered.", "voice": "tally_015", "cam": "alley" },
         { "do": "He closes the book, unfolds, and is simply taller than the light.", "wait": 1.2 }
       ],
       "effects": [

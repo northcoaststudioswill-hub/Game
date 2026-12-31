@@ -19,7 +19,7 @@
         "set iggy_moved"
       ],
       "verbs": {
-        "press": { "go": "how_long" },
+        "press": { "label": "How long was he there?", "go": "how_long" },
         "show": {
           "cards": {
             "bulb": "bulb",

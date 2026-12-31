@@ -2,7 +2,33 @@
    nobody's business here. Each is a piece by itself (`moves: thing:<id>`), so it can be picked up, and so what has a `when` in the map shows only then. */
 
 const ellipse = (m, x, z, a, b, turn, o, y = 0.002) => { const c = Math.cos(turn), s = Math.sin(turn), P = Array.from({ length: 12 }, (_, i) => { const t = -i / 12 * 6.28318, p = Math.cos(t) * a, q = Math.sin(t) * b; return [x + p * c - q * s, y, z + p * s + q * c]; }); m.fan(P, o); };
+import { wheel, write } from './kit.js';
+/* a wing over a wheel: an arc of flat pieces from in front of it to behind */
+const wing = (m, s, z, r, w, o) => { const n = 8, P = i => { const a = -0.15 + i / n * 3.44; return [z + Math.cos(a) * r * 1.12, 0.36 + Math.max(-0.02, Math.sin(a)) * r]; }, a = s > 0 ? 0.56 : -0.56 - w, b = a + w; for (let i = 0; i < n; i++) { const [z0, y0] = P(i), [z1, y1] = P(i + 1); m.quad([b, y0, z0], [b, y1, z1], [a, y1, z1], [a, y0, z0], o); const e = s > 0 ? b : a, q = [[e, y0, z0], [e, y0 - 0.07, z0], [e, y1 - 0.07, z1], [e, y1, z1]]; if (s > 0) m.quad(q[0], q[1], q[2], q[3], o); else m.quad(q[3], q[2], q[1], q[0], o); } };
 export const THINGS = {
+  /* the long car, waiting by the gates with a light on in the back. +z is its nose, and it is pointing out of here */
+  long_car(m) {
+    m.at(0, 0, 0, -90, () => {
+      const P = { kind: 'iron', tone: 0.11 }, Q = { kind: 'iron', tone: 0.15 }, C = { kind: 'iron', tone: 0.62 }, I = { kind: 'iron', tone: 0.12 };
+      for (const z of [1.98, -1.52]) for (const s of [-1, 1]) m.at(s * 0.76, 0.37, z, 90, () => wheel(m, 0.37, { w: 0.17 }));
+      m.box(-0.7, 0.3, -2.2, 0.7, 0.46, 2.3, I); m.box(-0.66, 0.44, -1.95, 0.66, 0.98, 0.95, P);                                                                   // the body, narrower than its wings
+      for (const s of [-1, 1]) { const x = s * 0.7, a = Math.min(x, s * 0.655), b = Math.max(x, s * 0.655); for (const [z0, z1] of [[-1.82, -0.98], [-0.95, -0.06], [-0.03, 0.86]]) m.box(a, 0.5, z0, b, 0.95, z1, Q); m.box(Math.min(x, s * 0.715), 0.955, -1.9, Math.max(x, s * 0.715), 0.975, 2.3, C); for (const z of [-0.16, 0.05]) m.box(Math.min(x, s * 0.75), 0.84, z - 0.05, Math.max(x, s * 0.75), 0.865, z + 0.05, C);
+        m.box(s > 0 ? 0.6 : -0.94, 0.33, -1.02, s > 0 ? 0.94 : -0.6, 0.375, 1.42, { ...I, tone: 0.2 }); wing(m, s, 1.98, 0.5, 0.36, P); wing(m, s, -1.52, 0.48, 0.36, P);
+        /* three windows a side. The one in the back has a lamp behind it, and a blind half down */
+        for (const [z0, z1, lit] of [[-1.62, -0.98, 1], [-0.9, -0.08, 1], [0.0, 0.76, 0]]) { const g = (y0, y1, kind, tone, e) => { const X = s * (0.662 + e); if (s > 0) m.quad([X, y0, z1], [X, y0, z0], [X, y1, z0], [X, y1, z1], { kind, tone }); else m.quad([X, y0, z0], [X, y0, z1], [X, y1, z1], [X, y1, z0], { kind, tone }); }; if (lit) { g(1.02, 1.3, 'room', 0.5, 0.002); g(1.3, 1.42, 'glow', 0.1, 0.003); } else g(1.02, 1.42, 'pane', 0.04, 0.002); }
+        m.box(Math.min(s * 0.62, s * 0.66), 0.98, -1.95, Math.max(s * 0.62, s * 0.66), 1.5, 0.84, P);
+        m.at(s * 0.46, 0.93, 2.22, 0, () => m.lathe(0, 0, 0, [[0.001, -0.13], [0.07, -0.09], [0.105, 0.02], [0.112, 0.05], [0.1, 0.052], [0.001, 0.035]], { ...C, k: 14 }), 90);
+      }
+      /* the roof is one long curve, and the back falls away from it */
+      const R = [[0.93, 1.47], [0.6, 1.585], [0, 1.64], [-0.9, 1.63], [-1.5, 1.55], [-1.92, 1.36], [-2.16, 1.02], [-2.28, 0.55]]; for (let i = 0; i + 1 < R.length; i++) { const [z0, y0] = R[i], [z1, y1] = R[i + 1], w0 = i > 4 ? 0.6 : 0.62, d0 = 0.075; m.quad([-w0, y1, z1], [-w0, y0, z0], [w0, y0, z0], [w0, y1, z1], P); for (const s of [-1, 1]) { const o0 = [s * w0, y0, z0], o1 = [s * w0, y1, z1], u0 = [s * 0.67, y0 - d0, z0], u1 = [s * 0.67, y1 - d0, z1]; if (s > 0) m.quad(o0, u0, u1, o1, P); else m.quad(o1, u1, u0, o0, P); if (i > 3) { const l0 = [s * 0.67, 0.5, Math.max(z0, -1.95)], l1 = [s * 0.67, 0.5, Math.max(z1, -2.2)]; if (s > 0) m.quad(u0, l0, l1, u1, P); else m.quad(u1, l1, l0, u0, P); } } }
+      m.quad([-0.28, 1.13, -2.105], [-0.28, 1.36, -1.935], [0.28, 1.36, -1.935], [0.28, 1.13, -2.105], { kind: 'room', tone: 0.35 }); m.quad([0.6, 1.02, 1.0], [0.6, 1.46, 0.9], [-0.6, 1.46, 0.9], [-0.6, 1.02, 1.0], { kind: 'pane', tone: 0.04 }); m.box(-0.015, 1.0, 0.93, 0.015, 1.47, 1.01, P);
+      /* a bonnet as long as a sentence, and what it ends in */
+      const H = (z, w, y) => [[-w, 0.5, z], [-w, y - 0.1, z], [-w * 0.55, y, z], [w * 0.55, y, z], [w, y - 0.1, z], [w, 0.5, z]], A = H(0.95, 0.6, 1.06), B = H(2.42, 0.33, 1.02); for (let i = 0; i < 5; i++) m.quad(A[i], B[i], B[i + 1], A[i + 1], P); for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const z = 1.15 + i * 0.12, w = 0.6 - (z - 0.95) / 1.47 * 0.27; m.box(s * w - 0.008, 0.62, z, s * w + 0.008, 0.86, z + 0.03, { ...P, tone: 0.16 }); }
+      m.box(-0.33, 0.42, 2.41, 0.33, 1.06, 2.49, C); m.box(-0.27, 0.48, 2.485, 0.27, 0.99, 2.5, { ...I, tone: 0.05 }); for (let i = 0; i < 9; i++) m.box(-0.25 + i * 0.06, 0.48, 2.498, -0.238 + i * 0.06, 0.99, 2.508, C); m.box(-0.012, 1.06, 2.4, 0.012, 1.15, 2.46, C);
+      for (const [z, d] of [[2.72, 1], [-2.5, -1]]) { m.box(-0.82, 0.42, z - 0.02, 0.82, 0.5, z + 0.02, C); for (const s of [-1, 1]) m.box(s * 0.5 - 0.02, 0.42, Math.min(z, z - d * 0.4), s * 0.5 + 0.02, 0.46, Math.max(z, z - d * 0.4), I); }
+      m.at(0, 0, -2.32, 180, () => { m.box(-0.2, 0.6, 0, 0.2, 0.7, 0.012, { kind: 'paint', tone: 0.55 }); write(m, 'A 1', 0, 0.615, 0.07, { z: 0.016, tone: 0.06 }); });
+    });
+  },
   /* a used flash bulb, milky, the size of a plum, against the bars of a drain */
   bulb(m) { m.at(0.18, 0.026, 0.1, 40, () => { m.ball(0, 0.004, 0, 0.026, { kind: 'paint', tone: 0.72, k: 12, rings: 8, high: 1.15 }); m.lathe(0, 0.03, 0, [[0.012, 0], [0.0125, 0.003], [0.0125, 0.022], [0.006, 0.026], [0.001, 0.027]], { kind: 'iron', tone: 0.5, k: 9 }); }, 72); },
   /* one wet print of a small bare foot, toes to the alley */

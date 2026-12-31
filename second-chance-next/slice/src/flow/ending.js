@@ -1,5 +1,5 @@
 /* FLOW: the last thing in the hour. An envelope; the back of a print; your thumb turns it over; black; a time; a question. Then it stops.
-   The front of the print is not a drawing: it is the lens where the camera stood, that night, on him, in the light of one flash; the rain that hangs in it is the minute's (it listens to flow.page). The page is cut to the edges of the paper.
+   The front of the print is not a drawing: it is the lens where the camera stood, that night, on him, in the light of one flash (minute.print), running in his own light, or into nothing if he struck that out. The page is cut to the edges of the paper.
      page   null, or { kind: 'print', side: 'back' | 'turning' | 'front' } | { kind: 'card', time, question }   Emits: flow.page(page | null) */
 export function makeEnding(game, F) {
   const { bus, player, people, cam, input, render, layers, data } = game; let page = null, t = 0, dark = 0, D = null; const L = data.line;
@@ -20,13 +20,10 @@ export function makeEnding(game, F) {
     },
     reset() { put(); page = null; dark = 0; bus.emit('flow.page', null); }
   };
-  let model = null;
-  /* the plate: one flash from the doorway, long lens, him and nobody else */
-  function take() {
-    const P = D; layers.set('minute'); render.look.drain = 1; player.hide('print'); model = people.make('dez', 'minute', [P.him[0], P.him[1], P.him[2], P.him[3] * Math.PI / 180], 'print'); model.pose(people.hasPose('run_laughing') ? 'run_laughing' : 'run'); model.live(3);
-    render.addLamp({ id: 'w:print', layer: 'minute', at: P.flash, aim: [P.him[0], 1, P.him[2]], angle: P.angle, color: '#ffffff', power: P.power, range: 45, level: 1, edge: 'hard' }); cam.shot(P.shot, 0);
-  }
-  function put() { if (!model) return; people.remove('print'); model = null; render.clearLamps('minute'); player.show('print'); layers.set('tonight'); }
+  let taken = false;
+  /* the plate is the minute's: him, by the light of one flash, and what was entered is in it */
+  function take() { taken = true; render.look.drain = 1; game.minute.print(true); }
+  function put() { if (!taken) return; taken = false; game.minute.print(false); }
   /* the hour is over. Kept first, so that it is still over tomorrow */
   function done() { game.store.set('hour_done', true); F.save(L('at_done')); page = null; bus.emit('flow.page', null); F.front(true); }
   return E;

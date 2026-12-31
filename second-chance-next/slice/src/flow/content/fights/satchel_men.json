@@ -1,6 +1,0 @@
-{
-  "_note": "Stands in until the combat designer has a fight of this name; then delete this file.",
-  "men": [{"cast": "heavy_b", "at": "satchel_2", "wait": 0.7}, {"cast": "heavy", "at": "satchel_1", "wait": 2.2}],
-  "won": [],
-  "lost": []
-}

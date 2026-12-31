@@ -25,7 +25,7 @@
    Saves: the night, the quest and the step, and what has been set off. */
 import { makeStage } from './stage.js'; import { makeLooks } from './looks.js'; import { makeFall } from './fall.js'; import { makeOpening } from './opening.js'; import { makeEnding } from './ending.js';
 export function install(game) {
-  const { bus, rules, content, input, saves, render, layers, cam, player, world, talk } = game, C = kind => content[kind] || {}, L = game.data.line; let q = null, qi = 0, base = 0, beat = null, bi = 0, bt = 0, dip = null, dipping = false, want = null, here = null, N = null, acts = [], fired = new Set(), wide = 0, front = false, first = false, stray = 0;
+  const { bus, rules, content, input, saves, render, layers, cam, player, world, talk } = game, C = kind => content[kind] || {}, L = game.data.line; let ending = 0, q = null, qi = 0, base = 0, beat = null, bi = 0, bt = 0, dip = null, dipping = false, want = null, here = null, N = null, acts = [], fired = new Set(), wide = 0, front = false, first = false, stray = 0;
   const F = {
     night: null, stage: makeStage(game), looks: makeLooks(game), falls: makeFall(game), get staging() { return F.opening.on && F.opening.stage !== 'title'; },
     begin() { const d = game.params.fresh ? null : saves.latest(); if (game.params.at) { F.goto(game.params.at); return; } if (d) { F.load(d); F.front(!!game.store.get('hour_done')); } else { first = true; F.goto(C('nights').friday ? C('nights').friday.first : 'start'); first = false; F.front(false); } },
@@ -35,7 +35,7 @@ export function install(game) {
       if (c.with) { const f = game.people.get(c.with) || game.people.make(c.with, 'tonight', c.at); f.place(player.body.x - Math.sin(player.body.yaw) * 1.2, player.body.y, player.body.z - Math.cos(player.body.yaw) * 1.2, player.body.yaw); F.stage.follow(c.with, true); }
       if (c.open === 'terms') F.opening.terms(N.opening); else if (c.open) F.opening.begin(N.opening, first); bus.emit('flow.checkpoint', id);
     },
-    load(d) { game.reset(); layers.set('tonight'); saves.apply(d); here = null; if (world.map) minuteFor(world.map.id); cam.use('street'); F.populate(); bus.emit('flow.checkpoint', null); },
+    load(d) { game.reset(); layers.set('tonight'); saves.apply(d); here = null; if (world.map) minuteFor(world.map.id); cam.use('street'); F.populate(); bus.emit('flow.checkpoint', null); if (N && game.store.get('has_envelope') && !game.store.get('hour_done')) ending = 0.6; /* the page was closed with the envelope in his hand: it is still in his hand */ },
     save(label) { if (busy()) { if (!saves.raw.write('try', '1').ok) return saves.save(label); /* it never will be: say so now, not later */ want = label; return { ok: false, why: 'later' }; } want = null; return saves.save(label); },
     dip(fn, down = 0.2, up = 0.5) { if (dip) dip.fn && dip.fn(); dip = { fn, down, up, t: 0 }; player.hold('dip'); },
     quest(id, step) { q = C('quests')[id]; if (!q) throw new Error('no quest ' + id); q.id = id; base = qi = Math.max(0, step ? q.steps.findIndex(s => s.id === step) : 0); bus.emit('flow.step', id, q.steps[qi].id); },
@@ -64,7 +64,7 @@ export function install(game) {
       F.stage.fixed(dt, dt * game.worldScale); if (acts.length && !F.staging) set_off(dt);
       if (want && !busy()) F.save(want);
     },
-    reset() { q = null; qi = base = 0; beat = null; dip = null; wide = 0; want = null; front = false; if (game.paused) game.paused = false; N = null; F.night = null; acts = []; fired.clear(); was.clear(); F.opening.reset(); F.falls.reset(); F.ending.reset(); F.looks.reset(); F.stage.reset(); }
+    reset() { ending = 0; q = null; qi = base = 0; beat = null; dip = null; wide = 0; want = null; front = false; if (game.paused) game.paused = false; N = null; F.night = null; acts = []; fired.clear(); was.clear(); F.opening.reset(); F.falls.reset(); F.ending.reset(); F.looks.reset(); F.stage.reset(); }
   };
   /* what these things sound like. A cue of the sound department's own, by the plain name, is used as soon as there is one */
   const noise = (n, o) => game.sound.play(game.sound.cues && game.sound.cues[n] ? n : 'flow.' + n, o), NOISE = { 'flow.shot': 'shot', 'flow.title': 'title', 'flow.fall': 'fall' }; for (const e in NOISE) bus.on(e, x => { if (x) noise(NOISE[e]); }); bus.on('flow.turn', () => noise('turn')); bus.on('flow.grab', on => { if (!C('fights').grip) noise(on ? 'grab' : 'loose'); }); bus.on('other.step', (at, n) => noise(n % 2 ? 'scrape' : 'step', { at })); bus.on('other.bolt', () => noise('bolt', { at: { x: 19.4, y: 7, z: 14.7 } })); bus.on('other.latch', () => noise('latch', { at: { x: -2.8, y: 1, z: 16.5 } }));
@@ -84,13 +84,12 @@ export function install(game) {
   function close(a) { const b = player.body; let p = a.near; if (typeof p === 'string') { const f = game.people.get(p); p = f ? f.mover : world.marks()[p]; if (!p) return false; return Math.abs(p.y - b.y) < 1.5 && Math.hypot(p.x - b.x, p.z - b.z) < (a.r || 2); } return Math.abs(p[1] - b.y) < 1.5 && Math.hypot(p[0] - b.x, p[2] - b.z) < (a.r || 2); }
   /* a place is kept whenever a scene is over, in whatever order they are played */
   function kept() { const S = N.saves; for (let i = 0; i < q.steps.length; i++) { const id = q.steps[i].id; if (was.has(id) || !rules.test(q.steps[i].done)) continue; was.add(id); if (S[id] && was.ready) F.save(L(S[id])); } was.ready = true; }
-  /* the first fight of these names that anybody has made. The men who are standing there are the men who fight */
-  rules.effect('brawl', ['?', '?', '?'], (...ids) => { const id = ids.find(i => i && C('fights')[i]); if (!id || game.fight.on) return; if (id === 'satchel_men') { game.people.remove('heavy'); game.people.remove('heavy_b'); } else for (const m of C('fights')[id].men || []) { const f = game.people.get(m.id || m.cast); if (f) f.entry = null; } game.fight.start(id); });
+  /* the men who are standing there are the men who fight */
+  rules.effect('brawl', ['fights'], id => { if (game.fight.on) return; for (const m of C('fights')[id].men || []) { const f = game.people.get(m.id || m.cast); if (f) f.entry = null; } game.fight.start(id); });
   rules.fact('brawling', () => !!game.fight.on); rules.fact('combat', id => !!C('fights')[id]);
-  bus.on('fight.end', id => { if (id === 'satchel_men') for (const f of ['f0', 'f1']) F.stage.leave(f); });
   rules.effect('save', ['?'], l => F.save(l)); rules.effect('beat', ['beats'], id => F.beat(id)); rules.effect('quest', ['?'], s => F.quest(...s.split('.'))); rules.effect('goto', ['checkpoints'], id => F.dip(() => F.goto(id))); rules.effect('unset', ['?'], id => { fired.delete(id); });
-  bus.on('minute.out', () => { if (!F.staging) F.save(L('at_rain')); }); bus.on('minute.entered', () => F.save(L('at_entered'))); bus.on('fight.end', (id, won) => { if (F.staging || id === 'grip') return; if (won) F.save(L('at_fight')); else if (id === 'satchel_men' && N && !F.falls.on) F.fall('fight'); }); bus.on('scene.envelope', () => { if (N) ending = 0.35; });
-  let ending = 0; const plain = F.fixed; F.fixed = dt => { plain(dt); if (ending > 0 && !game.paused && !talk.now) { ending -= dt; if (ending <= 0) F.ending.begin(N.print); } };
+  bus.on('minute.out', () => { if (!F.staging) F.save(L('at_rain')); }); bus.on('minute.entered', () => F.save(L('at_entered'))); bus.on('fight.end', (id, won) => { if (F.staging || id === 'grip') return; if (won) F.save(L('at_fight')); }); bus.on('scene.envelope', () => { if (N) ending = 0.35; });
+  const plain = F.fixed; F.fixed = dt => { plain(dt); if (ending > 0 && !game.paused && !front && !talk.now) { ending -= dt; if (ending <= 0) F.ending.begin(N.print); } };
   saves.part('flow', { save: () => ({ night: F.night, quest: q && q.id, step: q && q.steps[base] ? q.steps[base].id : null, fired: [...fired] }), load(o) { if (o.night && C('nights')[o.night]) tonight(o.night); for (const a of o.fired || []) fired.add(a); if (o.quest && C('quests')[o.quest]) F.quest(o.quest, o.step); }, reset() {} });
   if (!game.headless) { document.addEventListener('visibilitychange', () => { if (document.hidden && q && !busy() && layers.now === 'tonight' && game.mode.is('street')) F.save(L('at_stood')); }); }
   return F;

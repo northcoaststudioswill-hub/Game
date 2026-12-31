@@ -49,8 +49,8 @@ const TIER = {
 };
 /* sky: baked light of the night sky. haze: colour of far away, and how thick. air: light in it. flat: a floor of light where nothing was baked */
 const LOOKS = {
-  tonight: { cold: 0.16, sky: 0.075, haze: [0.0062, 0.0066, 0.0074], fog: 0.017, air: 0.0015, adapt: 1, flat: 0.026, exposure: 4.0, gi: 3.0, key: 1.0, rain: 1 },
-  minute:  { cold: 0.1, sky: 0.012, haze: [0, 0, 0], fog: 0, air: 0, flat: 0.004, exposure: 3.2, gi: 1.5, key: 0.5, rain: 1 },
+  tonight: { cold: 0.16, sky: 0.075, haze: [0.0062, 0.0066, 0.0074], fog: 0.017, air: 0.00125, adapt: 1, flat: 0.026, exposure: 4.0, gi: 3.0, key: 1.0, rain: 1 },
+  minute:  { cold: 0.1, sky: 0.02, haze: [0, 0, 0], fog: 0, air: 0, flat: 0.011, exposure: 3.2, gi: 1.5, key: 1.15, rain: 1 },
   memory:  { cold: -0.22, sky: 0.3, haze: [0.02, 0.014, 0.008], fog: 0.01, air: 0.0016, flat: 0.10, exposure: 3.2, gi: 1.6, key: 1.0, rain: 0 },
   stage:   { cold: 0, sky: 0, haze: [0.006, 0.0062, 0.0068], fog: 0.004, air: 0, flat: 0.09, exposure: 3.0, gi: 1.4, key: 0.6, rain: 0 }
 };
@@ -142,11 +142,11 @@ export function install(game) {
   };
   const slow = { value: 0 };
   A.frame = () => {
-    step(); resize(); gl.info.reset(); passes = 0; passesOnce = 0; const now = layers.now || 'stage', set = lights.sets[now], F = post.film.uniforms, calm = look.calm; U.uTime.value = game.wt % 3600; U.uPx.value = 2 * Math.tan(eye.fov * Math.PI / 360) / H; slow.value = game.worldScale; F.drain.value = look.drain; F.fade.value = look.fade; F.grain.value = game.settings.v.grain ? 1 : 0; F.time.value = game.t % 10; F.adapt.value = LOOKS[now].adapt || 0;
+    step(); resize(); gl.info.reset(); passes = 0; passesOnce = 0; const now = layers.now || 'stage', set = lights.sets[now], F = post.film.uniforms, calm = look.calm; U.uTime.value = game.wt % 3600; U.uPx.value = 2 * Math.tan(eye.fov * Math.PI / 360) / H; slow.value = game.worldScale; F.drain.value = look.drain; F.fade.value = look.fade; F.grain.value = game.settings.v.grain ? 1 : 0; F.time.value = game.t % 10; F.bright.value = game.settings.v.bright; F.adapt.value = LOOKS[now].adapt || 0;
     if (look.fade < 1) {
       lights.place(); passes += lights.shadows(set, focus, true); last.shadow = gl.info.render.calls; mood(now, set); people(set); F.exposure.value = look.exposure * L.exposure; U.uCalm.value.set(focus.x, focus.z, 0.6 + 26 * calm * calm, Math.min(1, calm * 2.2)); /* it goes dark as it turns from tonight's reflection to that minute's, and comes up brighter than life */ U.uMirK.value = calm > 0 ? (look.mirrorLayer ? Math.min(1, Math.max(0.05, (calm - 0.27) / 0.4)) * 2.1 : Math.max(0.05, 1 - calm / 0.28)) : 1; const wet = layers.groups.street.visible; if (wet) { drawMirror(eye, mir); passes++; } last.mirror = gl.info.render.calls - last.shadow;
       U.tMir.value = wet ? mir.texture : none; U.uRef.value = wet ? 1 : 0; U.uAir.value = cfg.air ? 0 : L.air; gl.setRenderTarget(hdr); gl.render(scene, eye); passes++;
-      passes += post.run(hdr, eye, cfg.air > 0 && L.air > 0, L.air);
+      passes += post.run(hdr, eye, cfg.air > 0 && L.air > 0, L.air * (game.mode.is('fight') ? 0.7 : 1));
     } else { F.t.value = none; F.hasAir.value = 0; F.tA.value = F.tB.value = none; quad(post.film, null); passes++; }
     last.calls = gl.info.render.calls; last.triangles = gl.info.render.triangles; last.passes = passes;
   };

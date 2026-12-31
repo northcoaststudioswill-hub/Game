@@ -27,10 +27,10 @@
    A map with no look of its own ("stub") is drawn in grey boxes. */
 import * as THREE from 'three';
 import { Solids, STEP_UP } from './collide.js';
-import { EXTRA_SOLIDS, SCENERY_LAMPS } from './street/index.js';
+import { EXTRA_SOLIDS, BIG_SOLIDS, SCENERY_LAMPS } from './street/index.js';
 import { dress } from './dress.js';
 /* maps that have a street made for them */
-const LOOKS = { ferry: { solids: EXTRA_SOLIDS, lamps: SCENERY_LAMPS,
+const LOOKS = { ferry: { solids: EXTRA_SOLIDS.concat(BIG_SOLIDS), lamps: SCENERY_LAMPS,
   /* a wet mark on a dry step is seen by the lamp that shines on it. Put the lamp out and it has gone with the light */
   things: { print: { when: 'lamp:alley' } } } }, NIGHT = 23 * 60 + 46.6;
 
@@ -68,7 +68,8 @@ export function install(game) {
       /* his door stands open while he is on his step, unless somebody has said otherwise */
       const sd = doors.side_door; if (sd && !sd.asked && --doorT <= 0) { doorT = 20; const o = game.people && game.people.get('otis'), on = o && o.layer !== 'minute' && Math.abs(o.root.position.x + 2.25) < 1 && Math.abs(o.root.position.z - 16.5) < 1.2 ? 1 : 0; if (sd.to !== on) W.door('side_door', on, 0.7, true); }
       for (const id in doors) { const d = doors[id]; if (d.open !== d.to) { const s = d.rate * dt; d.open = Math.abs(d.to - d.open) <= s ? d.to : d.open + Math.sign(d.to - d.open) * s; swing(d); } }
-      if (look) { const now = Math.floor((clockAt === null ? NIGHT : clockAt) * 4 + game.t / 15); if (now !== said) { said = now; look.clock(now / 4); } if (--propT <= 0) { propT = 15; for (let i = 0; i < props.length; i++) { const p = props[i], on = p.force !== null ? p.force : !(p.card && game.store.has(p.card)) && (!p.when || game.rules.test(p.when)); if (on !== p.on) { p.on = on; look.prop(p.id, on); } } } }
+      if (--propT <= 0) { propT = 15; for (let i = 0; i < props.length; i++) { const p = props[i], on = p.force !== null ? p.force : !(p.card && game.store.has(p.card)) && (!p.when || game.rules.test(p.when)); if (on !== p.on) { p.on = on; solids.set(p.id, on && layers.now !== 'minute'); if (look) look.prop(p.id, on); } } }
+      if (look) { const now = Math.floor((clockAt === null ? NIGHT : clockAt) * 4 + game.t / 15); if (now !== said) { said = now; look.clock(now / 4); } }
       for (let i = 0; i < lamps.length; i++) { const l = lamps[i]; if (l.level !== l.to) { const s = l.rate * dt; l.level = Math.abs(l.to - l.level) <= s ? l.to : l.level + Math.sign(l.to - l.level) * s; render.setLamp(l.id, l.level); } } }
   };
   /* the light behind a door is as much of it as the door lets out */
@@ -79,7 +80,7 @@ export function install(game) {
   }
   bus.on('quality.tier', () => { if (look) look.tier(); });
   /* in that minute he had come out in a hurry, and it stands half open */
-  bus.on('layer', l => { if (look && doors.side_door) look.door('side_door', l === 'minute' ? 0.55 : doors.side_door.open); });
+  bus.on('layer', l => { for (const p of props) solids.set(p.id, p.on && l !== 'minute'); if (look && doors.side_door) look.door('side_door', l === 'minute' ? 0.55 : doors.side_door.open); });
   /* ---------- grey boxes, joined by material so a street is a handful of draws */
   function build(m) {
     const street = new THREE.Group(), tonight = new THREE.Group(), bins = new Map(); street.name = 'world.street'; tonight.name = 'world.tonight';

@@ -72,7 +72,7 @@ export function install(game) {
   const root = document.getElementById('scn'), lay = {}; for (const n of LAYERS) lay[n] = el('div', 'lay l-' + n, root); U.layer = n => lay[n]; U.root = root; U.hide = on => root.classList.toggle('noui', on);
   function size() {
     const h = innerHeight, w = innerWidth, k = settings.get('text'), d = input.device; dev = d; u = (d === 'touch' ? 17.3 : d === 'pad' ? Math.max(19.4, h * 0.026) : Math.max(19.4, h * 0.0205)) * k; root.style.setProperty('--u', u.toFixed(1) + 'px'); root.dataset.dev = d; root.dataset.plate = settings.get('plate'); root.classList.toggle('huge', u > Math.min(w, h) * 0.05); root.classList.toggle('still', settings.get('motion') === 'less');
-    const b = settings.get('bright'); root.style.setProperty('--eye', b === 1 ? 'none' : `brightness(${b}) contrast(${(1 - (b - 1) * 0.16).toFixed(3)})`); for (const p of parts) if (p.size) p.size(); draw();
+    for (const p of parts) if (p.size) p.size(); draw();
   }
   /* a press on a button of ours is also what lets a browser make a sound, and says what is in the player's hand: but only once the press is over, or the button would be drawn again under it */
   let finger = false; root.addEventListener('pointerdown', e => { finger = e.pointerType === 'touch'; bus.emit('input.gesture'); }, true); root.addEventListener('click', e => { bus.emit('input.gesture'); if (e.detail) input.setDevice(finger ? 'touch' : 'keys'); }); root.addEventListener('mousedown', e => { if (e.target.tagName !== 'TEXTAREA') e.preventDefault(); });

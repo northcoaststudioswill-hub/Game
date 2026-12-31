@@ -91,7 +91,7 @@ export function install(game) {
   /* whoever is named; "two" and "hands" are about Dez and whoever he is talking to */
   function frame(f) { const him = on === 'dez' ? player.figure : who(on) || over || met, me = on === 'dez' ? over || met || player.figure : player.figure; shots.take(on, me, him, f); }
   /* bodies turn to each other, except somebody who has a reason not to */
-  function face(k) { const f = player.figure, b = player.body; if (!f) return; const stay = scene.stay || NONE, o = over || met; if (o && arriving <= 0) b.yaw += turnTo(b.yaw, Math.atan2(o.mover.x - b.x, o.mover.z - b.z)) * k; for (const w in cast) { const q = cast[w]; if (!q || q.frozen || stay.includes(w) || q.poseName === 'sit' || walkers.length && walkers.some(z => z.f === q)) continue; const m = q.mover; m.yaw += turnTo(m.yaw, Math.atan2(b.x - m.x, b.z - m.z)) * k; } }
+  function face(k) { const f = player.figure, b = player.body; if (!f) return; const stay = scene.stay || NONE, o = over || met; if (o && arriving <= 0 && !stay.includes('dez')) b.yaw += turnTo(b.yaw, Math.atan2(o.mover.x - b.x, o.mover.z - b.z)) * k; for (const w in cast) { const q = cast[w]; if (!q || q.frozen || stay.includes(w) || q.poseName === 'sit' || walkers.length && walkers.some(z => z.f === q)) continue; const m = q.mover; m.yaw += turnTo(m.yaw, Math.atan2(b.x - m.x, b.z - m.z)) * k; } }
   const NONE = [], placeOf = a => { if (typeof a === 'string') return game.world.mark(a); return { x: a[0], y: a[1], z: a[2], yaw: (a[3] || 0) * Math.PI / 180 }; };
   bus.on('player.arrived', () => { arriving = 0; });
   /* people who cross the room as it begins: Teddy finds somewhere to sit */

@@ -138,7 +138,7 @@ export function install(game) {
   /* ---------- Mr. Tally */
   function clerk(dt) {
     const K = st.clerk; if (!K) return; K.t -= dt; K.f.live(dt); /* the world has stopped; he has not */ const b = player.body, m = K.f.mover, d = Math.hypot(m.x - b.x, m.z - b.z), close = d < 12;
-    if (close !== K.lit) { K.lit = close; relamp(); show(); }
+    if (!K.lit) { K.lit = true; relamp(); show(); }   /* there is always one thing lit to walk towards, and he has brought his own light */
     if (!read) { if (K.t <= 0) { if (K.n > 0) { K.n--; K.t = 0.07 + game.rng('minute.pen').next() * 0.11; K.px = -0.1 + (K.px + 0.1 + 0.011) % 0.17; game.sound.play('minute.nib', AT(m, 1.6)); } else { K.n = 5 + game.rng('minute.pen').int(16); K.t = 0.8 + game.rng('minute.pen').next() * 2.2; } } if (K.book) { const w = K.n > 0 ? 1 : 0, p = K.book.pen.position; p.x += (0.02 + K.px + 0.1 - p.x) * 0.3; p.y = K.y + Math.sin(inside * 31) * 0.0035 * w; p.z = 0.0072 + 0.004 * (1 - w); } }
     K.hand += ((K.n > 0 || read ? 1 : 0) - K.hand) * 0.2; const h = K.f.joint('handR'); h.rotation.z = Math.sin(inside * 27) * 0.09 * K.hand; h.rotation.x = Math.sin(inside * 19) * 0.07 * K.hand;
     if (d > 5.5 || read || M.S.entered || !hear.quiet() || inside < 1.2 || !game.mode.is('minute')) return;
@@ -186,7 +186,7 @@ export function install(game) {
   function lamp(l, k = 1) { return { layer: 'minute', at: l.eye, aim: l.look, angle: (l.cone || 40) / 2, color: l.color || '#eef2ff', power: 42 * k, range: (l.reach || 14) * 1.2, also: (l.also || []).map(a => ({ look: a.look, cone: a.cone, reach: (a.reach || 14) * 1.2 })), pool: l.pool, through: l.through && l.through.length ? l.through : undefined, edge: 'hard', shadow: true, level: 0 }; }
   function relamp() {
     render.clearLamps('minute'); for (const a of st.lights) { a.lamps.length = 0; a.lamps.push('w:' + a.id); render.addLamp({ id: 'w:' + a.id, ...lamp(a.l) }); a.drawn = -1; }
-    if (st.clerk && st.clerk.lit) { const m = st.clerk.f.mover; render.addLamp({ id: 'w:clerk', layer: 'minute', at: [m.x + 0.1, m.y + 0.78, m.z + 0.62], aim: [m.x, m.y + 1.6, m.z - 0.1], angle: 62, color: '#eef2ff', power: 15, range: 3.6, level: 1 }); }
+    if (st.clerk && st.clerk.lit) { const m = st.clerk.f.mover; render.addLamp({ id: 'w:clerk', layer: 'minute', at: [m.x + 0.1, m.y + 0.78, m.z + 0.62], aim: [m.x, m.y + 1.6, m.z - 0.1], angle: 66, color: '#eef2ff', power: 26, range: 4.6, level: 1 }); }
   }
   /* one person, or one light's worth of rain (each drop is asked about every wall, once), in a step while the road clears, so the picture does not stop */
   function work(n) { while (n-- > 0 && st && st.jobs.length) st.jobs.shift()(); if (st) show(); }

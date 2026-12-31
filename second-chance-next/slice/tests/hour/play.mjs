@@ -6,7 +6,7 @@ const PADDLE = () => { const btn = () => ({ pressed: false, value: 0 }); window.
 export async function hour(b, base, { dev = 'keys', out = '', tier = '', size = [1280, 720], at = '', stay = false, shots = true, limit = 1500, say = console.log } = {}) {
   const code = (await esbuild.build({ entryPoints: [path.join(ROOT, 'tests/hour/player.js')], bundle: true, write: false, format: 'iife', logLevel: 'silent' })).outputFiles[0].text, q = (tier ? '&tier=' + tier : '') + (at ? '&at=' + at : ''), problems = [], places = []; let count = 0, done = [], secs = 0;
   const p = await b.open('about:blank', { w: size[0], h: size[1], touch: dev === 'touch', ready: false }); p.setDefaultTimeout(0); if (dev === 'pad') await p.addInitScript(PADDLE); if (out) fs.mkdirSync(out, { recursive: true });
-  await p.exposeFunction('SHOT', async n => { if (out) await p.screenshot({ path: path.join(out, n + '.jpg'), type: 'jpeg', quality: 86 }); });
+  await p.exposeFunction('SHOT', async n => { if (out) await p.waitForTimeout(650); /* words slide in by the page's own clock */ if (out) await p.screenshot({ path: path.join(out, n + '.jpg'), type: 'jpeg', quality: 86 }); });
   const load = async url => { /* */  await p.goto(base + url); await p.waitForFunction(() => window.SCN && (SCN.ready || SCN.errors.length), null, { timeout: 120000 }); await p.evaluate(code); };
   await load('/?manual&fresh' + q); let before = null;
   for (let i = 0; i < 40; i++) {

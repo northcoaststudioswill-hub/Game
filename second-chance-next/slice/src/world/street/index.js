@@ -26,6 +26,8 @@ export const EXTRA_SOLIDS = [
   post('roof_case', 14.7, 6.4, 19.75, 0.5, 0.34, 0.42, { walk: true }), post('roof_case_b', 14.25, 6.4, 19.2, 0.5, 0.42, 0.42, { walk: true }), post('roof_chair', 11, 6.4, 13.6, 0.42, 0.9), post('loft', 16.4, 6.4, 27.6, 2.5, 1.6, 1), post('line_a', 11.4, 6.4, 29.6, 0.12, 2.1), post('line_b', 11.6, 6.4, 35.6, 0.12, 2.1),
   post('vent_a', 4.4, 6.4, 14.6, 0.2, 0.8), post('vent_b', 12.6, 6.4, 15.3, 0.2, 1), post('vent_c', 5.2, 6.4, 24.6, 0.2, 0.9), post('vent_d', 13.6, 6.4, 32.6, 0.2, 0.8)
 ];
+/* what is too big to see through. A thing and the solid of the same name come and go together (world/index.js), and it is in nobody's line of sight that night: it was not there */
+export const BIG_SOLIDS = [post('long_car', 26.75, 0, 8.02, 5.2, 1.6, 1.62, { open: false })];
 export function makeStreet(map) {
   const m = new Mesher(); road(m, map); north(m); south(m); alley(m); roof(m); city(m);
   for (const t of map.things || []) if (THINGS[t.id]) m.set({ group: 'tonight', chunk: 'things', moves: 'thing:' + t.id }, () => m.at(t.at[0], t.at[1], t.at[2], 0, () => THINGS[t.id](m)));

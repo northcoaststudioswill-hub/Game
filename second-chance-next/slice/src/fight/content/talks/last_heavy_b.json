@@ -5,7 +5,7 @@
     "a": { "lines": [
         { "who": "heavy_b", "say": "I put my ear on you. There was nothing in there.", "cam": "heavy_b", "hands": "none", "look": "dez", "voice": "heavy_b_f01" }
       ],
-      "verbs": { "press": { "go": "why" }, "joke": { "go": "joke" }, "letlie": { "go": "quiet" } } },
+      "verbs": { "press": { "label": "Why my satchel?", "go": "why" }, "joke": { "go": "joke" }, "letlie": { "go": "quiet" } } },
     "why": { "lines": [
         { "who": "dez", "say": "What did you want with it?", "cam": "heavy_b", "voice": "dez_f01" },
         { "who": "heavy_b", "say": "You had it so tight. We thought it was worth something.", "voice": "heavy_b_f02" },

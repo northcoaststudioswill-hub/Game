@@ -15,12 +15,12 @@ export function makeCamera(game, P, s, C) {
   /* everything the picture is made of, as it was a step ago: for drawing between two steps */
   const was = new Float64Array(12), keep = () => { was[0] = V.cx; was[1] = V.cy; was[2] = V.cz; was[3] = V.reach; was[4] = V.side; was[5] = V.high; was[6] = V.fov; was[7] = V.ly; was[8] = V.sink; was[9] = V.ex; was[10] = V.ez; };
   const V = {
-    yaw: 0, pitch: 0.15, pyaw: 0, ppitch: 0.15, home: 0.15, sinceLook: 9, target: null, inside: false, kind: '', dist: 3.5, want: 3.5, lift: 0, water: 0, attend: 0, rush: 0, fight: 0, hardest: 9,
+    yaw: 0, pitch: 0.15, pyaw: 0, ppitch: 0.15, home: 0.15, sinceLook: 9, sinceTilt: 9, target: null, inside: false, kind: '', dist: 3.5, want: 3.5, lift: 0, water: 0, attend: 0, rush: 0, fight: 0, hardest: 9,
     cx: 0, cy: 0, cz: 0, reach: 3.5, side: 0.42, high: 1.5, fov: 52, lx: 0, ly: 0, lz: 0, sink: 0, ex: 0, ez: 0,
     /* before he moves: turn the eye, so that "forward" this step is already the new forward */
     look(dt, hands) {
       V.pyaw = V.yaw; V.ppitch = V.pitch; if (!hands) return;
-      const x = input.lookX, y = input.lookY; if (x || y) V.sinceLook = 0; else V.sinceLook += dt; V.yaw -= x; V.pitch = Math.max(-0.7, Math.min(1.05, V.pitch + y));
+      const x = input.lookX, y = input.lookY; if (x || y) V.sinceLook = 0; else V.sinceLook += dt; if (y > 0.004 || y < -0.004) V.sinceTilt = 0; else V.sinceTilt += dt; V.yaw -= x; V.pitch = Math.max(-0.7, Math.min(1.05, V.pitch + y));
     },
     /* what "up" on the stick means. In somebody's staged shot it is away from the lens; but a cut never turns a stick that is already pushed over */
     forward(push) { const f = cam.id === 'fixed' ? cam.yaw() : V.yaw; if (cam.id !== rigWas) { kept = rigWas !== '' && push > 0.2 && Math.abs(turnTo(fwd, f)) > 0.3; rigWas = cam.id; } if (push < 0.2) kept = false; if (!kept) fwd = f; return fwd; },
@@ -35,7 +35,7 @@ export function makeCamera(game, P, s, C) {
     dip(hit) { if (settings.get('motion') !== 'less') N.drop -= Math.min(4, hit * 0.28); },
     /* no sliding: he has been put somewhere */
     snap() { kept = false; rigWas = ''; V.cx = b.x; V.cy = b.y; V.cz = b.z; V.lx = V.ly = V.lz = 0; N.drop = 0; V.pyaw = V.yaw; V.ppitch = V.pitch; first = true; V.lift = 0; keep(); },
-    reset() { zone = null; N.behind = N.stuck = 0; V.target = null; V.water = V.attend = V.fight = 0; V.sinceLook = 9; V.pitch = V.home; V.inside = false; shoulder = 1; turned = 0; N.tip = 0; }
+    reset() { zone = null; N.behind = N.stuck = 0; V.target = null; V.water = V.attend = V.fight = 0; V.sinceLook = V.sinceTilt = 9; V.pitch = V.home; V.inside = false; shoulder = 1; turned = 0; N.tip = 0; }
   };
   /* places on the map with their own idea of how far back and how high */
   bus.on('world.loaded', () => { zones = (world.map.camera || []).filter(z => z.zone).map(z => ({ id: z.id, x: z.zone.x, z: z.zone.z, y: z.zone.y || null, dist: z.dist, high: z.high, pitch: z.pitch === undefined ? undefined : z.pitch * DEG, on: z.id === 'climb' ? 'climb' : z.id === 'ledge' ? 'ledge' : '' })); zone = null; });
@@ -95,8 +95,8 @@ export function makeCamera(game, P, s, C) {
   }
   /* its own ideas about where to look, when nobody is telling it */
   function lead(dt) {
-    const f = V.target, st = b.state, quiet = E.quiet;
-    if (E.own) { N.tip = 1; if (quiet) V.pitch = toward(V.pitch, E.pitch, st === 'climb' ? 2.4 : 1.7, dt); } else if (N.tip > 0 && quiet) { V.pitch = toward(V.pitch, V.home, 1.6, dt); if (Math.abs(V.pitch - V.home) < 0.02) N.tip = 0; } else if (V.sinceLook === 0) N.tip = 0;
+    const f = V.target, st = b.state, quiet = E.quiet, level = V.sinceTilt > (input.device === 'keys' ? 1.1 : 0.7);   // looking round is not looking up: only that keeps the picture tipped
+    if (E.own) { N.tip = 1; if (level) V.pitch = toward(V.pitch, E.pitch, st === 'climb' ? 2.4 : 1.7, dt); } else if (N.tip > 0 && level) { V.pitch = toward(V.pitch, V.home, 1.6, dt); if (Math.abs(V.pitch - V.home) < 0.02) N.tip = 0; } else if (V.sinceTilt === 0) N.tip = 0;
     if (st === 'hang' || (st === 'over' && C.lowering())) { const a = Math.atan2(-C.hx, -C.hz), d = turnTo(a, V.yaw), t = a + Math.max(-0.75, Math.min(0.75, d)); if (V.sinceLook > 0.3 || V.reach < 1) V.yaw += turnTo(V.yaw, t) * (1 - Math.exp(-4.5 * dt)); }
     else if (st === 'climb' && quiet) V.yaw += turnTo(V.yaw, Math.atan2(-C.nx, -C.nz) + (zone ? 0.32 : 0.2) * shoulder) * (1 - Math.exp(-2.2 * dt));
     else if (f) { const sep = Math.hypot(f.x - b.x, f.z - b.z); if (V.sinceLook > 0.35) V.yaw += turnTo(V.yaw, Math.atan2(f.x - b.x, f.z - b.z) + 0.16 * shoulder) * (1 - Math.exp(-3 * Math.min(1, sep / 2.4) * (V.reach < 1.6 ? 0.2 : 1) * dt)); }

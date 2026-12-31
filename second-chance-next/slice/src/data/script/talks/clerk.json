@@ -28,7 +28,7 @@
     "hub": {
       "lines": [],
       "verbs": {
-        "press": { "go": "where" },
+        "press": { "label": "Where were you at 11:47?", "go": "where" },
         "show": {
           "cards": {
             "card": "card",

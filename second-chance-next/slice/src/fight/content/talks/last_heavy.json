@@ -5,7 +5,7 @@
     "a": { "lines": [
         { "who": "heavy", "say": "He said he looked.", "cam": "heavy", "hands": "none", "look": "dez", "voice": "heavy_f01" }
       ],
-      "verbs": { "press": { "go": "why" }, "joke": { "go": "joke" }, "letlie": { "go": "quiet" } } },
+      "verbs": { "press": { "label": "Why my satchel?", "go": "why" }, "joke": { "go": "joke" }, "letlie": { "go": "quiet" } } },
     "why": { "lines": [
         { "who": "dez", "say": "What did you want with it?", "cam": "heavy", "voice": "dez_f05" },
         { "who": "heavy", "say": "Me? Nothing. I just hold people.", "voice": "heavy_f02" },

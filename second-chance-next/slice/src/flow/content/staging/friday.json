@@ -55,7 +55,7 @@
       "at": "teddy_car",
       "hands": "open",
       "when": "signed !teddy_asked|iggy_told",
-      "label": "The long car",
+      "label": "to the long car",
       "verb": "Lean in",
       "talk": "teddy_car",
       "r": 2.6,
@@ -85,8 +85,8 @@
       "id": "car_empty",
       "at": [26.2, 0, 6.8],
       "r": 2.6,
-      "label": "The long car",
-      "verb": "Look in",
+      "label": "the long car",
+      "verb": "Look into",
       "when": "teddy_asked !iggy_told",
       "effects": ["talk teddy_car"]
     }

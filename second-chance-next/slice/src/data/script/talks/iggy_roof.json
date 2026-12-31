@@ -30,7 +30,7 @@
     "hub": {
       "lines": [],
       "verbs": {
-        "press": { "go": "pressed" },
+        "press": { "label": "Where were you at 11:47?", "go": "pressed" },
         "show": {
           "cards": {
             "card": "card",
@@ -136,7 +136,7 @@
       "else": "more",
       "lines": [],
       "verbs": {
-        "press": { "go": "pressed" },
+        "press": { "label": "Where were you at 11:47?", "go": "pressed" },
         "show": {
           "cards": {
             "card": "card",
@@ -181,7 +181,7 @@
     "more": {
       "lines": [],
       "verbs": {
-        "press": { "go": "snow", "when": "!iggy_snow" },
+        "press": { "label": "Why the ledge?", "go": "snow", "when": "!iggy_snow" },
         "show": {
           "cards": {
             "card": "card",

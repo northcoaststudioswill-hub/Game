@@ -13,6 +13,8 @@ export function makeCaptions(game, space) {
   /* 0 ahead, a quarter turn right, half behind. In turns, clockwise */
   function aim(q) { if (!q.placed) return; space.listen(); const dx = q.x - space.ear.x, dz = q.z - space.ear.z, a = Math.atan2(dx, dz) - space.ear.yaw, t = ((-a / (Math.PI * 2)) % 1 + 1) % 1, was = Math.round(q.turn * 16); q.turn = t; if (q.el && Math.round(t * 16) !== was) point(q); }
   const word = t => t < 0.09 || t > 0.91 ? 'ahead' : t < 0.41 ? 'to the right' : t < 0.59 ? 'behind you' : 'to the left';
+  /* on his back in the dark there is only her */
+  game.bus.on('flow.fall', () => C.reset());
   C.where = q => q.placed ? word(q.turn) : '';
   function take(i) { const q = now[i]; now.splice(i, 1); if (q.el) q.el.remove(); }
   function draw(q) {
