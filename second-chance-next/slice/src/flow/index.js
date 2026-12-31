@@ -36,7 +36,7 @@ export function install(game) {
       if (c.open === 'terms') F.opening.terms(N.opening); else if (c.open) F.opening.begin(N.opening, first); bus.emit('flow.checkpoint', id);
     },
     load(d) { game.reset(); layers.set('tonight'); saves.apply(d); here = null; if (world.map) minuteFor(world.map.id); cam.use('street'); F.populate(); bus.emit('flow.checkpoint', null); },
-    save(label) { if (busy()) { want = label; return { ok: false, why: 'later' }; } want = null; return saves.save(label); },
+    save(label) { if (busy()) { if (!saves.raw.write('try', '1').ok) return saves.save(label); /* it never will be: say so now, not later */ want = label; return { ok: false, why: 'later' }; } want = null; return saves.save(label); },
     dip(fn, down = 0.2, up = 0.5) { if (dip) dip.fn && dip.fn(); dip = { fn, down, up, t: 0 }; player.hold('dip'); },
     quest(id, step) { q = C('quests')[id]; if (!q) throw new Error('no quest ' + id); q.id = id; base = qi = Math.max(0, step ? q.steps.findIndex(s => s.id === step) : 0); bus.emit('flow.step', id, q.steps[qi].id); },
     goal: () => q ? q.steps[qi] || null : null, state: () => ({ checkpoint: here, night: F.night, quest: q && q.id, step: q && q.steps[qi] ? q.steps[qi].id : null, beat: beat && beat.id, opening: F.opening.stage || null, page: F.ending.page && (F.ending.page.side || F.ending.page.kind), down: F.falls.on }),
