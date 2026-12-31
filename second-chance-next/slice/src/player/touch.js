@@ -11,7 +11,7 @@ const SETS = {
   minute: [['putout', BIG, 'putout'], ['eyes', NEXT, 'touch_eyes'], ['name', OVER, 'name'], ['setdown', FAR, 'setdown'], ['leave', OUT, 'leave']], none: []
 };
 const TOP = [['pause', 0], ['coat', 1], ['nell', 2]], CSS = `
-#scn .l-touch > :not(.tp) { display: none !important; } #scn .tp { position: absolute; inset: 0; pointer-events: auto; touch-action: none; }
+#scn .tp { position: absolute; inset: 0; pointer-events: auto; touch-action: none; }
 #scn .tp button { position: absolute; padding: 0; border: 1.5px solid rgba(246,244,238,.5); border-radius: 50%; background: rgba(8,10,14,.5); color: #f6f4ee; font: 600 16px/1.05 "Archivo Narrow","Arial Narrow",Arial,sans-serif; transition: opacity .18s, background .12s; touch-action: none; overflow: hidden; }
 #scn .tp button b { position: relative; font-weight: 600; pointer-events: none; padding: 0 .3em; display: block; } #scn .tp button i { position: absolute; inset: 0; border-radius: 50%; transform: scale(0); background: rgba(246,244,238,.4); pointer-events: none; }
 #scn .tp button.dn { background: #f6f4ee; color: #0b0e14; } #scn .tp button.dim { opacity: .34; } #scn .tp button.top { font-size: 16px; border-color: rgba(246,244,238,.32); background: rgba(8,10,14,.34); }
@@ -51,7 +51,7 @@ export function makeTouch(game, P) {
   }
   function up(e) { if (e.pointerId === stick.id) { stick.id = -1; input.touchStick(0, 0); st.classList.remove('on', 'far'); fast = false; st.classList.toggle('rest', set !== 'none'); rest(); } if (e.pointerId === look.id) look.id = -1; const q = holds.get(e.pointerId); if (q) { input.touch(q.a, false); q.q.classList.remove('dn'); holds.delete(e.pointerId); } }
   function make() {
-    const lay = game.ui.layer && game.ui.layer('touch'); if (!lay) return; lay.append(el('style', '', null, CSS)); pad = el('div', 'tp', lay); st = el('div', 'st', pad); nub = el('i', '', st); w = innerWidth; h = innerHeight; size = 64; pad.addEventListener('pointerdown', down); pad.addEventListener('pointermove', move); for (const n of ['pointerup', 'pointercancel']) pad.addEventListener(n, up); pad.addEventListener('contextmenu', e => e.preventDefault());
+    const lay = game.ui.layer && game.ui.layer('touch'); if (!lay) return; for (const e of [...lay.children]) if (e.matches('button, .stick')) e.remove();   /* the stand-in buttons of ui/index.js */ lay.append(el('style', '', null, CSS)); pad = el('div', 'tp', lay); st = el('div', 'st', pad); nub = el('i', '', st); w = innerWidth; h = innerHeight; size = 64; pad.addEventListener('pointerdown', down); pad.addEventListener('pointermove', move); for (const n of ['pointerup', 'pointercancel']) pad.addEventListener(n, up); pad.addEventListener('contextmenu', e => e.preventDefault());
     addEventListener('resize', () => { w = innerWidth; h = innerHeight; if (pad) build(mode()); }); game.bus.on('settings.change', k => { if (k === 'text') build(mode()); }); game.bus.on('input.device', d => root(d)); root(input.device);
   }
   const root = d => { const t = d === 'touch'; if (t !== on) { on = t; document.getElementById('scn').classList.toggle('thumbs', t); } };
