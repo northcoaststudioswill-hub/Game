@@ -1,0 +1,6 @@
+// Places with the Peal chosen: node tools/bo-peal.mjs <out.jpg> <w> <h> [touch]   (Bo)
+import { openGame } from './lib.mjs'; const [out, w = 640, h = 360, t] = process.argv.slice(2), g = await openGame({ level: 'mesas', q: 'low', w: +w, h: +h, touch: !!t }), E = (f, a) => g.eval(f, a), p = g.page;
+await p.addStyleTag({ content: '*,*::before,*::after{transition-duration:.01s!important;transition-delay:0s!important;animation-duration:.01s!important;animation-delay:0s!important}' });
+await E(async () => { const R = G.art.resize; G.art.resize = (a, b) => R(a * .5, b * .5); G.art.resize(innerWidth, innerHeight); await G.ui.evening('open'); G.test.run(.6); G.ui.open('levels'); G.test.run(1); });
+for (let i = 0; i < 7 && !(await E(() => /The Peal/.test(document.querySelector('.where b')?.textContent || ''))); i++) { await p.keyboard.down('ArrowRight'); await E(() => G.test.run(.05)); await p.keyboard.up('ArrowRight'); await E(() => G.test.run(.3)); }
+await E(() => { G.test.run(1.2); G.test.draw(); }); await p.waitForTimeout(150); await p.screenshot({ path: out, type: 'jpeg', quality: 86 }); console.log(await E(() => [document.querySelector('.where')?.innerText.replace(/\n/g, ' / '), G.camera.position.toArray().map(v => +v.toFixed(1)).join(), G.errors.length].join(' | '))); await g.close();

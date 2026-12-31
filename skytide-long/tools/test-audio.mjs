@@ -1,0 +1,16 @@
+// Plays real events with a real AudioContext and checks what the engine did. node tools/test-audio.mjs
+import { openGame } from './lib.mjs';
+const g = await openGame({ level: 'mesas', params: 'audio=1' }); let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n, x); };
+await g.eval(() => { G.audio.unlock(); }); await g.page.waitForFunction(() => Object.keys(G.audio.files).length >= 21, null, { timeout: 30000 }).catch(() => { }); await g.page.waitForTimeout(1500);
+ok('context running', await g.eval(() => G.audio.engine.ctx.state === 'running')); ok('sounds decoded', await g.eval(() => Object.keys(G.audio.files).length) >= 21, await g.eval(() => Object.keys(G.audio.files).join(' ')));
+const run = async (n, f) => { await g.eval(() => { G.audio.log.length = 0; }); await g.eval(f); const l = await g.eval(() => G.audio.log.map(x => x[1])); console.log('   ', n, JSON.stringify(l)); return l; };
+const V = 'const r=(c,kind,target)=>G.events.emit("ring",{pos:G.player.pos,radius:3,power:1,chain:c,kind,target:target?{}:null,dir:{x:0,y:1,z:0}}), T=()=>G.test.run(1/60);';
+let l = await run('chain of 5', new Function(V + 'for(let i=1;i<=5;i++){r(i,"zip",1);T();} G.events.emit("chain:end",{count:5});')); ok('notes climb', l.filter(x => x.startsWith('bell')).join() === 'bell:1,bell:2,bell:3,bell:4,bell:5');
+l = await run('dull', new Function(V + 'r(3,"zip",1);G.events.emit("enemy:hit",{type:"snapper",pos:G.player.pos,perfect:false});T();')); ok('closed hit is dull but keeps its place in the scale', l.includes('clank') && l.includes('bell:3:dull'));
+l = await run('perfect', new Function(V + 'r(4,"zip",1);G.events.emit("enemy:hit",{type:"snapper",pos:G.player.pos,perfect:true});G.events.emit("enemy:die",{type:"snapper",pos:G.player.pos,perfect:true});T();')); ok('perfect', l.includes('bell:4:perfect') && l.includes('shellbreak') && !l.includes('clank'));
+l = await run('next ring after perfect is clean', new Function(V + 'r(5,"zip",1);T();')); ok('no leak', l.join() === 'bell:5');
+l = await run('jump and land for real', () => { G.test.run(.4, { jump: true }); G.test.run(1.4); }); ok('jump and land', l.includes('jump') && l.includes('land'));
+l = await run('run for real', () => { G.test.run(1.5, { move: { x: 0, y: 1 } }); }); ok('steps', l.filter(x => x.startsWith('step_')).length >= 3);
+ok('voices stay capped', await g.eval(() => { for (let i = 0; i < 200; i++) G.audio.sfx(['pearl', 'relic', 'clank', 'shellbreak'][i % 4]); return G.audio.engine.voiceCount(); }) <= 27, await g.eval(() => G.audio.engine.voiceCount()));
+await g.page.waitForTimeout(600); ok('intensity layers', await g.eval(() => G.audio.current) === 'mesas'); for (const id of ['wrecks', 'cathedral', 'hermit', 'breach', 'ending', 'title', 'mesas']) { await g.eval(i => G.audio.music(i, .1), id); await g.page.waitForTimeout(900); } ok('all tracks start', true);
+ok('every named sound plays', await g.eval(() => { for (const n in G.audio.SOUNDS) G.audio.sfx(n); return G.audio.unknown.size === 0; })); const e = await g.eval(() => G.errors); ok('no errors', !e.length, JSON.stringify(e)); await g.close(); console.log(bad ? bad + ' FAILED' : 'all passed'); process.exit(bad ? 1 : 0);

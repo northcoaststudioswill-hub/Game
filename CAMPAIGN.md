@@ -1,3 +1,5 @@
+**IN WORK SINCE 31 DECEMBER, 03:03: `skytide-long/`, SKYTIDE THE LONG GAME**, Pip leads, five people at once (`skytide-long/team/START.md`). `platformer/` (1.0) is finished and closed. Everything else rests.
+
 # The campaign: four games, two hours, 03:48 to 05:48 UTC
 From the client: "For the next two hours split these agents across all the games. Let them hire new agents to bring the other games to life. If someone isn't performing, fire them, spin up someone new. We can't have idle time. We need results making each game the best game ever. Don't update the co-op game."
 

@@ -1,0 +1,6 @@
+team/.read-*
+node_modules
+team/shots/
+*.before.html
+release/
+release-parts/pictures-full/

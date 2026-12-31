@@ -1,0 +1,9 @@
+// The small answers: clapper against a wall, bitten from one side, the last of a fight (Cleo). node tools/cleo-small.mjs <out>
+import { openGame } from './lib.mjs'; import fs from 'fs'; const g = await openGame({ level: 'mesas', q: 'low', w: 416, h: 234 }); if (g.page) await g.page.addStyleTag({ content: '#ui{display:none!important}' });
+const r = await g.eval(() => { const W = 416, H = 234, N = 7, cv = document.createElement('canvas'); cv.width = W * N; cv.height = H * 3; const c = cv.getContext('2d'), log = [], V = G.THREE.Vector3, P = G.player; let clink = null; G.events.on('player:clink', e => { clink = e; log.push('clink ' + e.surface); }); G.events.on('player:hurt', e => log.push('hurt from ' + !!e.from)); G.events.on('encounter:last', () => log.push('last'));
+  const strip = (row, st, inp = {}) => { for (let k = 0; k < N; k++) { G.camera.zoom = 1.5; G.camera.updateProjectionMatrix(); G.test.draw(); c.drawImage(G.canvas, k * W, row * H, W, H); G.test.run(st, inp); } };
+  const p0 = P.pos.clone(); let a = 0; for (let i = 0; i < 40 && !clink; i++) { P.teleport(p0, 0); a = i * .4; G.test.run(.5, t => ({ world: { x: Math.sin(a), z: Math.cos(a) }, throw: t > .3 && t < .36 }), 60, () => !clink); } log.push('try ' + a.toFixed(1)); G.cam.snap?.(); strip(0, .06);
+  P.teleport(p0, 0); G.test.run(.4, {}); const from = P.pos.clone().add(new V(2, .5, 0)); P.hurt({ damage: 1, from, knock: 9 }); strip(1, .06);
+  G.test.run(1.5, {}); P.teleport(p0, 0); G.cam.snap(); G.test.run(.3, {}); const f = P.pos.clone().add(new V(-Math.sin(G.cam.yaw || 0) * 0, .6, 0)); G.events.emit('encounter:last', { pos: f, slow: .1 }); strip(2, .1);
+  return { img: cv.toDataURL('image/jpeg', .86), log, err: G.errors.slice(0, 3) }; });
+fs.writeFileSync(`team/shots/${process.argv[2] || 'Cleo-small'}.jpg`, Buffer.from(r.img.split(',')[1], 'base64')); console.log(r.log.join(' | '), r.err); await g.close();

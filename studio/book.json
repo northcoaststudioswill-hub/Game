@@ -3,6 +3,20 @@
  "clock": "In progress since 03:48 UTC. Skytide until about 07:30, two teams with creations of their own beside it",
  "games": [
   {
+   "name": "Skytide, the long game",
+   "what": "Four to five hours: stretch, town, stretch, town, final boss, and new moves that are not bolted on.",
+   "lead": "Pip",
+   "crew": [
+    "Dov",
+    "Esme",
+    "Juno",
+    "Tess",
+    "Ada"
+   ],
+   "state": "Begun 31 December, 03:03. Step one: three grey playgrounds for three moves. The client's thumb chooses.",
+   "wish": "A move that makes one want to throw and ring even more."
+  },
+  {
    "name": "Longlegs",
    "what": "A boy the cranes brought up. This morning they fly south. He cannot fly, he only has legs, and they are as long as you hold the button.",
    "lead": "Pip",
@@ -900,6 +914,16 @@
    "t": "29 Dec",
    "k": "order",
    "x": "From the client: stretch, town, a stretch of about five shorter levels, a second town, a final boss. And the new mechanic has to be thought through, not bolted on; research it, but not now. Everything is in one note, and the house rests until the client is back."
+  },
+  {
+   "t": "31 Dec 03:00",
+   "k": "order",
+   "x": "From the client: 'Start executing!'"
+  },
+  {
+   "t": "31 Dec 03:02",
+   "k": "note",
+   "x": "Research on new moves in long platformers, eight rules with their sources, in skytide-long/team/MECHANIC.md. In one sentence: it has to grow out of the old move, may not make it unnecessary, and is tried alone before anything is built round it. 1.0 is closed; the long game grows in a folder of its own."
   }
  ],
  "vote": {

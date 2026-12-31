@@ -1,0 +1,6 @@
+// Rae: shade on and off from the game camera, and its price. node tools/rae-ao.mjs <out> <level> x,y,z,yaw
+import { openGame } from './lib.mjs'; const [out, lv, a] = process.argv.slice(2); const g = await openGame({ level: lv, q: process.env.Q || 'high', w: 960, h: 540 }); await g.run(1);
+await g.eval(a => { if (a) { const [x, y, z, yaw] = a.split(',').map(Number); G.player.teleport({ x, y, z }, yaw); G.cam.snap?.(); } document.getElementById('ui').style.display = 'none'; G.test.run(1.2, {}); }, a);
+for (const on of [true, false]) { await g.eval(on => { G.art.post.shadeOn = on; G.test.draw(); }, on); await g.page.screenshot({ path: `${out}/ab-${lv}-${on ? 'on' : 'off'}.png` }); }
+if (process.env.COST) console.log(lv, process.env.Q, await g.eval(() => { const gl = G.renderer.getContext(), px = new Uint8Array(4), m = { on: [], off: [] }; for (let i = 0; i < 9; i++) for (const k of ['on', 'off']) { G.art.post.shadeOn = k === 'on'; const t = performance.now(); G.test.draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); m[k].push(performance.now() - t); } return `min ms on ${Math.min(...m.on).toFixed(0)} off ${Math.min(...m.off).toFixed(0)}`; }));
+console.log(JSON.stringify(await g.eval(() => [G.errors, G.player.pos.toArray()]))); await g.close();
