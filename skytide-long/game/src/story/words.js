@@ -28,6 +28,27 @@ export const FINCH = { name: 'Finch', parts: {
   home: ['There was a way DOWN?', 'That was my sock!', "Don't ring now! Do NOT ring!", 'I can smell bread.'] };
 // at his sister's table he is one of the town: talk('finch', ...) in town/words.js, and so is what Bru says for each spoon brought home
 
+// ---- THE RIGGING BY NIGHT. No word up there: a pale lantern, a red scarf and two blinks say it. In the night Finch is at home, so nobody shouts either: no shout() then.
+//   Who sends him: Finch at the table, and Bru, who sees that he has stopped eating. town/words.js, key 'lamp'; what the two saw from the window afterwards, key 'scarf'
+
+// ---- OUNCE IN THE SCALES (Kit). She weighs for the market. She sits in the topmost pan and thinks that if she gets up, everything comes down. It does not: the rope has a catch, and he has known that since the first floor. She is the only one who does not
+//   calls = she feels in her seat what happens below, because it is all one rope. Each once: in = he comes into the house; light = he rides up without his bell for the first time; two, three = the next floors; near = the last stretch
+export const OUNCE = { name: 'Ounce', calls: {
+  in: 'Who came in? The whole house just moved!',
+  light: "That's odd. Somebody just got lighter!",
+  two: "Don't hop about! I can feel it in my seat!",
+  three: "I'd come and help, but I'm holding something!",
+  near: "Don't bring me anything! I'm full!",
+},
+  //   sit = she sits very still, he comes near. bell = his bell lies in her place, she has dared to stand up. call = he calls his bell back, both hands over her eyes. still = nothing falls: it dips a finger's breadth and stays. Then a breath
+  top: [
+    { when: 'sit', say: ["I can't get up. It would all come down.", "So I'm sitting. Very still."] },
+    { when: 'bell', say: ["I've weighed everything in this town.", "So that's me. One bell."] },
+    { when: 'call', say: ["No, don't take it a-"] },
+    { when: 'still', say: ["It's still up. All by itself.", "Don't tell anyone how long I sat there."] } ] };
+// what she calls now: key of OUNCE.calls, said = [] that is kept and written on -> one line, or null if she has called it already
+export function ounce(key, said) { const id = 'ounce:' + key; if (!OUNCE.calls[key] || said.includes(id)) return null; said.push(id); return OUNCE.calls[key]; }
+
 // ---- SIGNS on the ships, painted by somebody who wanted to sleep. The first stands where the first yard is to swing: whoever reads it stamps
 export const SIGNS = { 1: 'NO STAMPING ON DECK', 2: 'WE MEAN IT', 4: 'OH, GO ON THEN' };
 

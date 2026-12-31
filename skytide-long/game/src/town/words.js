@@ -16,6 +16,7 @@ export const CLOCK = { stopped: [8, 10], after: [8, 11] };
 // always = quiet lines that stay true whatever happens.
 // gone = from when on such a line would be false: { second: ['rigging'] } means she says it no more once that is done. later = a quiet line that stays true when much has changed
 // keys of after: the five doors rigging, scales, lock, clock, sleepers; all = all five; song = the evening song; letters1, letters5, letters10; spoons0 .. spoons5 = as many of the five he has brought home with Finch
+//   lamp = the pale lantern burns on Finch's mast, the Rigging by night is open: G.town.find('lamp', 'night'); scarf = he has been up there by night and all lamps burn: G.town.find('scarf', 'night'). From then on 'lamp' is over
 export const PEOPLE = {
   hermit: { name: 'The Hermit', wants: 'Bru to say good morning to him',
     first: ["Careful, that's my house on Bru's roof.", 'Is she still cross with me?'],
@@ -28,7 +29,7 @@ export const PEOPLE = {
     second: ['I bake two buns every morning.', "One is for my brother. He's just late."],
     more: [['Finch went up a mast for a better look.', "He's still looking, I suppose."]], always: [['{Who} always comes for the crusts.', "I've got a whole sack of them now."]], gone: { second: ['rigging'], more: ['rigging'] },
     after: { rigging: ["Finch is home! He's had eleven buns.", "Now he's asking what's for dinner."], lock: ['My flour comes by boat again.', 'It gets a bit wet. I call it dough.'],
-      spoons0: ['He came home without my spoons.', "We're having soup. With our hands."], spoons1: ["One spoon. That's a start.", 'We eat in turns.'], spoons2: ['Two! Now we can both eat.', 'He talks with his mouth full.'], spoons3: ["Three. That one's for you.", "Sit down. The soup's getting cold."], spoons4: ['Four. The crab could have that one.', 'I said could.'], spoons5: ["All five! That one is {who}'s.", 'It goes where she sits. Nobody touches it.'], all: ['I gave the crab a loaf.', "Don't tell anyone I was nice."] },
+      spoons0: ['He came home without my spoons.', "We're having soup. With our hands."], spoons1: ["One spoon. That's a start.", 'We eat in turns.'], spoons2: ['Two! Now we can both eat.', 'He talks with his mouth full.'], spoons3: ["Three. That one's for you.", "Sit down. The soup's getting cold."], spoons4: ['Four. The crab could have that one.', 'I said could.'], spoons5: ["All five! That one is {who}'s.", 'It goes where she sits. Nobody touches it.'], all: ['I gave the crab a loaf.', "Don't tell anyone I was nice."], scales: ['Ounce is back. She weighed my buns.', 'They were light. I said fluffy.'], lamp: ["He's stopped eating. Finch! Stopped!", 'He just looks out of my window.'] },
     odd: { on: 'above', say: ['Not you as well!', 'Does nobody use the door any more?'] } },
   pim: { name: 'Pim', wants: 'somebody who runs with him and does not let him win',
     first: ['I can go all round town on the roofs.', "Nobody believes me. Bet you can't."],
@@ -46,12 +47,12 @@ export const PEOPLE = {
     first: ['Shh. Hold your clapper still.', 'There are whales asleep out there.'],
     second: ['I could sail. I have got arms.', "But you don't row over someone's face."],
     more: [], always: [['{Who} still owes me for the ferry.', 'Good. Then {she} has to come back.']], gone: { first: ['sleepers'], second: ['sleepers'] },
-    after: { lock: ["There's water in the canal again.", 'I went round twice, to show off.'], sleepers: ["They're awake! One of them waved.", 'My hat is somewhere in the harbour.'], all: ["I'll row you anywhere, for nothing.", 'Well. For a bun.'] },
+    after: { lock: ["There's water in the canal again.", 'I went round twice, to show off.'], scales: ['Ounce weighed my boat. With me in it.', "We're not speaking."], sleepers: ["They're awake! One of them waved.", 'My hat is somewhere in the harbour.'], all: ["I'll row you anywhere, for nothing.", 'Well. For a bun.'] },
     odd: { on: 'stay', until: 'sleepers', say: ['Listen. That one hums in its sleep.', 'So did my mum.'] } },
   quill: { name: 'Quill', wants: 'to have something to bring to somebody',
     first: ['I had ten letters. Then I had wind.', 'Now I have a very light bag.'],
     second: ['Letters always land on roofs.', 'I never read them. Number four made me cry.'],
-    more: [], always: [["I'm keeping three parcels for {who}.", "One is socks. She'll want those."]], gone: { first: ['letters10'], second: ['letters10'] },
+    more: [["Ounce won't come down for her post.", "She shouts that she's busy sitting."]], always: [["I'm keeping three parcels for {who}.", "One is socks. She'll want those."]], gone: { first: ['letters10'], second: ['letters10'], more: ['scales'] },
     after: { letters1: ["You found one! It's hardly chewed.", 'Now I can look at people again.'], letters5: ['Five! My bag is getting heavy.', "I'd forgotten how nice that is."], letters10: ["That's all ten. I've got no post left.", 'Would you write me one?'], scales: ['The basket goes right up to the gardens.', 'My knees say thank you.'], all: ["Everyone's writing again.", "It's mostly recipes and complaints."] },
     odd: { on: 'stay', until: 'letters10', say: ["There's one with no name on it.", "I've carried it for years. Maybe it's me."] } },
   nod: { name: 'Nod', wants: 'to feel the tower ring once more',
@@ -65,8 +66,15 @@ export const PEOPLE = {
     first: ["I've been up a mast for ages.", 'Does the ground always stay this still?'],
     second: ["She hasn't shouted at me once.", "I'm getting worried."],
     more: [], always: [['I still duck when a bell rings.', "Up there, that's when the beam comes."]],
-    after: { spoons5: ["She's got all her spoons back.", "I'll have to take the ladle."], clock: ["The clock's going. I'm late for dinner.", "I've missed being late for dinner."], all: ['Bru said good morning to the crab.', 'Out loud! I dropped my bun.'] },
+    after: { spoons5: ["She's got all her spoons back.", "I'll have to take the ladle."], clock: ["The clock's going. I'm late for dinner.", "I've missed being late for dinner."], all: ['Bru said good morning to the crab.', 'Out loud! I dropped my bun.'], lamp: ["That's my lamp out there. It's lit.", 'I put it out. I always put it out.'], scarf: ['Far out, it blinked. Twice.', 'We all saw it. Then Bru passed the bread.'] },
     odd: { on: 'stay', say: ['It was lovely up there, you know.', "That's what I'm not telling her."] } },
+  // home from the Scales, the weigher of the market. Only there once 'scales' is done
+  ounce: { name: 'Ounce', wants: 'somebody to ask what she weighs',
+    first: ["I weigh one bell. I've written it down.", "Nobody asked, so I'm telling everyone."],
+    second: ['I sit down very slowly now.', 'You never know what hangs on the other end.'],
+    more: [], always: [['I weighed {who} once, in that bell.', '{She} said it was all bell.']],
+    after: { sleepers: ['I tried to weigh a whale.', "We agreed on 'a lot'."], all: ["I've checked my list. Everyone's back.", 'Everyone but {who}.'] },
+    odd: { on: 'stay', say: ['You look heavy today.', 'Not on the scales. The other way.'] } },
 };
 
 // the three small ones who hide: said when they are found
@@ -109,7 +117,7 @@ export const LETTERS = [
 // ---- how it is asked: talk('bru', stateOf(G), 'come'). Everything below is machinery
 export { DOORS } from './state.js'; import { DOORS } from './state.js';
 // what state.js (Pip) knows, in the shape talk() reads. What they have said already lies in the save beside it. Letters are found as kind 'letter', spoons as kind 'spoon', the evening song as id 'song'. Spoons only count once Finch is home, and stand first, so that he is the greater news
-export function stateOf(G) { const T = G.town, D = G.save.data.town ??= {}, n = T.count('letter'); return { done: [...(T.done('rigging') ? ['spoons' + Math.min(5, T.count('spoon'))] : []), ...DOORS.filter(T.done), ...[1, 5, 10].filter(k => n >= k).map(k => 'letters' + k), ...(T.found('song') ? ['song'] : [])], heard: D.heard ??= {}, turn: D.turn ??= {} }; }
+export function stateOf(G) { const T = G.town, D = G.save.data.town ??= {}, n = T.count('letter'); return { done: [...(T.done('rigging') ? ['spoons' + Math.min(5, T.count('spoon'))] : []), ...DOORS.filter(T.done), ...[1, 5, 10].filter(k => n >= k).map(k => 'letters' + k), ...['song', 'lamp', 'scarf'].filter(T.found)], heard: D.heard ??= {}, turn: D.turn ??= {} }; }
 const up = s => s[0].toUpperCase() + s.slice(1);
 // puts the missing one into a sentence; null if the sentence needs her and there is nobody
 export function fill(s) { if (!/\{(who|name|she|her)\}/i.test(s)) return s; if (!MISSED.who) return null; return s.replace(/\{(\w+)\}/g, (_, k) => k[0] === k[0].toUpperCase() ? up(MISSED[k.toLowerCase()]) : MISSED[k]); }
@@ -120,7 +128,7 @@ export const letters = () => LETTERS.map(l => ({ ...l, from: fill(l.from), to: f
 //   how = 'come' (he has just walked up), 'stay', 'above'. For 'stay' and 'above' it is null when there is nothing odd to say: then nothing happens
 export function talk(id, state, how = 'come') {
   const P = PEOPLE[id]; if (!P) return null; const done = new Set(state.done || []), H = (state.heard ||= {})[id] ||= []; if (DOORS.every(d => done.has(d))) done.add('all');
-  const gone = k => P.gone?.[k]?.some(d => done.has(d)), say = (key, l) => { l = both(l); if (!H.includes(key)) H.push(key); return l && { key, say: l }; };
+  if (done.has('scarf')) done.delete('lamp'); const gone = k => P.gone?.[k]?.some(d => done.has(d)), say = (key, l) => { l = both(l); if (!H.includes(key)) H.push(key); return l && { key, say: l }; };
   if (how !== 'come') { const o = P.odd; return o.on === how && H.includes('first') && !H.includes('odd') && !done.has(o.until) ? say('odd', o.say) : null; }
   if (!H.includes('first')) { H.push('first'); if (!gone('first')) return say('first', P.first); }
   // what has changed goes before everything else, the newest first, 'all' last of all. Five letters found: 'the first one' is no news any more

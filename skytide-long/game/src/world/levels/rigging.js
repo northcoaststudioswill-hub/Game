@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import P from '../../rigging/plan.js';
 import { gravity } from '../../player/metrics.js';
 export const seed = 19;
-const M = {}, FILES = { light: () => import('../../art/rigging.js'), buoy: () => import('../../rigging/buoy.js'), ships: () => import('../../rigging/ships.js'), lamps: () => import('../../rigging/lamps.js'), deck: () => import('../../rigging/deck.js'), finch: () => import('../../chars/finch.js'), words: () => import('../../story/words.js'), doors: () => import('../../town/doors.js'), bubble: () => import('../../town/bubble.js') };
+const M = {}, FILES = { light: () => import('../../art/rigging.js'), buoy: () => import('../../rigging/buoy.js'), ships: () => import('../../rigging/ships.js'), lamps: () => import('../../rigging/lamps.js'), deck: () => import('../../rigging/deck.js'), night: () => import('../../rigging/night.js'), finch: () => import('../../chars/finch.js'), words: () => import('../../story/words.js'), doors: () => import('../../town/doors.js'), bubble: () => import('../../town/bubble.js') };
 export async function ready() { for (const n in FILES) try { M[n] = await FILES[n](); } catch (e) { console.warn('rigging: ' + n + ' left out:', e.message || e); } }
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
 // how fast a sail has to throw so that he comes down at `to`, having been `over` metres above it. Reckoned with the player's own gravity, so it cannot drift from it
@@ -61,6 +61,7 @@ export default function (K, G) {
 
 
   try { M.deck?.default?.(K, G, P); } catch (e) { console.warn('rigging/deck.js', e); }   // who sailed on them (Joris)
+  const night = !!(M.night?.default && (G.params?.get?.('night') || G.journey?.night)); G.rignight = night;   // the same wood a second time (Pip)
   try { M.lamps?.default?.(K, G, P); } catch (e) { console.warn('rigging/lamps.js', e); }   // Finch lights one more every evening (Pip)
 
   // ---- what turns and what blows
@@ -140,7 +141,7 @@ export default function (K, G) {
     if (carry) { const c = carry; c.t += dt; const u = Math.min(1, c.t / c.sec), e = u * u * (3 - 2 * u); p.pos.lerpVectors(c.a, c.b, e); p.pos.y = c.a.y + (c.b.y - c.a.y) * u + c.h * 4 * u * (1 - u); if (u >= 1) { carry = null; const hp = p.health; p.setCine(false); p.vel.set(0, 0, 0); p.health = hp; G.events.emit('swell', { step: 'down', pos: c.b }); } return; }
     if (p.grounded) for (const l of lands) if (Math.abs(p.pos.y - l.pos.y) < 1.2 && (l.deck ? onDeck(l, p.pos) : Math.hypot(p.pos.x - l.pos.x, p.pos.z - l.pos.z) < l.r)) { if (last !== l) { last = l; G.events.emit('rigging:land', { pos: l.pos }); } break; }
     if (p.pos.y < P.SEA - .3 && !(p.pos.y > -4 && inShip(p.pos)) && !['cine', 'dead'].includes(p.state)) { const a = p.pos.clone(), b = (last.down || last.pos).clone(), d = a.distanceTo(b); b.y += .1; carry = { a, b, t: 0, sec: Math.min(2.4, Math.max(1.1, d / 34)), h: 3 + d * .1 + Math.max(0, a.y - b.y) }; p.setCine(true); G.fx?.burst?.('splash', a, { scale: 2.6 }); G.audio?.sfx?.('splash', { pos: a }); G.events.emit('swell', { step: 'up', pos: a }); return; }
-    if (p.grounded && Math.abs(p.pos.y - F.pos[1]) < 1 && Math.hypot(p.pos.x - F.pos[0], p.pos.z - F.pos[2]) < F.r + .5) { top += dt; if (!told) { told = true; G.events.emit('rigging:top', {}); } if (top > (G.TEST ? 1 : 13.4) || top > 2 && G.input.jump.pressed) { top = 0; home = { t: 0, sec: LEN / 7, d: V() }; p.setCine(true); G.events.emit('rigging:strike', {}); } } else top = Math.max(0, top - dt);
+    if (p.grounded && Math.abs(p.pos.y - F.pos[1]) < 1 && Math.hypot(p.pos.x - F.pos[0], p.pos.z - F.pos[2]) < F.r + .5) { top += dt; if (!told) { told = true; G.events.emit('rigging:top', {}); } if (top > (night ? 10.5 : G.TEST ? 1 : 13.4) || top > 2 && G.input.jump.pressed) { top = 0; home = { t: 0, sec: LEN / 7, d: V() }; p.setCine(true); G.events.emit('rigging:strike', {}); } } else top = Math.max(0, top - dt);
   });
   K.on('level:unload', () => { carry = home = null; });
   // Finch, his lamp and his bell
@@ -157,7 +158,7 @@ export default function (K, G) {
     return { object: o, finch: f, dispose() { off?.(); say?.dispose(); look?.stop?.(); f?.dispose?.(); lamp.geometry.dispose(); lamp.material.dispose(); }, frame(dt, real) {
       const r = real ?? dt ?? .016; if (!look && !dim && M.light?.riggingLook) try { look = M.light.riggingLook(G, { water: P.SEA, fog: { at: [-12, -92], size: [260, 150] }, buoys: (G.game.level?.entities || []).filter(e => e.type === 'buoy').map(e => { const p = e.pos.isVector3 ? e.pos.toArray() : e.pos; return [p[0], p[1] + 3.1, p[2]]; }) }); } catch (e) { dim = true; console.warn('art/rigging.js', e.message); } if (!look && M.doors?.beyondLook) look = M.doors.beyondLook(G, 'rigging', { water: P.SEA, at: [0, 0, -70], yaw: Math.PI, near: false }); look?.frame?.(r); speak(r); if (!f) return; const p = G.player.pos, near = p.distanceTo(o.position) < 9;
       if (home) { if (!hanging) { hanging = true; f.pose?.('hang'); } o.position.set(p.x - Math.sin(G.player.yaw) * 2.2, p.y - 2.2, p.z - Math.cos(G.player.yaw) * 2.2); o.rotation.y = G.player.yaw; } else { f.pose?.(near ? 'cheer' : 'wave'); if (!hanging) o.rotation.y = Math.atan2(p.x - o.position.x, p.z - o.position.z); } f.frame?.(r); } };
-  }; K.entity({ type: 'rigfinch', pos: F.pos });
+  }; if (night) M.night.default(K, G, P, api); else K.entity({ type: 'rigfinch', pos: F.pos });
   // THE POSTS IN THE ORDER OF THE WAY (Tess): the golden bubble (player/helper.js) carries whoever keeps failing to the NEXT one in this list, and they were laid as built: from half way up back to the tender
   { const at = [[0, 3, 113], ...['a1', 'atop', 'north', 'fm', 'half'].map(id => (P.NESTS.find(n => n.id === id) || P.RAFTS.find(r => r.id === id)).pos)], rank = e => { let b = 0, d = 1e9; at.forEach((p, i) => { const l = Math.hypot(p[0] - e.pos.x, p[1] - e.pos.y, p[2] - e.pos.z); if (l < d) { d = l; b = i; } }); return b; }, posts = K.entities.filter(e => e.type === 'checkpoint').sort((a, b) => rank(a) - rank(b)); let i = 0; K.entities.forEach((e, k) => { if (e.type === 'checkpoint') K.entities[k] = posts[i++]; }); }
   G.rigging = api;
