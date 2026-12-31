@@ -1,5 +1,17 @@
 # Second Chance: changelog
 
+## v1.1.1 (Dec 31 2026): three mends
+
+- **The last night can't lock up.** Pressing the button in the first second after the last fight could start one
+  conversation on top of another and leave the game without its controls until a reload. Two conversations can no longer
+  overlap anywhere: the second waits its turn.
+- **The notebook scrolls on a controller and the keyboard.** Up and down turn the page on JOBS, CASES and WHO'S WHO, then
+  move on to the buttons.
+- **SAVED means saved.** If the browser refuses to store the game, as some private windows do, it says so once, and
+  Mr. Tally's marks no longer claim otherwise.
+
+`tests/mends.js` checks all three.
+
 ## v1.1.0 (Dec 22 2026): the city, lived in
 
 Every place in the game has been dressed again, the barest first. Nothing about the story, the fights or the routes has

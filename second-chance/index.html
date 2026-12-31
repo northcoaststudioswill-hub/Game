@@ -703,7 +703,7 @@ body.dev-touch #menu .card.trial .who .tpause{padding:8px 14px;margin:-8px -6px 
 <script>
 'use strict';
 /* SECOND CHANCE - core: namespace, maths, tunables. */
-const SC = window.SC = { V: '1.1.0' };
+const SC = window.SC = { V: '1.1.1' };
 
 SC.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 SC.lerp = (a, b, t) => a + (b - a) * t;
@@ -775,6 +775,14 @@ SC.tipsOn = () => SC.settings.tips !== false;
 try { const o = JSON.parse(localStorage.getItem('second-chance-settings') || '{}'); if (o && typeof o === 'object' && !Array.isArray(o)) Object.assign(SC.settings, o); } catch (e) { /* defaults */ }
 { const st = SC.settings; if (!SC.DIFF[st.diff]) st.diff = 'normal'; st.quality = Math.min(1, Math.max(0, +st.quality || 0)); }
 SC.num = (v, lo, hi, d) => { v = +v; return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
+/* write a night's save. Says whether it was kept: a private window, a full disk or a strict browser can refuse it, and the
+   player is told so once, and never told SAVED when it was not. */
+SC.keep = (key, data) => {
+  let kept = false; try { const s = JSON.stringify(data); localStorage.setItem(key, s); kept = localStorage.getItem(key) === s; } catch (e) { /* refused */ }
+  if (kept) SC.unsaved = false; else { if (!SC.unsaved && !SC.saidUnsaved && SC.ui && SC.ui.toast) { SC.saidUnsaved = true; SC.ui.toast('THIS BROWSER IS BLOCKING SAVES. *KEEP THIS PAGE OPEN* OR YOUR PROGRESS IS LOST.', 5); } SC.unsaved = true; }
+  return kept;
+};
+SC.markSaid = () => SC.unsaved ? 'HEALED. SECOND CHANCE RESTORED. *NOT SAVED:* THIS BROWSER IS BLOCKING IT.' : 'SAVED. HEALED. SECOND CHANCE RESTORED.';
 SC.saveSettings = () => { try { localStorage.setItem('second-chance-settings', JSON.stringify(SC.settings)); } catch (e) { /* not saved */ } };
 SC.diff = () => SC.DIFF[SC.settings.diff] || SC.DIFF.normal;
 /* the late fights (Friday's roofs and Voss, Sunday's loading and Mother Mercy) push harder than the early ones,
@@ -6968,7 +6976,10 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   };
 
   /* ---------- dialogue ---------- */
-  U.say = function (lines, done) { $('chapter').classList.remove('on'); $('placeCap').classList.remove('on'); U.dlg = { lines, i: -1, done, n: 0, full: false }; $('dlg').classList.remove('hide'); nextLine(); };
+  /* one conversation at a time: a second one that comes due in the middle of a first waits for it to end (it used to take
+     its place, and the first never got to finish what it had started). Anything still waiting when the place changes is dropped. */
+  const waiting = [];
+  U.say = function (lines, done) { if (U.dlg) { waiting.push({ lines, done, at: SC.world.areaRoot, st: SC.story }); return; } $('chapter').classList.remove('on'); $('placeCap').classList.remove('on'); U.dlg = { lines, i: -1, done, n: 0, full: false }; $('dlg').classList.remove('hide'); nextLine(); };
   function nextLine() {
     const d = U.dlg; d.i++;
     if (d.i >= d.lines.length) { $('dlg').classList.add('hide'); U.dlg = null; SC.input.reset(); if (d.done) d.done(); return; }
@@ -7015,6 +7026,8 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   U.nav = function (dx, dy) {
     // a page that scrolls (How to Play): up and down on the d-pad or stick scroll it
     const sc = U.menuOpen && document.querySelector('#menu .howto .grid'); if (sc && dy && sc.scrollHeight > sc.clientHeight + 2) { sc.scrollBy({ top: dy * sc.clientHeight * 0.6, behavior: 'smooth' }); return; }
+    // a page of notes with nothing in it to choose (the notebook, WHO'S WHO, CASES): up and down turn it until it ends, then move on to the buttons
+    if (dy && U.menuOpen) for (const e of document.querySelectorAll('#menu .cols, #menu .ppl')) { const room = e.scrollHeight - e.clientHeight; if (room > 2 && !e.querySelector('[data-go]') && (dy > 0 ? e.scrollTop < room - 2 : e.scrollTop > 2)) { e.scrollBy({ top: dy * e.clientHeight * 0.6, behavior: 'smooth' }); return; } }
     const L = focusables(); if (!L.length) return;
     const cur = U.focEl && L.indexOf(U.focEl) >= 0 ? U.focEl : null; if (!cur) { setFocus(L[0]); return; }
     const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2; let best = null, bs = 1e9;
@@ -7431,6 +7444,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   U.boss = function (e, name) { U.bossE = e; $('boss').classList.toggle('hide', !e); if (e) $('bossNm').textContent = name; };
   const _v = new THREE.Vector3(); let lastPrompt = '';
   U.hud = function (rdt) {
+    if (waiting.length && !U.blocking()) { const w = waiting.shift(); if (w.at === SC.world.areaRoot && w.st === SC.story) U.say(w.lines, w.done); }
     const fight = !!(SC.combat && SC.combat.active); if (fight !== U._fight) { U._fight = fight; document.body.classList.toggle('infight', fight); }
     if (U.callT > 0 && !U.freeze) { U.callT -= rdt; if (U.callT <= 0) nextCallout(); }
     if (U.rad && !U.freeze) { U.rad.t -= rdt; if (U.rad.t <= 0) radioNext(); }
@@ -7730,7 +7744,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   /* who Dez has spoken with, for the notebook's WHO'S WHO page */
   S.met = who => { if (!F['spk_' + who]) { F['spk_' + who] = 1; save(); } };
   S.known = () => { const k = {}; if (F.path) k.clerk = 1; if (F.e_alley) k.otis = 1; if (F.seen_red || F.echo_josie) k.josie = 1; if (F.boss) k.voss = 1; if (F.ruth_met) k.ruth = 1; Object.keys(F).forEach(f => { if (f.slice(0, 2) === 'm_' || f.slice(0, 4) === 'spk_') k[f.slice(f[0] === 's' ? 4 : 2)] = 1; }); return k; };
-  function save() { if (S.pro || (SC.prologue && SC.prologue.on)) return; try { localStorage.setItem(SAVE, JSON.stringify({ v: 1, cp: S.cp, flags: F, path: pl.path, rank: pl.rank, echoes: pl.echoes, time: S.time, stats: pl.stats, scrip: pl.scrip, up: SC.up })); } catch (e) { /* private mode: play on without saving */ } }
+  function save() { if (S.pro || (SC.prologue && SC.prologue.on)) return; SC.keep(SAVE, { v: 1, cp: S.cp, flags: F, path: pl.path, rank: pl.rank, echoes: pl.echoes, time: S.time, stats: pl.stats, scrip: pl.scrip, up: SC.up }); }
   S.save = save;
   S.addScrip = function (n) { pl.scrip += n; if (!F.tip_scrip) S.tip('scrip'); };
   const TIPS = {
@@ -8265,7 +8279,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
           pl.scrip -= cost; SC.up[uid]++; if (uid === 'hp') pl.hp = pl.maxHp(); save(); SC.audio.sfx('path');
         },
         path() { U.choosePath(pick => { const changed = pl.path !== pick; pl.setPath(pick); F.path = pick; save(); if (changed) { FX.ring(pl.pos, SC.PATHS[pick].color, 0.5, 3, 0.5); SC.audio.sfx('path'); } open(); }, pl.path, 'KEEP YOUR PATH OR CHANGE IT', open); },
-        leave() { hideClerk(); pl.control = true; U.toast('SAVED. HEALED. SECOND CHANCE RESTORED.', 2.6); objective(); },
+        leave() { hideClerk(); pl.control = true; U.toast(SC.markSaid(), 2.6); objective(); },
         ask: F.ledger || F.clue_photo ? () => S.askTally(open) : null,
         wager: wagersHere(id) ? () => openFWagers(open) : null
       });
@@ -9075,7 +9089,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
   /* who Dez has spoken with, for the notebook's WHO'S WHO page */
   S.met = who => { if (!F['spk_' + who]) { F['spk_' + who] = 1; save(); } };
   S.known = () => { const k = {}; ['nell', 'clerk', 'otis', 'josie', 'voss', 'mags'].forEach(w => { k[w] = 1; }); if (F.word) k.ida = 1; if (F.inside) k.cole = 1; if (F.opened) k.almoner = 1; if (F.rosa_met) k.rosa = 1; if (F.monday || F.tuesday) ['mercy', 'almoner', 'ida', 'cole'].forEach(w => { k[w] = 1; }); if (F.tuesday) k.holloway = 1; if (F.wednesday) k.abernethy = 1; Object.keys(F).forEach(f => { if (f.slice(0, 4) === 'spk_') k[f.slice(4)] = 1; }); return k; };
-  function save() { if (S.noSave || SC.state !== 'play') return; try { localStorage.setItem(SAVE, JSON.stringify({ v: 1, cp: S.cp, flags: F, path: pl.path, rank: pl.rank, echoes: pl.echoes, time: S.time, stats: pl.stats, scrip: pl.scrip, up: SC.up, diff: SC.settings.diff })); } catch (e) { /* no storage */ } }
+  function save() { if (S.noSave || SC.state !== 'play') return; SC.keep(SAVE, { v: 1, cp: S.cp, flags: F, path: pl.path, rank: pl.rank, echoes: pl.echoes, time: S.time, stats: pl.stats, scrip: pl.scrip, up: SC.up, diff: SC.settings.diff }); }
   function read(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
   S.save = save;
   S.hasSave = () => { const d = read(SAVE); return !!(d && d.v === 1 && d.flags && d.flags.arrived); };
@@ -9408,7 +9422,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
       buy(uid) { const u = SC.UPGRADES.find(q => q.id === uid), lv = SC.up[uid], cost = u.cost[lv]; if (lv >= u.max || pl.scrip < cost) { SC.audio.sfx('deny'); return; }
         pl.scrip -= cost; SC.up[uid]++; if (uid === 'hp') pl.hp = pl.maxHp(); save(); SC.audio.sfx('path'); },
       path() { U.choosePath(pick => { pl.setPath(pick); save(); open(); }, pl.path, 'KEEP YOUR PATH OR CHANGE IT', open); },
-      leave() { hideClerk(); pl.control = true; U.toast('SAVED. HEALED. SECOND CHANCE RESTORED.', 2.6); objective(); },
+      leave() { hideClerk(); pl.control = true; U.toast(SC.markSaid(), 2.6); objective(); },
       ask: F.dawn_done ? () => askTally(open) : null,
       wager: F.dawn_done && F.met_nell && (W.areaId === 'canal' || W.areaId === 'market' || W.areaId === 'block') ? () => openWagers(open) : null
     });
@@ -11329,7 +11343,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     }
     W.addInteract({ id: 'flethe', x: -8.6, y: 0, z: 16.2, fx: -8.2, fz: 17.4, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.3, when: () => !F.f_lethe, act: letheGoodbyes });
     W.addInteract({ id: 'falley', x: 0.4, y: 0, z: 17.2, r: 1.8, label: '11:47', marker: 'clue', mh: 2.0, when: () => F.f_lethe && !F.f_hearing, act: theHearing });
-    W.addInteract({ id: 'fchoice', x: 0.4, y: 0, z: 17.2, r: 1.8, label: 'SETTLE', marker: 'clue', mh: 2.0, when: () => F.f_fight && !F.f_end, act: theChoice });
+    W.addInteract({ id: 'fchoice', x: 0.4, y: 0, z: 17.2, r: 1.8, label: 'SETTLE', marker: 'clue', mh: 2.0, when: () => F.f_fight && !F.f_end && !S.finTalk, act: theChoice });
     SC.audio.emit = [{ x: -6, y: 0, z: 18.4, kind: 'bar', r: 15 }];
   }
   function letheGoodbyes() {
@@ -11419,9 +11433,9 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
         SC.enemies.filter(x => x.enc === e && x !== b && x.state !== 'dead').slice(0, 2).forEach(x => { FX.ink(x.pos, 5, 1.1); x.remove(); }); F.td_tab = (F.td_tab || 0) + 1; save(); }); }
   }
   function finFought() {
-    U.boss(null); flag('f_fight'); S.cp = { area: 'block', at: 'ferry' }; save();
+    U.boss(null); S.finTalk = true; flag('f_fight'); S.cp = { area: 'block', at: 'ferry' }; save();   // what he says over the hats comes first; a reload skips it
     after(1.2, () => U.say([{ who: 'cap', text: 'Then the street was empty except for the rain and a great many grey hats, lying in the gutter, filling with water.' },
-      { who: 'hero', text: 'The arithmetic. I was never any good at it. I was good at arguing with it.' }], () => { U.toast('MRS. CALDER IS WAITING IN THE ALLEY. *SETTLE.*', 3.2); objective(); }));
+      { who: 'hero', text: 'The arithmetic. I was never any good at it. I was good at arguing with it.' }], () => { S.finTalk = false; U.toast('MRS. CALDER IS WAITING IN THE ALLEY. *SETTLE.*', 3.2); objective(); }));
   }
   /* ---------- the choice ---------- */
   function theChoice() {
@@ -11877,7 +11891,7 @@ SC.emit = (name, a, b) => { (SC.events[name] || []).forEach(h => { if (!h.owner 
     U.title(S.hasSave(), S.newGame, S.load, { tag: 'SATURDAY AND SUNDAY' });
   };
   function reset() {
-    timers.length = 0; SC.clearEnemies(); S.enc = null; S.scene = false; S.dawn = false; S.done = false; tr.on = false; S.tail = null; S.tp = null; S.music = null; S.moving = false; S.fin = null; S.chase = null; S.hk = null; S.wager = null;
+    timers.length = 0; SC.clearEnemies(); S.enc = null; S.scene = false; S.dawn = false; S.done = false; S.finTalk = false; tr.on = false; S.tail = null; S.tp = null; S.music = null; S.moving = false; S.fin = null; S.chase = null; S.hk = null; S.wager = null;
     Object.keys(pl.stats).forEach(k => { pl.stats[k] = 0; }); U.boss(null); SC.echo.stop(); coach(null); cam.lock = null; SC.combat.passive = false; U.radioStop && U.radioStop();
   }
   S.newGame = function () {

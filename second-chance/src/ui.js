@@ -81,7 +81,10 @@
   };
 
   /* ---------- dialogue ---------- */
-  U.say = function (lines, done) { $('chapter').classList.remove('on'); $('placeCap').classList.remove('on'); U.dlg = { lines, i: -1, done, n: 0, full: false }; $('dlg').classList.remove('hide'); nextLine(); };
+  /* one conversation at a time: a second one that comes due in the middle of a first waits for it to end (it used to take
+     its place, and the first never got to finish what it had started). Anything still waiting when the place changes is dropped. */
+  const waiting = [];
+  U.say = function (lines, done) { if (U.dlg) { waiting.push({ lines, done, at: SC.world.areaRoot, st: SC.story }); return; } $('chapter').classList.remove('on'); $('placeCap').classList.remove('on'); U.dlg = { lines, i: -1, done, n: 0, full: false }; $('dlg').classList.remove('hide'); nextLine(); };
   function nextLine() {
     const d = U.dlg; d.i++;
     if (d.i >= d.lines.length) { $('dlg').classList.add('hide'); U.dlg = null; SC.input.reset(); if (d.done) d.done(); return; }
@@ -128,6 +131,8 @@
   U.nav = function (dx, dy) {
     // a page that scrolls (How to Play): up and down on the d-pad or stick scroll it
     const sc = U.menuOpen && document.querySelector('#menu .howto .grid'); if (sc && dy && sc.scrollHeight > sc.clientHeight + 2) { sc.scrollBy({ top: dy * sc.clientHeight * 0.6, behavior: 'smooth' }); return; }
+    // a page of notes with nothing in it to choose (the notebook, WHO'S WHO, CASES): up and down turn it until it ends, then move on to the buttons
+    if (dy && U.menuOpen) for (const e of document.querySelectorAll('#menu .cols, #menu .ppl')) { const room = e.scrollHeight - e.clientHeight; if (room > 2 && !e.querySelector('[data-go]') && (dy > 0 ? e.scrollTop < room - 2 : e.scrollTop > 2)) { e.scrollBy({ top: dy * e.clientHeight * 0.6, behavior: 'smooth' }); return; } }
     const L = focusables(); if (!L.length) return;
     const cur = U.focEl && L.indexOf(U.focEl) >= 0 ? U.focEl : null; if (!cur) { setFocus(L[0]); return; }
     const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2; let best = null, bs = 1e9;
@@ -544,6 +549,7 @@
   U.boss = function (e, name) { U.bossE = e; $('boss').classList.toggle('hide', !e); if (e) $('bossNm').textContent = name; };
   const _v = new THREE.Vector3(); let lastPrompt = '';
   U.hud = function (rdt) {
+    if (waiting.length && !U.blocking()) { const w = waiting.shift(); if (w.at === SC.world.areaRoot && w.st === SC.story) U.say(w.lines, w.done); }
     const fight = !!(SC.combat && SC.combat.active); if (fight !== U._fight) { U._fight = fight; document.body.classList.toggle('infight', fight); }
     if (U.callT > 0 && !U.freeze) { U.callT -= rdt; if (U.callT <= 0) nextCallout(); }
     if (U.rad && !U.freeze) { U.rad.t -= rdt; if (U.rad.t <= 0) radioNext(); }

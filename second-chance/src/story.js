@@ -34,7 +34,7 @@
   /* who Dez has spoken with, for the notebook's WHO'S WHO page */
   S.met = who => { if (!F['spk_' + who]) { F['spk_' + who] = 1; save(); } };
   S.known = () => { const k = {}; if (F.path) k.clerk = 1; if (F.e_alley) k.otis = 1; if (F.seen_red || F.echo_josie) k.josie = 1; if (F.boss) k.voss = 1; if (F.ruth_met) k.ruth = 1; Object.keys(F).forEach(f => { if (f.slice(0, 2) === 'm_' || f.slice(0, 4) === 'spk_') k[f.slice(f[0] === 's' ? 4 : 2)] = 1; }); return k; };
-  function save() { if (S.pro || (SC.prologue && SC.prologue.on)) return; try { localStorage.setItem(SAVE, JSON.stringify({ v: 1, cp: S.cp, flags: F, path: pl.path, rank: pl.rank, echoes: pl.echoes, time: S.time, stats: pl.stats, scrip: pl.scrip, up: SC.up })); } catch (e) { /* private mode: play on without saving */ } }
+  function save() { if (S.pro || (SC.prologue && SC.prologue.on)) return; SC.keep(SAVE, { v: 1, cp: S.cp, flags: F, path: pl.path, rank: pl.rank, echoes: pl.echoes, time: S.time, stats: pl.stats, scrip: pl.scrip, up: SC.up }); }
   S.save = save;
   S.addScrip = function (n) { pl.scrip += n; if (!F.tip_scrip) S.tip('scrip'); };
   const TIPS = {
@@ -569,7 +569,7 @@
           pl.scrip -= cost; SC.up[uid]++; if (uid === 'hp') pl.hp = pl.maxHp(); save(); SC.audio.sfx('path');
         },
         path() { U.choosePath(pick => { const changed = pl.path !== pick; pl.setPath(pick); F.path = pick; save(); if (changed) { FX.ring(pl.pos, SC.PATHS[pick].color, 0.5, 3, 0.5); SC.audio.sfx('path'); } open(); }, pl.path, 'KEEP YOUR PATH OR CHANGE IT', open); },
-        leave() { hideClerk(); pl.control = true; U.toast('SAVED. HEALED. SECOND CHANCE RESTORED.', 2.6); objective(); },
+        leave() { hideClerk(); pl.control = true; U.toast(SC.markSaid(), 2.6); objective(); },
         ask: F.ledger || F.clue_photo ? () => S.askTally(open) : null,
         wager: wagersHere(id) ? () => openFWagers(open) : null
       });

@@ -1,6 +1,6 @@
 'use strict';
 /* SECOND CHANCE - core: namespace, maths, tunables. */
-const SC = window.SC = { V: '1.1.0' };
+const SC = window.SC = { V: '1.1.1' };
 
 SC.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 SC.lerp = (a, b, t) => a + (b - a) * t;
@@ -72,6 +72,14 @@ SC.tipsOn = () => SC.settings.tips !== false;
 try { const o = JSON.parse(localStorage.getItem('second-chance-settings') || '{}'); if (o && typeof o === 'object' && !Array.isArray(o)) Object.assign(SC.settings, o); } catch (e) { /* defaults */ }
 { const st = SC.settings; if (!SC.DIFF[st.diff]) st.diff = 'normal'; st.quality = Math.min(1, Math.max(0, +st.quality || 0)); }
 SC.num = (v, lo, hi, d) => { v = +v; return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
+/* write a night's save. Says whether it was kept: a private window, a full disk or a strict browser can refuse it, and the
+   player is told so once, and never told SAVED when it was not. */
+SC.keep = (key, data) => {
+  let kept = false; try { const s = JSON.stringify(data); localStorage.setItem(key, s); kept = localStorage.getItem(key) === s; } catch (e) { /* refused */ }
+  if (kept) SC.unsaved = false; else { if (!SC.unsaved && !SC.saidUnsaved && SC.ui && SC.ui.toast) { SC.saidUnsaved = true; SC.ui.toast('THIS BROWSER IS BLOCKING SAVES. *KEEP THIS PAGE OPEN* OR YOUR PROGRESS IS LOST.', 5); } SC.unsaved = true; }
+  return kept;
+};
+SC.markSaid = () => SC.unsaved ? 'HEALED. SECOND CHANCE RESTORED. *NOT SAVED:* THIS BROWSER IS BLOCKING IT.' : 'SAVED. HEALED. SECOND CHANCE RESTORED.';
 SC.saveSettings = () => { try { localStorage.setItem('second-chance-settings', JSON.stringify(SC.settings)); } catch (e) { /* not saved */ } };
 SC.diff = () => SC.DIFF[SC.settings.diff] || SC.DIFF.normal;
 /* the late fights (Friday's roofs and Voss, Sunday's loading and Mother Mercy) push harder than the early ones,

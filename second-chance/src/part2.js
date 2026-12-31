@@ -32,7 +32,7 @@
   /* who Dez has spoken with, for the notebook's WHO'S WHO page */
   S.met = who => { if (!F['spk_' + who]) { F['spk_' + who] = 1; save(); } };
   S.known = () => { const k = {}; ['nell', 'clerk', 'otis', 'josie', 'voss', 'mags'].forEach(w => { k[w] = 1; }); if (F.word) k.ida = 1; if (F.inside) k.cole = 1; if (F.opened) k.almoner = 1; if (F.rosa_met) k.rosa = 1; if (F.monday || F.tuesday) ['mercy', 'almoner', 'ida', 'cole'].forEach(w => { k[w] = 1; }); if (F.tuesday) k.holloway = 1; if (F.wednesday) k.abernethy = 1; Object.keys(F).forEach(f => { if (f.slice(0, 4) === 'spk_') k[f.slice(4)] = 1; }); return k; };
-  function save() { if (S.noSave || SC.state !== 'play') return; try { localStorage.setItem(SAVE, JSON.stringify({ v: 1, cp: S.cp, flags: F, path: pl.path, rank: pl.rank, echoes: pl.echoes, time: S.time, stats: pl.stats, scrip: pl.scrip, up: SC.up, diff: SC.settings.diff })); } catch (e) { /* no storage */ } }
+  function save() { if (S.noSave || SC.state !== 'play') return; SC.keep(SAVE, { v: 1, cp: S.cp, flags: F, path: pl.path, rank: pl.rank, echoes: pl.echoes, time: S.time, stats: pl.stats, scrip: pl.scrip, up: SC.up, diff: SC.settings.diff }); }
   function read(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
   S.save = save;
   S.hasSave = () => { const d = read(SAVE); return !!(d && d.v === 1 && d.flags && d.flags.arrived); };
@@ -365,7 +365,7 @@
       buy(uid) { const u = SC.UPGRADES.find(q => q.id === uid), lv = SC.up[uid], cost = u.cost[lv]; if (lv >= u.max || pl.scrip < cost) { SC.audio.sfx('deny'); return; }
         pl.scrip -= cost; SC.up[uid]++; if (uid === 'hp') pl.hp = pl.maxHp(); save(); SC.audio.sfx('path'); },
       path() { U.choosePath(pick => { pl.setPath(pick); save(); open(); }, pl.path, 'KEEP YOUR PATH OR CHANGE IT', open); },
-      leave() { hideClerk(); pl.control = true; U.toast('SAVED. HEALED. SECOND CHANCE RESTORED.', 2.6); objective(); },
+      leave() { hideClerk(); pl.control = true; U.toast(SC.markSaid(), 2.6); objective(); },
       ask: F.dawn_done ? () => askTally(open) : null,
       wager: F.dawn_done && F.met_nell && (W.areaId === 'canal' || W.areaId === 'market' || W.areaId === 'block') ? () => openWagers(open) : null
     });
@@ -2286,7 +2286,7 @@
     }
     W.addInteract({ id: 'flethe', x: -8.6, y: 0, z: 16.2, fx: -8.2, fz: 17.4, r: 2.2, label: 'TALK', marker: 'clue', mh: 2.3, when: () => !F.f_lethe, act: letheGoodbyes });
     W.addInteract({ id: 'falley', x: 0.4, y: 0, z: 17.2, r: 1.8, label: '11:47', marker: 'clue', mh: 2.0, when: () => F.f_lethe && !F.f_hearing, act: theHearing });
-    W.addInteract({ id: 'fchoice', x: 0.4, y: 0, z: 17.2, r: 1.8, label: 'SETTLE', marker: 'clue', mh: 2.0, when: () => F.f_fight && !F.f_end, act: theChoice });
+    W.addInteract({ id: 'fchoice', x: 0.4, y: 0, z: 17.2, r: 1.8, label: 'SETTLE', marker: 'clue', mh: 2.0, when: () => F.f_fight && !F.f_end && !S.finTalk, act: theChoice });
     SC.audio.emit = [{ x: -6, y: 0, z: 18.4, kind: 'bar', r: 15 }];
   }
   function letheGoodbyes() {
@@ -2376,9 +2376,9 @@
         SC.enemies.filter(x => x.enc === e && x !== b && x.state !== 'dead').slice(0, 2).forEach(x => { FX.ink(x.pos, 5, 1.1); x.remove(); }); F.td_tab = (F.td_tab || 0) + 1; save(); }); }
   }
   function finFought() {
-    U.boss(null); flag('f_fight'); S.cp = { area: 'block', at: 'ferry' }; save();
+    U.boss(null); S.finTalk = true; flag('f_fight'); S.cp = { area: 'block', at: 'ferry' }; save();   // what he says over the hats comes first; a reload skips it
     after(1.2, () => U.say([{ who: 'cap', text: 'Then the street was empty except for the rain and a great many grey hats, lying in the gutter, filling with water.' },
-      { who: 'hero', text: 'The arithmetic. I was never any good at it. I was good at arguing with it.' }], () => { U.toast('MRS. CALDER IS WAITING IN THE ALLEY. *SETTLE.*', 3.2); objective(); }));
+      { who: 'hero', text: 'The arithmetic. I was never any good at it. I was good at arguing with it.' }], () => { S.finTalk = false; U.toast('MRS. CALDER IS WAITING IN THE ALLEY. *SETTLE.*', 3.2); objective(); }));
   }
   /* ---------- the choice ---------- */
   function theChoice() {
@@ -2834,7 +2834,7 @@
     U.title(S.hasSave(), S.newGame, S.load, { tag: 'SATURDAY AND SUNDAY' });
   };
   function reset() {
-    timers.length = 0; SC.clearEnemies(); S.enc = null; S.scene = false; S.dawn = false; S.done = false; tr.on = false; S.tail = null; S.tp = null; S.music = null; S.moving = false; S.fin = null; S.chase = null; S.hk = null; S.wager = null;
+    timers.length = 0; SC.clearEnemies(); S.enc = null; S.scene = false; S.dawn = false; S.done = false; S.finTalk = false; tr.on = false; S.tail = null; S.tp = null; S.music = null; S.moving = false; S.fin = null; S.chase = null; S.hk = null; S.wager = null;
     Object.keys(pl.stats).forEach(k => { pl.stats[k] = 0; }); U.boss(null); SC.echo.stop(); coach(null); cam.lock = null; SC.combat.passive = false; U.radioStop && U.radioStop();
   }
   S.newGame = function () {
