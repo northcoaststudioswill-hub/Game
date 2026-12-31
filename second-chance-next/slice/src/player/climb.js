@@ -12,7 +12,8 @@ export function makeClimb(game, P, feet) {
   const top = (x, z, y) => world.ground(x, z, y - 0.38);                      // the highest thing at or below y
   const room = (x, y, z, h = 1.75) => { ghost.x = x; ghost.y = y; ghost.z = z; ghost.h = h; return !world.solids.push(ghost, 0.06); };
   const C = {
-    ladder: null, rung: 0, flip: false, nx: 0, nz: 1, ob, edge, armed: false, hx: 0, hz: 0,
+    ladder: null, rung: 0, flip: false, nx: 0, nz: 1, ob, edge, armed: false, mean: 0, hx: 0, hz: 0,
+    lowering: () => m.kind === 'lower',
     /* ---------- what is in the way, going (dx, dz)? null, or ob: 'vault' or 'mantle' */
     ahead(dx, dz, reach) {
       const y = b.y, low = world.ray(b.x, y + 0.42, b.z, dx, 0, dz, reach), d = low < reach ? low : world.ray(b.x, y + 1, b.z, dx, 0, dz, reach); if (d >= reach) return null;
@@ -29,7 +30,7 @@ export function makeClimb(game, P, feet) {
     },
     over(o, dx, dz, speed) {
       m.kind = o.kind; m.t = 0; m.x0 = b.x; m.y0 = b.y; m.z0 = b.z; m.tx = o.tx; m.ty = o.ty; m.tz = o.tz; m.dx = dx; m.dz = dz; m.yaw0 = b.yaw; const h = o.top - b.y;
-      if (o.kind === 'vault') { const far = Math.hypot(o.tx - b.x, o.tz - b.z); m.dur = o.still ? 0.62 : Math.max(0.36, Math.min(0.55, far / Math.max(3.6, speed))); m.bump = Math.max(0.12, o.top + 0.1 - Math.max(b.y, o.ty)); m.keep = o.still ? 0 : Math.max(3.2, Math.min(speed, far / m.dur)); feet.buzz('hand'); }
+      if (o.kind === 'vault') { const far = Math.hypot(o.tx - b.x, o.tz - b.z); m.dur = o.still ? 0.62 : Math.max(0.36, Math.min(0.55, far / Math.max(3.6, speed))); m.bump = Math.max(0.12, o.top - 0.34 - Math.max(b.y, o.ty));   /* his feet go round it, tucked up; his hips clear it */ m.keep = o.still ? 0 : Math.max(3.2, Math.min(speed, far / m.dur)); feet.buzz('hand'); }
       else { m.dur = h < 1.35 ? 0.5 : 0.62 + (h - 1.35) * 0.18; m.ax = o.x - dx * 0.3; m.az = o.z - dz * 0.3; m.ay = Math.max(b.y, o.top - 1.25); m.keep = 1.6; feet.buzz('catch'); }
       b.vx = b.vz = b.vy = 0; m.dur = Math.round(m.dur * 60) / 60; b.state = 'over'; bus.emit('player.over', o.kind, h); C.overStep(1 / 60);
     },
@@ -43,12 +44,12 @@ export function makeClimb(game, P, feet) {
         const q = smooth(Math.min(1, k * 1.7)); b.x = lerp(m.x0, m.tx, q); b.z = lerp(m.z0, m.tz, q); b.y = lerp(m.y0, m.ty, smooth(Math.max(0, k * 1.55 - 0.55))); b.yaw = m.yaw0 + turnTo(m.yaw0, Math.atan2(m.dx, m.dz)) * smooth(Math.min(1, k * 1.8)); feet.strike('lower', 0.12, k);
       }
       if (k < 1) return; b.x = m.tx; b.y = m.ty; b.z = m.tz;
-      if (m.kind === 'lower') { b.state = 'hang'; C.armed = false; feet.buzz('catch'); return; }
+      if (m.kind === 'lower') { b.state = 'hang'; C.armed = false; C.mean = 0; feet.buzz('catch'); return; }
       b.state = 'walk'; b.vx = m.dx * m.keep; b.vz = m.dz * m.keep; feet.landed(m.kind === 'vault' ? 3.4 : 1.5, m.kind === 'vault' && m.keep > 0);
     },
     /* ---------- edges. Is there nothing under him a step from here, this way? */
     drop(dx, dz, far, least) {
-      let s = 0.06, g = 0; for (; s <= far; s += 0.06) { g = world.ground(b.x + dx * s, b.z + dz * s, b.y); if (b.y - g > least) break; } if (s > far) return null; for (let i = 0, a = s - 0.06; i < 4; i++) { const m = (a + s) / 2; if (b.y - world.ground(b.x + dx * m, b.z + dz * m, b.y) > least) s = m; else a = m; } if (world.ray(b.x, b.y + 0.5, b.z, dx, 0, dz, s + 0.4) < s + 0.35) return null;
+      let s = 0.06, g = 0; for (; s <= far; s += 0.06) { g = world.ground(b.x + dx * s, b.z + dz * s, b.y); if (b.y - g > least) break; } if (s > far || g < -1e3) return null; for (let i = 0, a = s - 0.06; i < 4; i++) { const m = (a + s) / 2; if (b.y - world.ground(b.x + dx * m, b.z + dz * m, b.y) > least) s = m; else a = m; } if (world.ray(b.x, b.y + 0.5, b.z, dx, 0, dz, s + 0.4) < s + 0.35) return null;
       /* which way the edge runs: feel for it either side */
       const px = -dz, pz = dx; let l = s, r = s; for (let i = 0; i < 2; i++) { const e = i ? 0.12 : -0.12; let q = 0; for (; q <= far + 0.3; q += 0.03) if (b.y - world.ground(b.x + dx * q + px * e, b.z + dz * q + pz * e, b.y) > least) break; if (i) r = q; else l = q; }
       const t = Math.atan2(r - l, 0.24), c = Math.cos(t), n = Math.sin(t); edge.nx = dx * c - px * n; edge.nz = dz * c - pz * n; edge.d = s; edge.x = b.x + dx * s; edge.z = b.z + dz * s; edge.drop = Math.min(99, b.y - g); return edge;
@@ -57,12 +58,12 @@ export function makeClimb(game, P, feet) {
     /* falling past something he can get his hands to, and pushing at it */
     grasp(dx, dz) {
       const d = world.ray(b.x, b.y + 1.1, b.z, dx, 0, dz, 0.62); if (d >= 0.62) return false; const x = b.x + dx * (d + 0.05), z = b.z + dz * (d + 0.05), t = top(x, z, b.y + 2.15), h = t - b.y; if (!(h > 1.6)) return false; const s = top(x + dx * 0.4, z + dz * 0.4, t + 0.02); if (Math.abs(s - t) > 0.06 || !room(x + dx * 0.35, t, z + dz * 0.35, 1)) return false;
-      C.hx = -dx; C.hz = -dz; C.hy = t; b.x += dx * (d - 0.27); b.z += dz * (d - 0.27); b.y = t - FEEL.reach; b.yaw = Math.atan2(dx, dz); b.vx = b.vz = b.vy = 0; b.state = 'hang'; C.armed = false; feet.buzz('catch'); game.cam.shake(0.25); bus.emit('player.over', 'catch', h); return true;
+      C.hx = -dx; C.hz = -dz; C.hy = t; b.x += dx * (d - 0.27); b.z += dz * (d - 0.27); b.y = t - FEEL.reach; b.yaw = Math.atan2(dx, dz); b.vx = b.vz = b.vy = 0; b.state = 'hang'; C.armed = false; C.mean = 0; feet.buzz('catch'); game.cam.shake(0.25); bus.emit('player.over', 'catch', h); return true;
     },
     hang(dt, wx, wz, push, use, off) {
-      feet.strike('hang', 0.15); if (push < 0.2) C.armed = true; const out = (wx * C.hx + wz * C.hz) * push, side = (-wx * C.hz + wz * C.hx) * push;
-      if (use || (C.armed && out < -0.55)) { const dx = -C.hx, dz = -C.hz, x = b.x + dx * 0.75, z = b.z + dz * 0.75; if (Math.abs(top(x, z, C.hy + 0.05) - C.hy) < 0.06 && room(x, C.hy, z)) { ob.kind = 'mantle'; ob.top = C.hy; ob.x = b.x + dx * 0.3; ob.z = b.z + dz * 0.3; ob.tx = x; ob.ty = C.hy; ob.tz = z; C.over(ob, dx, dz, 0); } return; }
-      if (off || (C.armed && out > 0.6)) { b.state = 'fall'; b.vy = -0.2; b.vx = C.hx * 0.5; b.vz = C.hz * 0.5; bus.emit('player.let_go'); return; }
+      feet.strike('hang', 0.15); if (push < 0.2) C.armed = true; const out = (wx * C.hx + wz * C.hz) * push, side = (-wx * C.hz + wz * C.hx) * push; C.mean = C.armed && Math.abs(out) > 0.6 ? C.mean + dt : 0;
+      if (use || (out < 0 && C.mean > 0.1)) { const dx = -C.hx, dz = -C.hz, x = b.x + dx * 0.75, z = b.z + dz * 0.75; if (Math.abs(top(x, z, C.hy + 0.05) - C.hy) < 0.06 && room(x, C.hy, z)) { ob.kind = 'mantle'; ob.top = C.hy; ob.x = b.x + dx * 0.3; ob.z = b.z + dz * 0.3; ob.tx = x; ob.ty = C.hy; ob.tz = z; C.over(ob, dx, dz, 0); } return; }
+      if (off || (out > 0 && C.mean > 0.3)) { b.state = 'fall'; b.vy = -0.2; b.vx = C.hx * 0.5; b.vz = C.hz * 0.5; bus.emit('player.let_go'); return; }
       if (C.armed && Math.abs(side) > 0.35) { const s = Math.sign(side) * 0.85 * dt, x = b.x - C.hz * s, z = b.z + C.hx * s; if (Math.abs(top(x - C.hx * 0.4, z - C.hz * 0.4, C.hy + 0.05) - C.hy) < 0.06 && room(x, b.y + 0.1, z, 1.4)) { b.x = x; b.z = z; feet.speed(0.4); } }
     },
     /* ---------- ladders */
