@@ -27,7 +27,7 @@
      render.edge(figure, k)      an edge of light on somebody, 0 to take it off. Only for a man who has openly turned on you. Four at most
      render.pools(list)          standing water, [{ at: [x,z], r: [rx,rz] }], at most 12. The same list world.wet() answers from
      render.fx(kind, options)    an object to put in a group: rain drops steam flame ring. What each takes is at the top of fx.js
-     render.changed()            something that throws a shadow moved without being shown or hidden (a gate swung). Coming, going and hiding are noticed without it
+     render.changed()            something that throws a shadow moved without being shown or hidden (one piece inside another). Coming, going, hiding, and a door that swings are noticed without it
      render.reflectors           every pass that draws a reflection adds itself: { name, draw(camera, target) }. checkReflection() tests each of them
      render.checkReflection()    { ok, seen, leaks }: ok is false if one pixel of Dez is in any mirror. seen proves the test could have caught him
      render.warm()               compile everything before it is needed. Called by flow behind the still picture
