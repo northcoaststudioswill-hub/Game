@@ -45,7 +45,7 @@ export function install(game) {
     fixed(dt) {
       if (!fig) return; const M = game.mode.now, hands = M === 'street' || M === 'fight' || M === 'minute', free = held.size === 0 && hands;
       lean.px = lean.x; lean.pz = lean.z; lean.pr = lean.r; V.look(dt, hands); if (++tick % 6 === 0) b.lit = world.lit(b.x, b.y + 1.2, b.z);
-      const ix = free ? input.x : 0, iy = free ? input.y : 0; let push = Math.min(1, Math.sqrt(ix * ix + iy * iy)), wx = 0, wz = 0; const sy = Math.sin(V.yaw), cy = Math.cos(V.yaw), ox = b.x, oz = b.z, oyaw = b.yaw, ovx = b.vx, ovz = b.vz;
+      const ix = free ? input.x : 0, iy = free ? input.y : 0; let push = Math.min(1, Math.sqrt(ix * ix + iy * iy)), wx = 0, wz = 0; const fy = V.forward(push), sy = Math.sin(fy), cy = Math.cos(fy), ox = b.x, oz = b.z, oyaw = b.yaw, ovx = b.vx, ovz = b.vz;
       if (push > 0.05) { wx = (sy * iy - cy * ix) / push; wz = (cy * iy + sy * ix) / push; } else push = 0; s.wx = wx; s.wz = wz; s.wait = Math.max(0, s.wait - dt); s.again -= dt;
       if (b.state === 'climb') C.ladderStep(dt, iy, free && input.take('step', 0.1));
       else if (b.state === 'over') C.overStep(dt);
