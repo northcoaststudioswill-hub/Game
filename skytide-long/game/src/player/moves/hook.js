@@ -1,11 +1,11 @@
-// HOOK (Dov). A hoop does not pull him in, it holds: the clapper hangs in it, and as long as the throw button is held he swings on his rope. Let go and he flies on with all the speed he has. Tapped, it is only a short tug.
+// HOOK (Dov). A hoop does not pull him in, it holds: the clapper hangs in it, and as long as the throw button is held he swings on his rope. Let go and he flies on with all the speed he has. TAPPED it keeps him as well, and the next press (or a jump) lets him off just the same: a guest who only tapped shot past three times and called the mark a lie. A throw nobody had aimed that brushes a hoop is still only a short tug.
 // It must not be better than ringing: a hoop carries FAR and flat (he leaves it at most about 2 m higher), a gong carries UP. A hoop cracks a shell once a swing, a gong gives the launch and the open hit. Hoops do not count in a chain, they do not break it either.
 // Contract: moves/index.js. A hoop: K.entity({ type: 'hoop', pos: [x, y, z], pole?: [dx, dz] | false }) in a level file with move: 'hook'.
 import * as THREE from 'three';
 const MID = .75, H = Math.hypot, cl = (v, a, b) => Math.min(b, Math.max(a, v)), wrap = a => a - Math.PI * 2 * Math.round(a / Math.PI / 2);
-export const HOOK = { g: 46, len: [3.4, 6.2], reel: 15, low: 17, top: 23, wide: 1.36, turn: 2.6, give: 2, up: 11.5, tap: .13, tug: 11, slope: [10, 50], feet: .55, boots: 12 };   // gravity on the rope, its length, how fast it tightens (m/s), speed through the bottom at least and at most, how far it swings out (rad), how fast the stick turns it (rad/s), what letting go forwards adds, the highest way up he leaves with, seconds that are still a tap, a tap's tug, degrees he leaves with, air under his boots, how fast he pushes off from a wall
+export const HOOK = { g: 46, len: [3.4, 6.2], reel: 15, low: 17, top: 23, wide: 1.36, turn: 2.6, give: 2, up: 11.5, tap: .13, press: .2, breath: .4, tug: 11, slope: [10, 50], feet: .55, boots: 12 };   // gravity on the rope, its length, how fast it tightens (m/s), speed through the bottom at least and at most, how far it swings out (rad), how fast the stick turns it (rad/s), what letting go forwards adds, the highest way up he leaves with, seconds on the rope and seconds of pressing that are still a tap, how long a tapped swing cannot be let go of by the throw button, the tug of a throw nobody had aimed, degrees he leaves with, air under his boots, how fast he pushes off from a wall
 export default function create(G) {
-  const T = HOOK, V = (x, y, z) => new THREE.Vector3(x, y, z), tmp = V(), body = V(), kicked = new Map(); let kick = 0, steps = 0, along = 0, on = null, r = 0, L = 0, a = 0, w = 0, dir = 0, side = 0, t = 0, Vb = 0, last = null, lastT = 0, P;
+  let off = null; const T = HOOK, V = (x, y, z) => new THREE.Vector3(x, y, z), tmp = V(), body = V(), kicked = new Map(); let kick = 0, steps = 0, along = 0, on = null, r = 0, L = 0, a = 0, w = 0, dir = 0, side = 0, t = 0, Vb = 0, last = null, lastT = 0, P, down = 0, mark = null, tapped = false, said = 0, offer = false;
   if (G.spawners) G.spawners.hoop = hoop;
   // the ground under the whole swing decides how long the rope may be
   function room(q, d) { let m = -1e9; for (let k = -5; k <= 6; k += 2.2) { const g = G.physics.groundAt(q.x + Math.sin(d) * k, q.y - .5, q.z + Math.cos(d) * k, 14); if (g) m = Math.max(m, g.point.y - Math.max(0, Math.abs(k) - 2) * .4); } return q.y - m - MID - T.feet; }
@@ -18,19 +18,24 @@ export default function create(G) {
     const q = on; on = null; last = q; lastT = .35; const C = K.C; C.state = 'back'; const now = H(P.vel.x, P.vel.y, P.vel.z), v = Math.max(now, now > 5 ? Math.min(now + 6, Math.abs(Vb) * .95) : 0, 6), fx = Math.sin(dir), fz = Math.cos(dir), along = P.vel.x * fx + P.vel.z * fz; let s = along >= 0 ? 1 : -1, d = dir + (s < 0 ? Math.PI : 0);
     if (K.mag && kick <= 0) { const e = wrap(Math.atan2(K.wish.x, K.wish.z) - d); if (Math.abs(e) > 2) { d += Math.PI; s = -.6; } else d += cl(e, -.6, .6); }
     const flat = H(along, 0), e = cl(Math.atan2(P.vel.y, Math.max(.1, flat)) * 57.3, ...T.slope) / 57.3, full = (s === -.6 ? v * .6 : v + (P.vel.y > 0 ? T.give : 0)) + (q.carry ? cl(q.carry.x * Math.sin(d) + q.carry.z * Math.cos(d), 0, 5) : 0), up = Math.min(T.up, Math.sin(e) * full), far = Math.sqrt(Math.max(1, full * full - up * up));   // what may not go up goes forward
+    if (G.town?.met?.('swing') === 0) G.town.meet('swing');
     P.vel.set(Math.sin(d) * far, up, Math.cos(d) * far); K.face(P.vel.x, P.vel.z); K.refill(); K.sure = .3; K.set('jump'); G.events.emit('hoop:let', { target: q, speed: full, angle: a * 57.3, pos: P.pos.clone() });
   }
   return {
-    name: 'hook', get on() { return on; }, get angle() { return a; }, get length() { return L; }, start() { on = last = null; }, end() { if (last) last.noAim = false; on = last = null; },
+    name: 'hook', get on() { return on; }, get angle() { return a; }, get length() { return L; }, start() { on = last = mark = null; down = 0; tapped = false; off ||= G.events.on('player:throw', e => { mark = e.target; }); }, end() { off?.(); off = null; if (last) last.noAim = false; on = last = null; },
     latch(q, K) {
-      if (!q.hoop) return false; P = G.player; q.caught?.(); G.events.emit('hoop:catch', { target: q, pos: q.pos.clone() }); if (P.grounded) { P.pos.y += .05; K.lift(); } start(q); K.set('swing'); return true;
+      if (!q.hoop) return false; P = G.player; q.caught?.(); G.events.emit('hoop:catch', { target: q, pos: q.pos.clone() }); if (P.grounded) { P.pos.y += .05; K.lift(); } start(q); tapped = false; K.set('swing'); return true;
     },
     step(dt, ok, K) {
+      const I0 = G.input.throw, was = down; down = I0.down ? down + dt : 0;
       if (last && (lastT -= dt) <= 0) { last.noAim = false; last = null; } if (!on) return false; const I = G.input, C = K.C; P = G.player;
       if (P.state !== 'swing' || !on.active || C.target !== on) { on = null; if (P.state === 'swing') K.set('air'); if (C.state === 'latched') C.state = 'back'; return false; }
       if (on.carry && on.carry.lengthSq() > .01) { body.copy(P.vel); P.vel.copy(on.carry); K.sweep(dt, true); P.vel.copy(body); }   // a hoop on a turning yard takes him along; how he swings under it stays as it is on a hoop that stands
       t += dt; C.pos.copy(on.pos); P.aimTarget = null; const q = on.pos;
-      if (!ok || !I.throw.down) { if (t < T.tap && ok) { const l = Math.max(.1, H(q.x - P.pos.x, q.z - P.pos.z)), x = (q.x - P.pos.x) / l, z = (q.z - P.pos.z) / l, s = Math.max(H(P.vel.x, P.vel.z), T.tug); on = null; last = C.target; lastT = .35; C.state = 'back'; P.vel.set(x * s, Math.max(P.vel.y, 8), z * s); K.refill(); K.sure = .2; K.set('jump'); } else go(K); if (last) last.noAim = true; return false; }   // this very slice he already jumps or throws again if he pressed
+      // TAPPED, not held: the hoop he had aimed at keeps him all the same, and the next press lets him off. Six presses a second must not hang him and drop him in one breath: until he is through the bottom of the swing a press does nothing
+      if (ok && !tapped && !I.throw.down && on === mark && (t < T.tap || was > 0 && was < T.press)) { tapped = true; t = Math.max(t, dt); }
+      if (tapped && ok) { if (I.throw.buffer > 0) { I.throw.buffer = 0; if (t > T.breath) { go(K); last.noAim = true; return false; } } }
+      else if (!ok || !I.throw.down) { if (t < T.tap && ok) { const l = Math.max(.1, H(q.x - P.pos.x, q.z - P.pos.z)), x = (q.x - P.pos.x) / l, z = (q.z - P.pos.z) / l, s = Math.max(H(P.vel.x, P.vel.z), T.tug); on = null; last = C.target; lastT = .35; C.state = 'back'; P.vel.set(x * s, Math.max(P.vel.y, 8), z * s); K.refill(); K.sure = .2; K.set('jump'); } else go(K); if (last) last.noAim = true; return false; }   // this very slice he already jumps or throws again if he pressed
       if (I.jump.buffer > 0 || I.slam.buffer > 0) { go(K); last.noAim = true; return false; }
       // the plane of the swing turns with the stick; pulling back turns him round without a jerk
       along -= dt; if (K.mag && along <= 0) { let e = wrap(Math.atan2(K.wish.x, K.wish.z) - dir); if (Math.abs(e) > Math.PI / 2 + .25) { dir = wrap(dir + Math.PI); a = -a; w = -w; side = -side; e = wrap(e + Math.PI); } dir = wrap(dir + cl(e, -T.turn * dt, T.turn * dt)); }
@@ -48,6 +53,11 @@ export default function create(G) {
       // boots first through a shell. An armoured one clenches after the first crack: only the swing after the next bites again
       const sp = H(vx, vy, vz); if (sp > 7) for (const e of G.targets.list) if (e.kind === 'enemy' && e.active && !(t - (kicked.get(e) ?? -9) < 1.15) && H(e.pos.x - P.pos.x, e.pos.y - P.pos.y - .5, e.pos.z - P.pos.z) < e.radius + .7) { kicked.set(e, t); try { e.onRing?.({ pos: e.pos.clone(), radius: 3, power: .6, chain: P.chain, kind: 'kick', target: e, dir: P.vel.clone().normalize() }); } catch (x) { console.error('kick', x); } G.hitstop(.04); }
       return true;
+    },
+    // the word, once in a life: as long as he has never swung in this save it stands there while a hoop is marked, in every place that has hoops. After a tap a second one says how he gets off
+    frame(dt) {
+      if (G.TRY || !G.ui?.prompt || G.town?.met?.('swing') !== 0) return; said -= dt || 0; if (!on) offer = false;
+      if (on) { if (tapped && t > T.breath && !offer) { offer = true; G.ui.prompt('throw', 'Let go', 9); } } else if (said <= 0 && G.game.state === 'playing' && G.player?.aimTarget?.hoop) { said = 1; G.ui.prompt('throw', 'Swing', 1.6); }
     },
   };
   function hoop(def) {

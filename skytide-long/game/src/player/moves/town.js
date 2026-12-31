@@ -6,7 +6,7 @@
 //   a thing waits over him | flies to what is aimed,| throws it                        | as in 1.0, it stays        | leaves the bell, the thing swims home
 //                          | the thing swims home   |                                 |                            |
 //   he tows a thing        | throws it              | (held) let go: throws it        | on foot he slides with it, in the air it stays behind | leaves the bell, the thing stays there
-//   hangs in a hoop        | (held) let go: flies   | lets go (rope is taken)         | lets go                    | lets go, the bell stays on
+//   hangs in a hoop        | held: let go and he flies; tapped: the next press | lets go (rope is taken)         | lets go                    | lets go, the bell stays on
 //   without his bell       | he to the bell         | the bell to him                 | the bell to him            | the bell to him
 //   L and R do nothing where nothing is marked, the wheel button looks ahead, as in 1.0; without his bell they call it like the others. Held for ever, no pull button ever leaves the bell.
 export default function create(G) {

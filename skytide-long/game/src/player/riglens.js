@@ -2,12 +2,15 @@
 //   He stands low in the picture, the horizon about its middle, the great mast with Finch's lamp in it as often as the way allows. If he stands still and the mast is out of the picture, it turns just far enough, slowly, and never soon after his own hand has turned it.
 //   When the wind turns it opens for a breath and looks on to what he could take now: the nearest arm, hoop or full sail before him.
 //   Hanging in a hoop or carried round on a yard the picture does not turn with him: the world turns, he moves in it.
+//   THE THUMB COMES FIRST: while the stick is held the picture turns by itself no faster than a hand can follow without noticing (T.hand on his feet, T.air in the air), whoever wants it: following, looking on, dodging a wall. Let go, and it is as free as in 1.0.
+//   What hangs loose between the lens and him (the boarding net) is not drawn; from a beam's end right before the glass it steps away.
 //   Masts and yards never push it in; the wood opens round him by itself (skSee).
 import * as THREE from 'three';
+export const T = { hand: .19, air: .5, tight: .9 };   // radians a second
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wrap = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2)), soft = k => k * k * (3 - 2 * k), H = Math.hypot;
 export default function create(G) {
   const next = new THREE.Vector3(), c = new THREE.Vector3(), out = { pitch: .16, dist: 11, tilt: 0, fov: 0, turn: 0, rate: 24, hold: false, look: new THREE.Vector3(), pull: new THREE.Vector3(), w: 0, push: new THREE.Vector3() };
-  let on = false, fresh = true, since = 9, has = false, slam = 9, tilt = .1, air = 0, still = 0, w = 0, home = 0, hang = 0, rest = 0, purse = .5;
+  let on = false, fresh = true, since = 9, has = false, slam = 9, tilt = .1, air = 0, still = 0, w = 0, home = 0, hang = 0, rest = 0, purse = .5, gate = null, stick = 0;
   G.events.on('wind:turn', () => { if (on) { since = 0; has = false; } }); G.events.on('ring', e => { if (on && e.kind === 'slam') slam = 0; });
   // what he could take now: tips of the arms as they will stand, hoops on them, sails that are full, gongs
   function choose(plan, p, yaw) {
@@ -19,10 +22,20 @@ export default function create(G) {
   // a mast close before the lens is a wall in the picture: the lens steps aside, always to the side it is already on
   function aside(plan, pos, yaw, real) {
     const rx = -Math.cos(yaw), rz = Math.sin(yaw), fx = Math.sin(yaw), fz = Math.cos(yaw); let x = 0; for (const m of plan.MASTS || []) { if (pos.y < m[2] || pos.y > m[3]) continue; const dx = m[0] - pos.x, dz = m[1] - pos.z, f = dx * fx + dz * fz, s = dx * rx + dz * rz, wide = m[4] + 1.9 + Math.max(0, f) * .3; if (f < -.8 || f > 6.5 || Math.abs(s) > wide) continue; const k = (wide - Math.abs(s)) * clamp((6.5 - f) / 2.5, 0, 1) * clamp((f + .8) / .8, 0, 1); if (k > Math.abs(x)) x = s > 0 ? -k : k; }
-    c.set(rx * x, 0, rz * x); out.push.lerp(c, fresh ? 1 : 1 - Math.exp(-5 * real)); return out.push;
+    // a beam's end or a hoop right before the glass fills the picture: up over it, or down under it, whichever side the lens is already on
+    let y = 0; for (const o of G.wind?.things || []) { if (o.angle == null || !o.pos || Math.abs(o.pos.y - pos.y) > 3) continue; const q = (plan.YARDS || []).find(q => Math.abs(q.pos[0] - o.pos.x) < .1 && Math.abs(q.pos[2] - o.pos.z) < .1 && Math.abs(q.pos[1] - o.pos.y) < .1); if (!q) continue;
+      const ax = Math.sin(o.angle), az = Math.cos(o.angle), k = clamp((pos.x - o.pos.x) * ax + (pos.z - o.pos.z) * az, -(q.arms[1] || 0), q.arms[0]), dx = o.pos.x + ax * k - pos.x, dz = o.pos.z + az * k - pos.z, f = dx * fx + dz * fz, d = H(dx, dz); if (d > 3.4 || f < -1.2) continue; const up = pos.y - (o.pos.y - .25), need = 1.9 * clamp((3.4 - d) / 1.4, 0, 1) - Math.abs(up); if (need > Math.abs(y)) y = up >= 0 ? need : -need; }
+    c.set(rx * x, y, rz * x); out.push.lerp(c, fresh ? 1 : 1 - Math.exp(-5 * real)); return out.push;
+  }
+  // how far it may turn by itself in this picture; Infinity = as in 1.0
+  function leash(p, real, room) { const h = Math.abs(G.input.move.x) + Math.abs(G.input.move.y) > .25; stick = h ? .25 : Math.max(0, stick - real); if (!stick || G.rigging?.flying || G.rigging?.carried) return Infinity; return (room < 3 ? T.tight : p.grounded ? T.hand : T.air) * real; }
+  // the boarding net: a sheet between two poles with two sides going back. Down, and between the glass and him: it is not drawn
+  function loose(plan, p, pos) {
+    const N = plan.GATE; if (!N) return; if (!gate?.parent?.parent) { gate = null; for (const e of G.entities || []) if (e.gate && e.object) gate = e.object.children[0]; } if (!gate) return;
+    const inn = (x, z) => Math.abs(x) < N.x && z < N.z && z > N.z - N.back - 14, a = inn(p.pos.x, p.pos.z), b = inn(pos.x, pos.z); gate.visible = a === b || pos.y > N.y1 && p.pos.y > N.y1;
   }
   return {
-    out, aside, reset() { fresh = true; since = slam = 9; w = hang = 0; }, get on() { return on; }, set on(v) { on = v; },
+    out, leash, loose, aside, reset() { fresh = true; since = slam = 9; w = hang = 0; }, get on() { return on; }, set on(v) { on = v; },
     step(plan, p, yaw, real, idle) {
       const e = r => fresh ? 1 : 1 - Math.exp(-r * real), sp = H(p.vel.x, p.vel.z), cam = G.camera, vh = cam.fov * Math.PI / 360, hh = Math.atan(Math.tan(vh) * cam.aspect); since += real; slam += real; out.turn = 0;
       const mv = p.groundMover, yard = mv && [...(G.wind?.things || [])].find(o => o.mover === mv), riding = !!yard?.s && Math.abs(yard.s.v) > .4 || slam < .8 && since < .8, swing = p.state === 'swing'; out.hold = riding || swing;

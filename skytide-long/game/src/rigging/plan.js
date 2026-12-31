@@ -20,12 +20,12 @@ export const ship = id => SHIPS.find(s => s.id === id);
 export const at = (s, x, y, z) => { const c = Math.round(Math.cos(s.yaw)), n = Math.round(Math.sin(s.yaw)); return [s.pos[0] + x * c + z * n, y, s.pos[1] - x * n + z * c]; };
 export const PLANKS = [{ a: [55.6, 3.5, 12], b: [66, 3.9, 12], w: 2.4 }, { a: [55.6, 3.5, 36], b: [66, 3.9, 36], w: 2.4 }];   // from Sister to Sister
 // nets at the foot of a mast: up through the disc above. Whoever has fallen is back at his mast in a second
-export const NETS = [{ pos: [52, 4.1, 38], up: 9.7 }, { pos: [51.1, 4.1, 20], up: 11.6 }, { pos: [51.1, 6.1, 2], up: 16.7 }, { pos: [73.1, 4.5, 38], up: 11.2 }, { pos: [73.1, 4.5, 2], up: 15.2 }, { pos: [-40, 4.7, 1.8], up: 14.2 }, { pos: [-20.3, 4.7, 1.3], up: 16.2 }];
+export const NETS = [{ pos: [0, 3.2, 79.4], up: 7.9, carry: true }, { pos: [52, 3.6, 38], up: 10.2 }, { pos: [51.1, 3.6, 20], up: 12.1 }, { pos: [51.1, 5.6, 2], up: 17.2 }, { pos: [73.1, 4, 38], up: 11.7 }, { pos: [73.1, 4, 2], up: 15.7 }, { pos: [-40, 4.2, 1.8], up: 14.7 }, { pos: [-20.3, 4.2, 1.3], up: 16.7 }];
 // cannon that shoot HIM: hop in, ring, and he flies. Only back, never on: from the flagship to the Sisters, from the Sisters to the tender
 export const CANNONS = [{ id: 'k1', pos: [-18, 4, 5.4], to: [50, 6.2, 46], over: 20 }, { id: 'k2', pos: [46.4, 6.2, 48], to: [0, 3, 84], over: 13 }];
 // the boarding net before the bow: down while the wind blows along, up while it blows across. Neither leap nor throw gets past it, only a drop
 export const GATE = { x: 8.6, z: 89.4, y0: .2, y1: 15.5, back: 9 };
-export const BOAT = { pos: [0, 1.5, 63.6], w: 6.4, l: 11, to: [0, 3, 79], over: 3.6 };   // tied up under the bow sail, a tarpaulin stretched over her
+export const CATCH = { pos: [0, 1.2, 63.6], w: 7.4, l: 12.2, to: [0, 3, 79], over: 3.6 };   // the catch net low under the bow sail. Whoever knows nothing took the boat that lay here for the next step (guest 1): so it is dull, thin, and close to the water
 export const HELM = { pos: [-5, 8, 0] }, LANTERNS = [{ pos: [72, 2.2, 23], reach: 16 }, { pos: [72, 2.2, 5.6], reach: 14 }];
 
 // ---- places one stands on that never move. post = it remembers him; land = where the swell brings him back to
@@ -47,7 +47,7 @@ export const YARDS = [
   // 1 the tender: the bridge, then the one over the bow
   // the drawbridge: along, it stands out to the side, and a boarding net hangs before the bow; he drops, the net goes up, the bridge swings across the gap
   { id: 'bridge', pos: [0, 3.05, 106.3], arms: [17.9, .5], at: 1, w: 1.8 },
-  { id: 'bow', pos: [0, 9.2, 78], arms: [7.5, 7.5], at: 0, nest: 1.9 },
+  { id: 'bow', pos: [0, 9.2, 78], arms: [7.5, 7.5], at: 0, nest: 2.6 },
   // 2 the Sisters, inside: over the yards, two metres higher each time
   { id: 'A1', pos: [50, 12.02, 38], arms: [8.2, 8.2], at: 0 }, { id: 'A2', pos: [50, 14, 20], arms: [8.2, 8.2], at: 0 }, { id: 'B1', pos: [72, 14, 38], arms: [8.2, 8.2], at: 0 }, { id: 'B2', pos: [72, 16, 20], arms: [8.2, 8.2], at: 0 }, { id: 'B3', pos: [72, 18, 2], arms: [8.2, 8.2], at: 0 }, { id: 'A3', pos: [50, 21, 2], arms: [8.2, 8.2], at: 1 },
   // outside: hoops on the yards' arms
@@ -101,4 +101,4 @@ const WEST = -22, FLAG = new Set('fm m1 half mz fmtop m58 finch F1 M1 S1 S2 S3 S
 for (const l of [NESTS, YARDS, GONGS, SAILS, GUSTS]) for (const o of l) if (FLAG.has(o.id)) for (const k of ['pos', 'to', 'a', 'b']) if (o[k]) o[k][0] += WEST;
 for (const m of MASTS) if (m[1] === 0) m[0] += WEST;
 export const GREAT = [WEST, 0];   // the great mast
-export default { GATE, BOAT, GREAT, START, SHIPS, ship, at, PLANKS, NETS, CANNONS, HELM, LANTERNS, SEA, DIR, dirOf, endOf, NESTS, MASTS, YARDS, SAILS, GUSTS, GONGS, HOOPS, DECKS, STAY, RAFTS, SPRIT, BUOY, HOME, DOOR, SPAWN, SPOONS };
+export default { GATE, CATCH, GREAT, START, SHIPS, ship, at, PLANKS, NETS, CANNONS, HELM, LANTERNS, SEA, DIR, dirOf, endOf, NESTS, MASTS, YARDS, SAILS, GUSTS, GONGS, HOOPS, DECKS, STAY, RAFTS, SPRIT, BUOY, HOME, DOOR, SPAWN, SPOONS };

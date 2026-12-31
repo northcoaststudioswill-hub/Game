@@ -1,0 +1,30 @@
+# GUESTS: people who have never seen the game (an agent with no briefing, pictures and buttons only; every guest plays once)
+Controller: tools/pad.mjs (Pip). They are no humans and their hand is clumsy; what counts is what they UNDERSTAND, where they are lost and what they feel.
+
+## Guest 1, the Rigging (skytide-next.html ed17a86a, 31 December 14:05), 88 turns, 139 s of play, got as far as the flagship's foremast
+**The rule, in the guest's words:** "You're a bell with legs, and every time you stamp, all the masts, nets and sails in the harbour swing round, so you ring until the beams make a road and then run across." Understood that stamping moves things at 5 to 9 s, that gongs do the same at 19 s, that one can RIDE a beam and plan with it only at 71 to 81 s, by doing it.
+**Grins:** both signs, the shouted complaints, riding the beam ("big grin", "best moment"), the table that throws, the washing line.
+**Wanted to stop:** 40 to 66 s (first deck) and at the throwing table.
+**Lost:**
+1. THE BOAT WITH THE PATCHED CLOTH UNDER THE BOW, 24 s long: "It looks like the obvious next step, and it is only a catcher that throws you back. I never understood why it is so prominent."
+2. UP ONTO THE FIRST BEAM, 20 s: nothing said "up"; the gong cannot be aimed at when one stands too near or looks away, X then throws one forward. (Half of it the controller.)
+3. HOOPS: three times the mark was on a hoop, X pressed, and he shot past. "It feels like a lie. I never hung on a hoop." Never learned that X is HELD (did not come through the town).
+4. LENS: in one wind the net hangs between lens and bell on the first deck, "I looked through a fence"; once the end of a beam filled the whole picture; the view swings by itself, so "right" was no longer right (into the water).
+5. The plank after the net and the bare beams look unfinished beside the ships.
+**The lanterns were found without a word** ("nobody told me; I noticed the glow moved on"), at about 70 to 85 s.
+**On?** Yes. "Above me ... a long chute down to platforms in the sea. Yes, I wanted that chute."
+
+## Guest 2, the Scales (skytide-next.html ed17a86a, 31 December 14:20), 111 turns, 246 s of play, up to VIOLET, no load emptied (turns used up, not out of boredom)
+**The rule, in the guest's words:** "Two pans share a rope and the heavier side sinks. My bell is heavy and I'm light, so I leave it on one pan, stand on the other, and it lifts me. Then I call it back." Suspected at 27 s ("Hold: leave your bell"), known at 92 s, when it lifted him; the toy confirmed it. The pans outside that must be emptied so that something above comes down: guessed on his own, from the repeated colour.
+**Grins:** taking the bell off ("Delight"), the first lift ("Big grin"), the cloth that throws one up the front ("Best moment"), the voice from above.
+**Wanted to stop:** at the third fall in the hall (60 to 70 s) and "most of all" 135 to 163 s, lens and dead crate pans on BLUE.
+**Lost:**
+1. HALL, 27 to 84 s: THE WALL BEFORE THE SECOND PAN IS DRAWN SEE-THROUGH, so it looks open; he jumped at it three times and believed he was jumping badly. The hole is small and easily missed.
+2. THE CRATE PANS (the second way up from BLUE and RED): "They look like the pans that worked, but don't move, and nothing says why." Later all crates fly off by themselves: "No idea why."
+3. LENS on BLUE, back corner: "whips round, sometimes twice in two seconds", then the stick no longer fits the picture. "That is the game."
+4. THE GONG on BLUE: "I sink, the gong rises. Lovely, but what for?" Never explained.
+5. THE BUBBLE: "Never explained." It took him in the middle of a run and carried him where he did not want to go.
+6. Dotted holes in walls showing the sea; lens inside floors and ropes; standing inside the bench in the hall.
+X throws, X again pulls: learned only at 230 s, by chance (he had been in the warm-up for only ten turns).
+**On?** Yes: "the bowling pins and whoever is complaining up there". Not the back corner of BLUE again.
+**To a friend:** "It's charming and mostly obeys its own logic, but the camera fights you and it sometimes doesn't say why something won't move."

@@ -51,6 +51,7 @@ export default function create(G) {
       const sp = Math.hypot(p.vel.x, p.vel.z), swim = p.state === 'swim';
       if (man) recen = 0; if (recen > 0) { recen -= real; yaw = wrap(yaw + wrap(p.yaw - yaw) * e(11)); }
       zone = null; for (const z of G.game.level?.cameraZones || []) if (z.min && p.pos.x > z.min.x && p.pos.x < z.max.x && p.pos.y > z.min.y && p.pos.y < z.max.y && p.pos.z > z.min.z && p.pos.z < z.max.z) { zone = z; break; }
+      const yaw0 = yaw;
       const rig = (rigLens.on = wood = G.game.level?.lens === 'rigging') && st !== 'title' ? rigLens.step(G.game.level.plan, p, yaw, real, idle) : null; if (rig) { zone = null; if (rig.turn && ctl) yaw = wrap(yaw + rig.turn); }
       const rail = G.game.level?.plan?.DEN && ctl ? townLens.hole(G.game.level.plan, p, real, idle) : null, held = !!rail?.on;   // a hole one crawls through: the lens runs on a rail (Juno)
       if (held) yaw = wrap(yaw + wrap(rail.yaw - yaw) * e(7));
@@ -106,6 +107,7 @@ export default function create(G) {
       // A lift that passes in front of the lens pushes it aside; when it is gone the picture comes back to where he had it (Tess)
       if (man) loan = 0; else if (sp > 3) loan *= Math.exp(-1.2 * real); loan = clamp(loan, -1.6, 1.6);
       if (loan && !turn && !I.world && ctl && idle > .7 && sp < 3 && Math.abs(loan) > .02 && room > full0 * .9 && armHit(yaw - loan, pitch) >= 1) { const a = clamp(loan, -1.1 * real, 1.1 * real); yaw = wrap(yaw - a); loan -= a; }
+      const leash = rig && ctl ? rigLens.leash(p, real, room) : Infinity, held1 = () => { const d = wrap(yaw - yaw0); if (Math.abs(d) > leash) { yaw = wrap(yaw0 + clamp(d, -leash, leash)); loan = 0; } }; if (rig) held1();
       lift += (wantLift - lift) * e(wantLift > lift ? 9 : 1.6); const vp = Math.min(1.35, pitch + lift), cp = Math.cos(vp), sy = Math.sin(yaw), cy = Math.cos(yaw); dir.set(-sy * cp, Math.sin(vp), -cy * cp); right.set(-cy, 0, sy); up.crossVectors(right, dir).multiplyScalar(-1);
       camPos.copy(camLook).addScaledVector(dir, dist);
       // Everything is measured from Tolly, so whatever blocks the view of Tolly is what pulls the camera in.
@@ -148,6 +150,7 @@ export default function create(G) {
         press += (clamp(l - r, -1, 1) - press) * e(8); const go = Math.abs(press) > .08 ? press : 0; open = go ? clamp(open + go * 2.2 * real, -1.05, 1.05) : open * Math.exp(-.7 * real);
         if (idle > .7 && go && swing <= 0 && !(plunge && !I.world)) { let s3 = go * 1.7 * real * clamp((idle - .7) * 2, 0, 1); if (!G.input.world) { s3 = clamp(s3, -bias, bias); bias -= Math.abs(s3); } yaw = wrap(yaw + s3); }
       } else open *= Math.exp(-2 * real);
+      if (rig) { held1(); rigLens.loose(G.game.level.plan, p, c.position); }
     },
   };
   return cam;
