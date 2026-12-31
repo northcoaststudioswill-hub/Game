@@ -21,6 +21,8 @@ export function makeView(game, W) {
   }
   /* a line with a button on it. On glass the line is the button */
   function key(p, act, text) { const e = el('m-key', p), k = input.label(act); if (k) { const s = el('key', e, 'span'); s.textContent = k; } else e.classList.add('big'); e.append(text); const bar = el('', e, 'i'); e.onpointerdown = ev => { ev.preventDefault(); input.touch(act, true); }; e.onpointerup = e.onpointercancel = e.onpointerleave = () => input.touch(act, false); return bar; }
+  /* on glass the round buttons under the thumb do it (player/touch), so the words are only words, and a line that fills as you hold */
+  const thumbs = () => input.device === 'touch' && game.player && !!game.player.touch, line = p => { const e = el('m-key', p); e.style.cssText = 'width:9em;height:.2em;padding:0'; const b = el('', e, 'i'); b.style.height = '100%'; return b; };
   const NAMES = {}; const called = id => NAMES[id] ??= id === 'dez' ? W('minute_you') : data.cast(id).name;
   return (N, M, real) => {
     const here = layers.now === 'minute' && !!M && !!N.stage && !N.printing; if (!here && !inWas) return; if (!root && !build()) return; if (cutWas !== N.printing) root.classList.toggle('cut', cutWas = N.printing);
@@ -29,7 +31,7 @@ export function makeView(game, W) {
     const lid = here ? N.lid * 51 + (N.eyesOf ? 5.5 * (1 - N.lid) : 0) : 0; if (Math.abs(lid - lidWas) > 0.05) { lidWas = lid; E.lt.style.height = E.lb.style.height = lid.toFixed(1) + '%'; }
     const near = street ? N.near : null, on = near && M.isOn(near), s = street ? near + (on ? '+' : '-') + (N.eyesOf ? 'e' : '') + input.device + (near ? M.light(near).say : '') + N.may + M.S.entered + game.settings.get('text') + game.store.cards().length : '';
     if (s !== was) {
-      was = s; root.classList.toggle('touch', input.device === 'touch'); E.foot.classList.toggle('off', !near); E.way.classList.toggle('off', !street || !!N.eyesOf); E.bar = null; if (near) { E.foot.replaceChildren(); const l = M.light(near); if (on) { el('m-who', E.foot).textContent = called(l.who); el('m-say', E.foot).textContent = l.say; } if (on && !N.eyesOf) key(E.foot, 'eyes', l.who === 'dez' ? W('minute_own_eyes') : data.line('eyes')); if (!N.eyesOf && N.may) E.bar = key(E.foot, 'putout', data.line(on ? 'putout' : 'undo')); }
+      was = s; root.classList.toggle('touch', input.device === 'touch'); E.foot.classList.toggle('off', !near); E.way.classList.toggle('off', !street || !!N.eyesOf || thumbs()); E.bar = null; if (near) { E.foot.replaceChildren(); const l = M.light(near); if (on) { el('m-who', E.foot).textContent = called(l.who); el('m-say', E.foot).textContent = l.say; } if (on && !N.eyesOf && !thumbs()) key(E.foot, 'eyes', l.who === 'dez' ? W('minute_own_eyes') : data.line('eyes')); if (!N.eyesOf && N.may) E.bar = thumbs() ? line(E.foot) : key(E.foot, 'putout', data.line(on ? 'putout' : 'undo')); }
       if (street && !N.eyesOf) { E.way.replaceChildren(); if (N.may && game.store.cards().length) key(E.way, 'setdown', data.line('setdown')); key(E.way, 'leave', data.line('leave')); } barWas = -1;
     }
     if (E.bar && N.progress !== barWas) { barWas = N.progress; E.bar.style.width = (barWas * 100).toFixed(0) + '%'; }
