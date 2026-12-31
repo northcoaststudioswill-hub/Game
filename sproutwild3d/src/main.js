@@ -15,7 +15,7 @@ const G=window.G={THREE,DATA,HEIGHT,canvas,renderer,dev,phone,scene:new THREE.Sc
 const make=[['save',createSave],['input',createInput],['audio',createAudio],['world',createWorld],['sky',createSky],['fx',createFx],['flora',createFlora],['chars',createChars],['creatures',createCreatures],['interact',createInteract],['party',createParty],['player',createPlayer],['sprouts',createSprouts],['wild',createWild],['battle',createBattle],['guardians',createGuardians],['home',createHome],['town',createTown],['ui',createUI],['story',createStory]];
 for(const[k,f]of make)G[k]=f(G);
 /* update order */
-const order=['input','story','player','sprouts','wild','battle','party','home','town','interact','world','flora','fx','sky','audio','ui'];
+const order=['input','story','player','sprouts','wild','battle','guardians','party','home','town','interact','world','flora','fx','sky','audio','ui'];
 G.step=dt=>{G.dt=dt;G.time+=dt;for(const k of order){const s=G[k];if(s&&s.update)try{s.update(dt)}catch(e){if(!G['_err'+k]){G['_err'+k]=1;console.error('update '+k,e)}}}G.input.endFrame&&G.input.endFrame()};
 /* sky.js decides how often the shadows redraw */
 G.draw=()=>{ if(G.sky.render)G.sky.render();else renderer.render(G.scene,G.camera)};

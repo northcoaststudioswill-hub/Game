@@ -58,8 +58,11 @@ New in the third build (the plan was [`docs/NEXT.md`](docs/NEXT.md)):
 
 **Decided by Will:** VOLTHARE stays yellow. The four Guardians are one of a kind and never evolve.
 
-**Waiting for Will:** should BLOOMBOAR and AURICORN stop roaming as ordinary wild buddies; should the two starters you did not pick come back; may his opening
-lines be spread out (same words). Also: keep the promise stones; should the Iron Dome really keep you out of the Gloom (today you can walk through it).
+BLOOMBOAR and AURICORN no longer roam as ordinary wild buddies; Guardians get events of their own
+([`docs/GUARDIANS.md`](docs/GUARDIANS.md)). The Iron Dome really keeps you out of the Gloom: its gates open at three Sigils, as in the 2D game, and King Bibi drops it at four. The opening story is spread
+out, same words. The two starters you did not pick will come back one day; how is still to be decided.
+
+**Waiting for Will:** how the other two starters come back; whether to keep the promise stones.
 
 ## For whoever works on it next
 
