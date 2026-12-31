@@ -115,7 +115,8 @@ export default function create(G) {
       K = k; const P = G.player, I = G.input, C = k.C; touchCd -= dt; if (!on) { near = null; return false; } if (I.pull.down) heldT += dt; else heldT = -1e3;   /* only the press that fetched it */
       if (has) {
         const L = has; if (L.state === 'come' || L.state === 'tow') { if (C.state !== 'latched' || C.target !== line) { if (L.state === 'tow') { L.at = null; L.go('rest'); } } else line.pos.copy(body()).lerp(L.object.position, L.state === 'come' && line.d > 0 ? clamp(1 - L.cast / line.d) : 1); }
-        if (has === L && L.state === 'tow' && (!I.pull.down || I.throw.buffer > 0)) { I.throw.buffer = 0; C.state = 'back'; L.fling(); }   /* letting go, or throw: both let it fly */
+        if (has === L && L.state === 'tow' && L.keep && !I.pull.down && !(I.throw.buffer > 0)) { C.state = 'back'; L.go('wait'); has = L; }   /* a place may ask that letting go does not count yet (scales/weights.js: the pan is still sinking): then it hangs over him as after a light press */
+        else if (has === L && L.state === 'tow' && (!I.pull.down || I.throw.buffer > 0)) { I.throw.buffer = 0; C.state = 'back'; L.fling(); }   /* letting go, or throw: both let it fly */
         else if (has === L && L.state === 'wait' && I.pull.down && heldT > PULL.hold) { L.vel.set(0, 0, 0); C.state = 'latched'; C.target = line; line.pos.copy(L.object.position); L.go('tow'); has = L; }
         else if (has === L && L.state === 'wait' && I.pull.buffer > 0) { I.pull.buffer = 0; k.set('throw'); L.fling(); }
       }

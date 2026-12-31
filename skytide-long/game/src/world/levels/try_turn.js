@@ -17,5 +17,5 @@ export default function (K, G) {
   const mid = new THREE.Vector3(0, 21.5, 3); let show = 3.6, on = false; K.ears.push(['turn:out', () => { show = 3.8; }]); K.updaters.push((t, dt) => { if (!dt) return; show -= dt; const w = show > 0; if (w !== on) { on = w; w ? G.cam.focus?.({ pos: mid, dist: 36, height: 3, time: 0, yaw: Math.PI, ease: 5 }) : G.cam.release?.(); } });
   K.zone({ min: K.V(-X, 19, N), max: K.V(X, 36, 10), yaw: 0, dist: 11, pitch: .05 }); K.zone({ min: K.V(-X, -4, N), max: K.V(X, 19, 10), yaw: Math.PI, dist: 13, pitch: .2 });
   G.turn = T; G.turnred = red; T.R1 = R1; T.R2 = R2; T.falls = () => falls;
-  return { name: 'THE TURN', spawn: { pos: [0, 20.1, -6], yaw: 0 }, killY: -60, mood: 'mesas', cell: 60, bounds: 400, move: 'town' };
+  return { name: 'THE TURN', spawn: { pos: [0, 20.1, -6], yaw: 0 }, killY: -60, mood: 'mesas', cell: 60, bounds: 400, move: 'town', stamp: 'air' };
 }
