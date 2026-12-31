@@ -2,25 +2,25 @@
    Same parts, same colours, with bodies of their own. Units: about 1 = the creature's height; +z is the way it faces; L = its left (+x). */
 import {THREE} from '../core/kit.js';
 import {grad,mix,col,tube,blade,flame,rock,block,orb,flat} from './creatures-geo.js';
-const T=Math.PI*2;
-const FIRE=grad([[0,'#ffe27a'],[.28,'#ffbe28'],[.58,'#ff7a14'],[1,'#e03208']]);
-const fire=(S,b,h,r,o={})=>S.add(b,flame(h,r,o),(x,y)=>FIRE(y/h),{glow:1,wave:(x,y)=>Math.max(0,y/h-.12)*h*.17,...o});
-const leaf=(S,b,len,wid,a,c,o={})=>S.add(b,blade(len,wid,o),(x,y,z)=>mix(mix(a,c,Math.min(1,y/len*1.1)),'#ffffff',Math.abs(x)<1e-4?.10:0),{wave:(x,y)=>-y*.05,...o});
-const stickLeaf=(S,b,len,wid,a,c,o)=>S.stick(b,blade(len,wid,o),(x,y,z)=>mix(a,c,Math.min(1,y/len*1.1)),{wave:(x,y)=>-y*.04,...o});
-const base=(S,y,opt)=>{Object.assign(S.opt,opt);S.bone('base',null,[0,0,0]).bone('body','base',[0,y,0])};
+export const T=Math.PI*2;
+export const FIRE=grad([[0,'#ffe27a'],[.28,'#ffbe28'],[.58,'#ff7a14'],[1,'#e03208']]);
+export const fire=(S,b,h,r,o={})=>S.add(b,flame(h,r,o),(x,y)=>FIRE(y/h),{glow:1,wave:(x,y)=>Math.max(0,y/h-.12)*h*.17,...o});
+export const leaf=(S,b,len,wid,a,c,o={})=>S.add(b,blade(len,wid,o),(x,y,z)=>mix(mix(a,c,Math.min(1,y/len*1.1)),'#ffffff',Math.abs(x)<1e-4?.10:0),{wave:(x,y)=>-y*.05,...o});
+export const stickLeaf=(S,b,len,wid,a,c,o)=>S.stick(b,blade(len,wid,o),(x,y,z)=>mix(a,c,Math.min(1,y/len*1.1)),{wave:(x,y)=>-y*.04,...o});
+export const base=(S,y,opt)=>{Object.assign(S.opt,opt);S.bone('base',null,[0,0,0]).bone('body','base',[0,y,0])};
 /* a whole flower as one piece, facing +y */
 function bloom(r,n=6,lift=.35){const out=[];for(let i=0;i<n;i++){const g=blade(r,r*1.05,{n:3,curl:.3,tip:.05,cup:.10,base:.5,th:.10});g.applyMatrix4(new THREE.Matrix4().makeRotationX(-Math.PI/2+lift+3.14159*0));g.applyMatrix4(new THREE.Matrix4().makeRotationY(i/n*T));out.push(g)}return out}
-const flowerOn=(S,b,at,c,mid,r,n=6)=>{for(const g of bloom(r,n))S.stick(b,g,(x,y,z)=>mix(mid,c,Math.min(1,Math.hypot(x,z)/r*2.6)),{sink:-.012,...at});S.stick(b,orb(r*.32,0),mid,{sink:-.016,s:[1,.6,1],...at})};
+export const flowerOn=(S,b,at,c,mid,r,n=6)=>{for(const g of bloom(r,n))S.stick(b,g,(x,y,z)=>mix(mid,c,Math.min(1,Math.hypot(x,z)/r*2.6)),{sink:-.012,...at});S.stick(b,orb(r*.32,0),mid,{sink:-.016,s:[1,.6,1],...at})};
 const line=(pts,w)=>{const s=[];for(let i=1;i<pts.length;i++)s.push([pts[i-1],pts[i]]);return(x,y,z)=>{let b=1e9;for(const[a,c]of s){const X=c[0]-a[0],Y=c[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*X+(y-a[1])*Y)/(X*X+Y*Y)));b=Math.min(b,Math.hypot(x-a[0]-X*t,y-a[1]-Y*t))}return Math.max(b-w,-z+.02)}};
 /* flat marking laid over a rounded form: polygon in (u,v), f(u,v)->[x,y,z] */
-function decal(poly,f,sub=2,flip=false){const sh=THREE.ShapeUtils.triangulateShape(poly.map(p=>new THREE.Vector2(...p)),[]);let t=sh.map(q=>q.map(i=>poly[i]));const m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];for(let i=0;i<sub;i++)t=t.flatMap(([a,b,c])=>{const x=m(a,b),y=m(b,c),z=m(c,a);return[[a,x,z],[x,b,y],[z,y,c],[x,y,z]]});
+export function decal(poly,f,sub=2,flip=false){const sh=THREE.ShapeUtils.triangulateShape(poly.map(p=>new THREE.Vector2(...p)),[]);let t=sh.map(q=>q.map(i=>poly[i]));const m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];for(let i=0;i<sub;i++)t=t.flatMap(([a,b,c])=>{const x=m(a,b),y=m(b,c),z=m(c,a);return[[a,x,z],[x,b,y],[z,y,c],[x,y,z]]});
  const P=[],N=[];for(const q of t)for(const v of flip?[q[0],q[2],q[1]]:q){const e=.004,p=f(...v),a=f(v[0]+e,v[1]),b=f(v[0],v[1]+e);const n=new THREE.Vector3(a[0]-p[0],a[1]-p[1],a[2]-p[2]).cross(new THREE.Vector3(b[0]-p[0],b[1]-p[1],b[2]-p[2])).normalize();if(flip)n.negate();P.push(...p);N.push(n.x,n.y,n.z)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));return g}
 /* an extruded outline with a soft bevel (bolts, spade tails) */
-function cutout(poly,d,b=.012){const s=new THREE.Shape(poly.map(p=>new THREE.Vector2(...p)));const g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:1,curveSegments:1});g.translate(0,0,-d/2);g.deleteAttribute('uv');return flat(g)}
+export function cutout(poly,d,b=.012){const s=new THREE.Shape(poly.map(p=>new THREE.Vector2(...p)));const g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:1,curveSegments:1});g.translate(0,0,-d/2);g.deleteAttribute('uv');return flat(g)}
 /* rows of shaggy moss hanging off a body */
 function shag(S,b,rows,a,c,seed=0){rows.forEach(([y,n,len,wid,r0=0,r1=T],ri)=>{for(let i=0;i<n;i++){const t=r0+(i+(ri%2)*.5)/n*(r1-r0),u=Math.sin(t*3.7+ri*2.1+seed),q=Math.sin(t*7.3+ri+seed);stickLeaf(S,b,len*(1+.25*u),wid*(1+.15*q),a,c,{from:[0,y+.02*q,0],dir:[-Math.sin(t),0,-Math.cos(t)],grow:[Math.sin(t)*.1,-1,Math.cos(t)*.1],out:.16,n:2,curl:-.3,tip:.8,th:.16,sink:.012})}})}
-const quad=(S,{y,zf,zb,neck,head,tail,opt})=>{base(S,y,{rig:'quad',...opt});S.bone('chest','body',[0,y,zf]).bone('hip','body',[0,y,zb]).bone('neck','chest',neck).bone('head','neck',head);let p='hip';tail.forEach((t,i)=>{S.bone('tail'+(i+1),p,t);p='tail'+(i+1)})};
+export const quad=(S,{y,zf,zb,neck,head,tail,opt})=>{base(S,y,{rig:'quad',...opt});S.bone('chest','body',[0,y,zf]).bone('hip','body',[0,y,zb]).bone('neck','chest',neck).bone('head','neck',head);let p='hip';tail.forEach((t,i)=>{S.bone('tail'+(i+1),p,t);p='tail'+(i+1)})};
 
 export const ART={
 CINDERCAP(S){const cr='#f8e8c8',rd='#d8402a',og='#f8902c',U=.075;base(S,.15,{rig:'biped',iris:'#a8482a',smoke:'cap',step:.16});

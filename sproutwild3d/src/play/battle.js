@@ -4,7 +4,7 @@
 import {THREE,clamp,damp,angDiff} from '../core/kit.js';import {MOVES,TYPES,sp,effect} from '../core/data.js';
 import {createTele,inside} from './battle-tele.js';import {createMoves,COOL,REACH} from './battle-moves.js';import {createBuddy} from './battle-buddy.js';import {createBosses} from './battle-boss.js';
 const V=()=>new THREE.Vector3(),RUN=30,HOLD=.35;
-export const TUNE={us:.5,foe:.95,angry:.25,soft:.55,open:1,player:1.25,evade:.4,xp:1};
+export const TUNE={us:.38,foe:.85,angry:.2,soft:.45,open:.95,down:1.25,player:1.35,evade:.4,xp:1};
 export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V(),_b=V(),_c=V();
  const fx=(k,...a)=>{const f=G.fx&&G.fx[k];if(!f)return null;if(k==='beam'){a[0]=a[0].clone();a[1]=a[1].clone()}try{return f.apply(G.fx,a)}catch(e){if(!fx['e'+k]){fx['e'+k]=1;console.error('fx '+k,e)}return null}};
  const snd=(n,pos,vol)=>{try{G.audio.play(n,{pos,vol})}catch(e){}},toast=(t,o)=>{try{G.ui.toast(t,o)}catch(e){}},rnd=(a,b)=>a+Math.random()*(b-a);
@@ -28,12 +28,16 @@ export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V()
  let lastMade=null,bondM=null;{const mk=G.creatures.make;G.creatures.make=(...a)=>lastMade=mk.apply(G.creatures,a)}G.on('bond',()=>{bondM=P.bondModel||lastMade});C.bondModel=()=>P.bondModel||bondM||P.model;
  C.go=(c,x,z)=>{const p=C.body(c);_c.set(x,p.y,z);C.collide(_c,C.rad(c)*.7);if(c.arena){const a=c.arena,d=Math.hypot(_c.x-a.x,_c.z-a.z),m=a.r-1.5;if(d>m){_c.x=a.x+(_c.x-a.x)/d*m;_c.z=a.z+(_c.z-a.z)/d*m}}
   if(!isMe(c)&&!c.arena&&Math.abs(C.h(_c.x,_c.z)-C.h(p.x,p.z))>Math.hypot(_c.x-p.x,_c.z-p.z)*2.5+.35)return;p.x=_c.x;p.z=_c.z;if(isMe(c))P.yaw=c.yaw;else if(c!==buddy)p.y=C.h(p.x,p.z)};
+ /* which way to walk: straight there if the way is clear, else the nearest clear angle, keeping to one side so it does not dither. Fills C.dx, C.dz */
+ const ANG=[0,.55,1.05,1.6,2.2];C.steer=(c,dx,dz)=>{const p=C.body(c),W=G.world,r=C.rad(c)*.7+.12,far=r+1.1;C.dx=dx;C.dz=dz;if(!W.free)return;if(!W.free(p.x,p.z,r*.6))return;const s0=c.side0||(c.side0=Math.random()<.5?1:-1);
+  for(let i=0;i<ANG.length;i++)for(let q=0;q<(i?2:1);q++){const a=ANG[i]*(q?-s0:s0),sn=Math.sin(a),cs=Math.cos(a),x=dx*cs+dz*sn,z=dz*cs-dx*sn;if(W.free(p.x+x*far*.5,p.z+z*far*.5,r)&&W.free(p.x+x*far,p.z+z*far,r)){if(q&&i>1)c.side0=-s0;C.dx=x;C.dz=z;return}}};
  C.anim=(c,n)=>{if(c===buddy)return buddy.play(n);if(c.model&&c.model.play)return c.model.play(n)};
  C.stun=(c,t)=>{if(!c||c.guardian||c.phantom||c.side!=='them')return;c.stunT=Math.max(c.stunT||0,t);if(t>=.4)interrupt(c)};
  C.slowFoe=(c,t)=>{if(c&&c.side==='them')c.slowT=t};
  C.knock=(c,t,d)=>{if(!C.ok(t)||t.guardian||t.phantom)return;const a=C.body(c),b=C.body(t),q=Math.hypot(b.x-a.x,b.z-a.z)||1,ux=(b.x-a.x)/q,uz=(b.z-a.z)/q;if(t===me)return;C.run(function*(){let k=0;while(k<.2){const dt=yield 0;k+=dt;if(!C.ok(t))return;C.go(t,C.body(t).x+ux*d*dt/.2,C.body(t).z+uz*d*dt/.2)}}(),null)};
  C.buff=(c,k,m,t)=>{(c.buff=c.buff||{})[k]={m,t}};const mod=(c,k)=>c.buff&&c.buff[k]?c.buff[k].m:1;
  C.threat=(c,s,t,o)=>{s.side='them';s.by=c;T.show(s,t,o||{color:c.dangerColor||'#ff5630'});if(cur){cur.shapes.push(s);if(cur.dead)T.cancel(s)}return s};
+ const _l=V();C.ahead=t=>{const p=C.body(t);if(t!==me&&!(t===buddy&&P.bonded))return p;const k=Math.min(.3,2/(Math.hypot(P.vel.x,P.vel.z)||1));return _l.set(p.x+P.vel.x*k,p.y,p.z+P.vel.z*k)};
  const M=createMoves(C);C.M=M;
  /* ---- damage ---- */
  const typesOf=c=>c.types||(sp(c.sp)||{t:[]}).t,num=(p,h,t,col)=>fx('number',_c.set(p.x+rnd(-.3,.3),p.y+h,p.z),t,col);
@@ -42,12 +46,17 @@ export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V()
   if(w.boss){const e=effect(mv.m.t,typesOf(w));return w.boss.hit(Math.max(1,Math.round(power(att,w,mv,k)*e*(P.bonded&&att===buddy?1.2:1))),e,mv,att)}
   const e=effect(mv.m.t,typesOf(w)),crit=!mv.auto&&Math.random()<(mv.m.crit?.3:.06);let n=power(att,w,mv,k)*TUNE.us*e*(crit?1.5:1)*(att===buddy&&P.bonded?1.2:1)*(w.stagger>0?1.2:1);n=Math.max(1,Math.round(n));
   /* what it does by itself only softens, and QUICK never finishes a foe. Only a STRONG one can, and only when the foe is already barely up. */
-  if(mv.auto)n=Math.min(n,Math.floor(w.hp-w.maxHp*.42));else if(w.hp-n<=0&&(!mv.strong||mv.gentle||w.hp>Math.max(1,w.maxHp*.12)))n=Math.ceil(w.hp-1);if(n<=0){if(!mv.auto&&!mv.told){mv.told=1;num(w.pos,(w.height||1)+.6,'HOLDS BACK','#a0e0ff')}return 0}
-  if(w.hp-n<=1&&!w.minion&&!w.warned){w.warned=1;toast('It can barely stand. One more STRONG hit and it is gone. Throw light!')}const p=w.pos,H=w.model&&w.model.height||1;num(p,H+.5,n+(crit?'!':''),crit?'#ff9ad8':e>1.2?'#ffd040':e<.9?'#b8c0d0':'#ffffff');if(!mv.auto&&!mv.told){mv.told=1;if(e>1.2){fx('number',_c.set(p.x,p.y+H+1.15,p.z),'STRONG!','#ff8a30');snd('super',p)}else if(e<.9)fx('number',_c.set(p.x,p.y+H+1.15,p.z),'weak','#98a4b8');if(crit)snd('crit',p)}
+  const low=w.hp<=Math.max(1,w.maxHp*.15);if(mv.auto)n=Math.min(n,Math.floor(w.hp-w.maxHp*.42));
+  else if(low&&!w.minion){/* your buddy can see it is beaten. It stops itself, unless you ask for a STRONG hit twice */
+   if(mv.strong&&!mv.gentle&&w.askT>G.time)n=Math.ceil(w.hp);else{n=0;if(!mv.told){mv.told=1;if(mv.strong&&!mv.gentle)w.askT=G.time+4;num(w.pos,(w.height||1)+.6,'HOLDS BACK','#a0e0ff');toast('It is beaten. Throw light! (Another STRONG hit would lose it.)');lie(w)}}}
+  else if(w.hp-n<w.maxHp*.08)n=Math.ceil(w.hp-Math.max(1,w.maxHp*.08));if(n<=0)return 0;
+  const p=w.pos,H=w.model&&w.model.height||1;num(p,H+.5,n+(crit?'!':''),crit?'#ff9ad8':e>1.2?'#ffd040':e<.9?'#b8c0d0':'#ffffff');if(!mv.auto&&!mv.told){mv.told=1;if(e>1.2){fx('number',_c.set(p.x,p.y+H+1.15,p.z),'STRONG!','#ff8a30');snd('super',p)}else if(e<.9)fx('number',_c.set(p.x,p.y+H+1.15,p.z),'weak','#98a4b8');if(crit)snd('crit',p)}
   if(w.model){w.model.flash&&w.model.flash('#ffffff');if(!C.busy(w)&&!mv.auto)w.model.play&&w.model.play('hurt')}snd(mv.auto?'hit_soft':'hit',p);if(!mv.auto){fx('hitstop',mv.strong||e>1.2?.07:.035);if(mv.strong)fx('shake',.2)}
   /* a buddy that is hit stands and fights, even a shy one */
   if(w.state!=='fight'){w.state='fight';w.awareness=1;w.fightT=0;w.bait=null;w.sign='spotted'}
-  G.wild.hit(w,{dmg:n,from:C.body(att),type:mv.m.t,by:'buddy',eff:e,strong:!!mv.strong});join(w);return n}
+  G.wild.hit(w,{dmg:n,from:C.body(att),type:mv.m.t,by:'buddy',eff:e,strong:!!mv.strong});join(w);if(w.hp>0&&w.hp<=w.maxHp*.15&&!w.minion)lie(w);return n}
+ /* nearly beaten: it sits down in a pool of light and waits to be shown. It gets its breath back after a while */
+ function lie(w){if(w.down>0||w.state==='calm'||!foes.includes(w))return;C.cancel(w);w.down=w.stagger=9;w.bt.star=0;C.anim(w,'faint');G.emit('stagger',{wild:w,down:true});snd('stagger',w.pos)}
  let dodgeT=-9,perfT=-9;const now=()=>G.time;
  function perfect(p){if(now()-perfT<.9)return;perfT=now();C.slowT=.95;B.free=4;fx('flash','#fff6c0',.12);fx('ring',_a.set(p.x,p.y+.2,p.z),{color:'#ffe970',r:3,t:.45});fx('hitstop',.06);snd('perfect',p);G.emit('perfect')}
  const recent=()=>now()-dodgeT<.62;
@@ -69,10 +78,10 @@ export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V()
  /* ---- who is in the fight ---- */
  const foes=[];C.foes=foes;
  /* light slides off a buddy that is still on its feet and angry. Soften it first, and throw most when it is OPEN */
- {const shine=G.wild.shine;G.wild.shine=(w,a,o)=>{if(w&&!w.boss&&!w.minion&&foes.includes(w))a*=w.stagger>0?TUNE.open:w.hp<w.maxHp*.5?TUNE.soft:TUNE.angry;return shine(w,a,o)}}
- function join(w){if(foes.includes(w))return;if(w.side!=='them')w.side='them';if(w.state!=='fight'&&!w.boss&&w.state!=='flee')w.state='fight';if(w.state!=='fight'&&!w.boss)return;w.bt=w.bt||{cd:rnd(.8,1.4),turn:Math.random()<.5?1:-1,stagIn:0,t:0};w.stagger=0;w.buff=w.buff||{};foes.push(w);if(!C.active){C.active=B.active=true;B.foe=w;C.first=w;C.start=G.time;if(!w.boss){G.emit('battleStart',{foe:w});if(!w.minion)try{G.audio.music('battle')}catch(e){}}}}
+ {const shine=G.wild.shine;G.wild.shine=(w,a,o)=>{if(w&&!w.boss&&!w.minion&&foes.includes(w))a*=w.down>0?TUNE.down:w.stagger>0?TUNE.open:w.hp<w.maxHp*.5?TUNE.soft:TUNE.angry;return shine(w,a,o)}}
+ function join(w){if(foes.includes(w))return;if(w.side!=='them')w.side='them';if(w.state!=='fight'&&!w.boss&&w.state!=='flee')w.state='fight';if(w.state!=='fight'&&!w.boss)return;w.bt=w.bt||{cd:rnd(.8,1.4),turn:Math.random()<.5?1:-1,stagIn:0,t:0};w.stagger=0;w.down=0;w.buff=w.buff||{};foes.push(w);if(!C.active){C.active=B.active=true;B.foe=w;C.first=w;C.start=G.time;if(!w.boss){G.emit('battleStart',{foe:w});if(!w.minion)try{G.audio.music('battle')}catch(e){}}}}
  C.join=join;
- function leave(w){const i=foes.indexOf(w);if(i>=0)foes.splice(i,1);C.cancel(w);w.stagger=0;if(C.main===w)C.main=null}C.leave=leave;
+ function leave(w){const i=foes.indexOf(w);if(i>=0)foes.splice(i,1);C.cancel(w);w.stagger=0;w.down=0;if(C.main===w)C.main=null}C.leave=leave;
  function over(won){if(!C.active)return;for(const w of[...foes])leave(w);C.active=B.active=false;C.main=B.foe=null;C.cancel(buddy);queue=null;C.slow=1;C.slowT=0;C.calmFor=0;buddy.buff={};if(!boss.on){G.emit('battleEnd',{won});try{G.audio.music(null)}catch(e){}}}C.over=over;
  const gd=w=>Math.hypot(w.pos.x-P.pos.x,w.pos.z-P.pos.z);
  function watchFoes(){const L=G.wild.list||[];for(const w of L)if(w&&w.pos&&w.state==='fight'&&w.hp>0&&!w.boss&&!foes.includes(w)&&gd(w)<RUN)join(w);
@@ -83,17 +92,34 @@ export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V()
  /* ---- foes' minds ---- */
  const interrupt=w=>{if(C.busy(w)&&!w.guardian){C.cancel(w);w.bt&&(w.bt.cd=Math.max(w.bt.cd,1.2))}};
  function pickMove(w){const L=(sp(w.sp).learn||[]).filter(l=>l[0]<=w.lv).slice(-4).map(l=>l[1]),dmg=L.filter(id=>MOVES[id].p);if(L.length>dmg.length&&Math.random()<.16&&!(w.buff&&(w.buff.atk||w.buff.def)))return L.find(id=>!MOVES[id].p);return dmg[Math.random()*dmg.length|0]||'tackle'}
- const aims=[];function pickUs(w){aims.length=0;if(P.bonded){return buddy}const t=(sp(w.sp)||{}).temper,b=C.ok(buddy);if(!b)return me;return Math.random()<(t==='fierce'?.5:.36)?me:buddy}
+ const aims=[];function pickUs(w){aims.length=0;if(P.bonded){return buddy}const t=(sp(w.sp)||{}).temper,b=C.ok(buddy);if(!b)return me;return Math.random()<(stillT>1.1?.85:t==='fierce'?.55:.42)?me:buddy}
+ /* how each kind of buddy fights: act weights between attacks, how often it feints, how often it follows up, how close it likes to be */
+ const STYLE=[{press:3,circle:2,back:1,flank:1,feint:.12,again:.38,near:3},{press:3,circle:1,back:0,flank:1,feint:.06,again:.12,near:2.8,heavy:.4},{press:1,circle:3,back:2,flank:2,feint:.14,again:.22,near:4,fast:1.35},{press:2,circle:1,back:2,flank:3,feint:.3,again:.28,near:3.6,fast:1.3,hop:1},{press:1,circle:2,back:3,flank:2,feint:.16,again:.16,near:4.4,hop:1},{press:1,circle:2,back:2,flank:3,feint:.36,again:.15,near:4,hop:1}];
+ let stillT=0,packT=0;
+ /* a quick spring to a new spot. No harm in it, only dust */
+ function*spring(w,x,z,len,time=.26){C.steer(w,x,z);const sx=C.dx,sz=C.dz;w.model&&w.model.play&&w.model.play('dodge');fx('burst','dust',_a.set(w.pos.x,w.pos.y+.1,w.pos.z),{n:6});let k=0;while(k<1){const dt=yield 0,d=Math.min(1-k,dt/time);k+=d;C.go(w,w.pos.x+sx*len*d,w.pos.z+sz*len*d);w.lift=Math.sin(Math.min(1,k)*Math.PI)*.55}w.lift=0}
+ /* it rears up as if to strike, with no shape on the ground, then moves instead */
+ function*feint(w,t,st){C.anim(w,'windup');snd('windup',w.pos,.35);let k=.38;while(k>0){const dt=yield 0;k-=dt;if(C.ok(t))w.yaw+=clamp(angDiff(w.yaw,M.aim(w,t)),-8*dt,8*dt)}const a=w.yaw+(Math.random()<.5?1.35:-1.35);yield*spring(w,Math.sin(a),Math.cos(a),3)}
  let winding=0;
  function think(w,dt){const b=w.bt,s=sp(w.sp);b.t+=dt;w.weakT=Math.max(0,(w.weakT||0)-dt);w.slowT=Math.max(0,(w.slowT||0)-dt);w.stunT=Math.max(0,(w.stunT||0)-dt);for(const k in w.buff)if((w.buff[k].t-=dt)<=0)delete w.buff[k];w.fightSpeed=0;
   /* below half: every so often it loses its feet. That is the opening for sprouts */
+  if(w.down>0){w.down-=dt;b.star=(b.star||0)-dt;b.lie=(b.lie||0)-dt;const H=w.model&&w.model.height||1;if(b.star<=0){b.star=.5;fx('ring',_a.set(w.pos.x,w.pos.y+.12,w.pos.z),{color:'#fff2a0',r:C.rad(w)+1.5,t:.6});fx('burst','light',_a.set(w.pos.x,w.pos.y+H*.6,w.pos.z),{color:'#fff0a0',n:5,size:.7})}if(b.lie<=0){b.lie=2.2;fx('number',_c.set(w.pos.x,w.pos.y+H+.9,w.pos.z),'THROW LIGHT!','#fff2a0');C.anim(w,'sleep')}w.stagger=w.down;if(w.down<=0){w.down=w.stagger=0;w.hp=Math.max(w.hp,Math.round(w.maxHp*.24));C.anim(w,'roar');b.stagIn=5;b.cd=1.1}return}
   if(w.stagger>0){w.stagger-=dt;b.star=(b.star||0)-dt;if(b.star<=0){b.star=.55;fx('burst','star',_a.set(w.pos.x,w.pos.y+(w.model&&w.model.height||1)+.3,w.pos.z),{color:'#ffe970',n:4,size:.7})}if(w.stagger<=0){w.stagger=0;b.stagIn=rnd(5.5,7);b.cd=Math.max(b.cd,.9)}return}
   if(w.hp<w.maxHp*.5){b.stagIn-=dt;if(b.stagIn<=0&&!(w.stunT>0)){C.cancel(w);w.stagger=3;b.star=0;C.anim(w,'hurt');fx('number',_c.set(w.pos.x,w.pos.y+(w.model&&w.model.height||1)+.8,w.pos.z),'OPEN!','#fff0a0');snd('stagger',w.pos);G.emit('stagger',{wild:w});return}}
-  if(C.busy(w)){winding++;return}if(w.stunT>0)return;
-  if(!b.who||!C.ok(b.who)||(P.bonded&&b.who!==buddy)||(b.whoT-=dt)<=0){b.who=pickUs(w);b.whoT=rnd(3,6)}const t=b.who;if(!C.ok(t))return;const q=C.body(t),dx=q.x-w.pos.x,dz=q.z-w.pos.z,d=Math.hypot(dx,dz)||1,g=d-C.rad(w)-C.rad(t),y=Math.atan2(dx,dz);w.yaw+=clamp(angDiff(w.yaw,y),-7*dt,7*dt);
-  b.cd-=dt*(w.slowT>0?.6:1);if(!b.move&&b.cd<.6)b.move=pickMove(w);if(b.cd<=0){const max=winding<(foes.length>3?2:1);if(max&&g<(REACH[b.move]||6)){const strong=w.lv>5&&Math.random()<.22&&MOVES[b.move].p<90;w.windK=clamp(1.15-w.lv*.014,.8,1.1);w.busy=C.run(M.cast(w,t,b.move,strong),w);if(!w.minion&&G.wild.note)G.wild.note(w.sp,'moves');b.move=null;winding++;b.cd=rnd(1.8,2.9)*(s.temper==='fierce'?.85:1.05)*clamp(1.22-w.lv*.012,.92,1.2)*(foes.length>1?1.25:1);return}}
-  let want=s.temper==='timid'?5:3.4;if(b.cd<.5)want=Math.min(want,(REACH[b.move]||6)-2.4);let v=0,mx=0,mz=0;if(g>want+.8){v=3.3+s.spd*.08;mx=dx/d;mz=dz/d}else if(g<want-1.3){v=2;mx=-dx/d;mz=-dz/d}else{v=1.1;b.turnT=(b.turnT||0)-dt;if(b.turnT<=0){b.turnT=rnd(1.2,3);b.turn=-b.turn}mx=dz/d*b.turn;mz=-dx/d*b.turn}
-  if(w.slowT>0)v*=.5;C.go(w,w.pos.x+mx*v*dt,w.pos.z+mz*v*dt);w.fightSpeed=v}
+  if(C.busy(w)||w.stunT>0)return;
+  if(!b.who||!C.ok(b.who)||(P.bonded&&b.who!==buddy)||(b.whoT-=dt)<=0){b.who=pickUs(w);b.whoT=rnd(2.5,5)}const t=b.who;if(!C.ok(t))return;const q=C.body(t),dx=q.x-w.pos.x,dz=q.z-w.pos.z,d=Math.hypot(dx,dz)||1,g=d-C.rad(w)-C.rad(t),y=Math.atan2(dx,dz);w.yaw+=clamp(angDiff(w.yaw,y),-7*dt,7*dt);
+  const st=STYLE[s.t[0]]||STYLE[0],pack=foes.length-(boss.on?1:0);b.cd-=dt*(w.slowT>0?.6:1)*(t===me&&stillT>1.1?1.5:1);if(!b.move&&b.cd<.6)b.move=pickMove(w);
+  const turn=!winding&&packT<=0;if(b.cd<=0&&turn&&g<(REACH[b.move]||6)){
+   if(!b.feinted&&Math.random()<st.feint){b.feinted=true;w.busy=C.run(feint(w,t,st),w);b.cd=.12;return}b.feinted=false;
+   const strong=w.lv>5&&Math.random()<(st.heavy||.2)&&MOVES[b.move].p<90;w.windK=clamp(1.15-w.lv*.014,.8,1.1);w.busy=C.run(M.cast(w,t,b.move,strong),w);w.casting=w.busy;if(!w.minion&&G.wild.note)G.wild.note(w.sp,'moves');b.move=null;winding++;packT=pack>1?1.15:0;b.act=null;
+   const more=!b.combo&&w.lv>3&&Math.random()<st.again;b.combo=more;b.cd=more?rnd(.35,.6):rnd(1.15,2.1)*(s.temper==='fierce'?.85:1)*clamp(1.22-w.lv*.012,.92,1.2)*(pack>1?1.15+pack*.12:1);return}
+  /* between attacks it does something: press in, circle, spring back, or run round behind */
+  b.actT=(b.actT||0)-dt;if(!b.act||b.actT<=0){let q=Math.random()*(st.press+st.circle+st.back+st.flank);b.act=(q-=st.press)<0?'press':(q-=st.circle)<0?'circle':(q-=st.back)<0?'back':'flank';b.actT=rnd(.9,1.9);b.turn=Math.random()<.5?1:-1;if(st.hop&&(b.act==='back'||b.act==='flank')&&b.cd>.5&&g<6){const a=y+(b.act==='back'?Math.PI:1.5*b.turn);w.busy=C.run(spring(w,Math.sin(a),Math.cos(a),2.8),w);return}}
+  let want=(pack>1&&!turn?1.6:0)+(s.temper==='timid'?st.near+.8:st.near);if(b.act==='press')want-=1;if(b.act==='back')want+=1.8;if(b.cd<.6)want=Math.min(want,(REACH[b.move]||6)-2.4);
+  const run=(3.3+s.spd*.08)*(st.fast||1);let v=0,mx=0,mz=0;if(g>want+.8){v=run;mx=dx/d;mz=dz/d;if(b.act==='flank'||g<want+3){mx+=dz/d*b.turn*.6;mz-=dx/d*b.turn*.6}}else if(g<want-1.2){v=run*.75;mx=-dx/d+dz/d*b.turn*.5;mz=-dz/d-dx/d*b.turn*.5}else{v=b.act==='flank'?run*.95:b.act==='circle'?run*.6:1.2;mx=dz/d*b.turn;mz=-dx/d*b.turn}
+  /* room for the others in a pack */
+  if(pack>1)for(const o of foes)if(o!==w&&!o.boss){const ox=w.pos.x-o.pos.x,oz=w.pos.z-o.pos.z,q=Math.hypot(ox,oz);if(q<3.2&&q>.01){mx+=ox/q*.9;mz+=oz/q*.9;v=Math.max(v,1.6)}}
+  const ml=Math.hypot(mx,mz)||1;if(w.slowT>0)v*=.5;const side=w.side0;C.steer(w,mx/ml,mz/ml);b.v=damp(b.v||0,v,9,dt);if(w.side0!==side)b.turn=-b.turn;const x0=w.pos.x,z0=w.pos.z;C.go(w,x0+C.dx*b.v*dt,z0+C.dz*b.v*dt);w.speed=w.fightSpeed=Math.hypot(w.pos.x-x0,w.pos.z-z0)/Math.max(dt,1e-3);if(w.speed<b.v*.3&&b.v>1.5){b.jam=(b.jam||0)+dt;if(b.jam>.5){b.jam=0;b.turn=-b.turn;b.act='circle';b.actT=1}}else b.jam=0}
  /* ---- your buddy in a fight ---- */
  let orbit=0,autoT=1,orbDir=1,queue=null;const auto=id=>{const m=MOVES[id]||MOVES.tackle;return{id,m:{t:m.t,p:13},p:13,auto:true}};
  function*nip(t){const d=Math.max(0,M.gap(buddy,t)+.1);buddy.yaw=M.aim(buddy,t);C.anim(buddy,'attack');yield*M.dash(buddy,d,.16,{hop:.25,at:.7,hit(){const L=G.party.moves(buddy.data);if(C.ok(t)&&M.gap(buddy,t)<1.4)hurtFoe(buddy,t,auto(L[1]||L[0]))}});yield*M.dash(buddy,-1.5,.24,{hop:.3,at:2})}
@@ -149,7 +175,7 @@ export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V()
   C.slowT=Math.max(0,(C.slowT||0)-dt);C.slow=C.slowT>0?C.slowT>.2?.22:1-C.slowT/.2*.78:1;if(B.free>0)B.free=Math.max(0,B.free-dt);
   for(const k in cds)if((cds[k].t-=dt)<=0)delete cds[k];
   dodgeWatch();if(!C.active)C.calmFor+=dt;watchFoes();boss.update(dt,dt*C.slow);buttons(dt);swap(dt);
-  winding=0;const fd=dt*C.slow;for(let i=0;i<foes.length;i++)if(!foes[i].boss)think(foes[i],fd);
+  {stillT=Math.hypot(P.vel.x,P.vel.z)<.7?stillT+dt:0;packT=Math.max(0,packT-dt*C.slow);winding=0;for(const w of foes)if(!w.boss&&w.casting&&!w.casting.dead)winding++}const fd=dt*C.slow;for(let i=0;i<foes.length;i++)if(!foes[i].boss)think(foes[i],fd);
   runTasks(dt);T.update(dt,C.slow);if(P.bonded&&C.active){C.main=target();if(queue&&!C.busy(buddy)){const q=queue;queue=null;doMove(q)}}
   buddy.update(dt);T.arenaUpdate(dt);
   for(const w of foes){const r=w.model&&w.model.root;if(!r||w.boss)continue;if(w.lift)r.position.y=w.pos.y+w.lift;}}

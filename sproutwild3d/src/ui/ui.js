@@ -1,7 +1,7 @@
 /* G.ui: the glue. Styles, a tiny element maker, one focus system for keys, pad and touch, then the parts:
    ui-hud (in play), ui-talk (dialogue, choices, reveals: one queue), ui-menu (title, pause and every page), ui-map, ui-art (icons, faces, buddy photos).
    For tests: G.ui.auto=true answers every talk at once (choices pick option 0). */
-import {TYPES} from '../core/data.js';import {CSS} from './ui-css.js';import {createPhotos,icon,has} from './ui-art.js';import {createHud} from './ui-hud.js';import {createTalk} from './ui-talk.js';import {createMenu} from './ui-menu.js';
+import {TYPES,EVO} from '../core/data.js';import {CSS} from './ui-css.js';import {createPhotos,icon,has} from './ui-art.js';import {createHud} from './ui-hud.js';import {createTalk} from './ui-talk.js';import {createMenu} from './ui-menu.js';
 export function createUI(G){const root=document.getElementById('ui');root.append(Object.assign(document.createElement('style'),{textContent:CSS}));
  /* h('div.a.b',{text,html,on,f(ocusable),go,adj,key,style},[children]) */
  const h=(q,o={},kids)=>{const[t,...c]=q.split('.'),e=document.createElement(t);if(c.length)e.className=c.join(' ');if(t==='button'){e.type='button';e.tabIndex=-1}
@@ -33,7 +33,10 @@ export function createUI(G){const root=document.getElementById('ui');root.append
  function readPad(dt){let g=null;try{for(const p of navigator.getGamepads?navigator.getGamepads():[])if(p&&p.connected){g=p;break}}catch(e){}if(!g)return;const b=i=>!!(g.buttons[i]&&g.buttons[i].pressed),edge=(i,k)=>{const v=b(i);if(v&&!pad[i])keys.push(k);pad[i]=v};edge(0,'ok');edge(1,'back');edge(9,'menu');edge(8,'map');
   const x=g.axes[0]||0,y=g.axes[1]||0,d=b(12)||y<-.55?'u':b(13)||y>.55?'d':b(14)||x<-.55?'l':b(15)||x>.55?'r':'';if(d!==rep.d){rep.d=d;rep.t=.36;if(d)keys.push(d)}else if(d&&(rep.t-=dt)<0){rep.t=.12;keys.push(d)}}
  const ui=G.ui={auto:false};
- const U={h,root,nav,G,icon,snd,photos:createPhotos(G),touch:()=>G.input.device==='touch',pad:()=>G.input.device==='pad',
+ const WORK={KINDLING:'Kindling',QUARRY:'Quarrying',WATERING:'Watering',CHARGE:'Charging',PLANTING:'Planting',FORTUNE:'Finding',LUMBERING:'Lumber'};
+ const U={h,root,WORK,
+  /* ready: old enough and has somewhere to go. canGrow: '' when it may grow this second, or why not */
+  ready:b=>!!(b&&EVO[b.sp]&&b.lv>=16),canGrow(b){if(!U.ready(b))return'It is not ready yet';const P=G.player;if(G.battle&&(G.battle.active||G.battle.guardian))return'Not in the middle of a fight';if(P.bonded)return'Step out of the bond first';if(P.dead)return'Not just now';return''},nav,G,icon,snd,photos:createPhotos(G),touch:()=>G.input.device==='touch',pad:()=>G.input.device==='pad',
   chip:t=>h('span.chip',{text:TYPES[t].n,style:'--c:'+(t===1?TYPES[t].c:t===2?'#6cb8ff':TYPES[t].c)}),
   eat(){keys.length=0;for(const k of['act','jump','throw','dodge','menu','map','bond','sneak'])G.input.eat&&G.input.eat(k)},
   /* the name of a button on whatever you are holding */
@@ -47,10 +50,12 @@ export function createUI(G){const root=document.getElementById('ui');root.append
  Object.defineProperties(ui,{talking:{get:()=>talk.busy},page:{get:()=>menu.page}});
  /* ---- after the fact: first meetings and growing wait for a quiet moment ---- */
  const later=[];G.on('joined',({buddy})=>{if((G.save.d.caught[buddy.sp]||0)===1)later.push({b:buddy,t:1.1,k:'reveal'})});
- G.on('canGrow',({buddy})=>{if(!later.some(l=>l.b===buddy&&l.k==='grow'))later.push({b:buddy,t:1.4,k:'grow'})});G.on('newgame',()=>{later.length=0;hud.reset()});G.on('loaded',()=>{later.length=0;hud.reset()});
- async function offer(b){const k=await ui.choice(b.sp+': '+b.sp+' is glowing. It is ready to grow. Let it?',['Let it grow','Not yet']);if(k===0)await talk.grow(b);else ui.toast('You can do it any time in BUDDIES.',{icon:'buddy'})}
+ G.on('canGrow',({buddy})=>{if(buddy.later||later.some(l=>l.b===buddy&&l.k==='grow'))return;later.push({b:buddy,t:1.4,k:'grow'})});G.on('newgame',()=>{later.length=0;hud.reset()});G.on('loaded',()=>{later.length=0;hud.reset()});
+ /* asked once. After "Not yet" the sprout badge and the GROW button in BUDDIES stay */
+ async function offer(b){const k=await ui.choice(b.sp+': '+(b.nick||b.sp)+' is glowing. It is ready to grow. Help it?',['GROW','Not yet']);if(k===0)await talk.grow(b);else{b.later=1;ui.toast('Whenever you like. Look in BUDDIES.',{sp:b.sp})}}
+ const mine=b=>G.save.d.party.includes(b)||G.save.d.box.includes(b);
  ui.update=dt=>{readPad(dt);
-  if(later.length&&G.playing&&!talk.busy&&!(G.battle&&G.battle.active)&&!(G.story&&G.story.busy)){const l=later[0];if((l.t-=dt)<=0){later.shift();l.k==='grow'?offer(l.b):talk.reveal(l.b)}}
+  if(later.length&&G.playing&&!talk.busy&&!(G.battle&&(G.battle.active||G.battle.guardian))&&!(G.story&&G.story.busy)&&fv<.01){const l=later[0];if(l.k!=='grow'){if((l.t-=dt)<=0){later.shift();talk.reveal(l.b)}}else if(!mine(l.b)||!U.ready(l.b))later.shift();else if(U.canGrow(l.b)===''&&!G.player.swimming&&!G.player.gliding&&(l.t-=dt)<=0){later.shift();offer(l.b)}}
   if(G.playing||G.mode==='build'){keys.length=0;if(G.playing&&!talk.busy){if(G.input.pressed('menu')){menu.open('pause');U.eat()}else if(G.input.pressed('map')){menu.open('map');U.eat()}}}
   else for(let i=0;i<8&&keys.length;i++){const k=keys.shift(),t=nav.top;if(!t)continue;
    if(k==='u'||k==='d'||k==='l'||k==='r')nav.move(k==='l'?-1:k==='r'?1:0,k==='u'?-1:k==='d'?1:0);

@@ -3,7 +3,7 @@
    jobs [{i,k,n,lv,skill,worker,store,cap,rate,upgrade}] · assign(uid|null,i) · collect(i) · upgrade(i) · upgradeCost(i) · takeDown(i) · sleep() · plots {n,max}
    level · goals [{t,done}] · squadBonus (extra sprouts from the home's level) · placing (null or the kind) · sites (going up now) */
 import {THREE,part,merge,mesh,ball,cyl,box,cone,GLOWMAT,MAT,clamp} from '../core/kit.js';import {BUILDS,RECIPES,sp,SPOTS} from '../core/data.js';
-import {Bag,Place,Smoke,NIGHT,lit} from './home-kit.js';import {keepBag,building,animGeo,scaffold,FOOT,WORKAT} from './home-models.js';import {createLantern} from './home-lantern.js';import {createCrew} from './home-crew.js';
+import {Bag,Place,Smoke,NIGHT,lit,blob} from './home-kit.js';import {keepBag,building,animGeo,scaffold,FOOT,WORKAT} from './home-models.js';import {createLantern} from './home-lantern.js';import {createCrew} from './home-crew.js';
 export const BASE_RATE={plot:1/26,sawmill:1/30,quarry:1/30,kiln:1/24};
 const DEF=k=>BUILDS.find(b=>b.k===k),NAME={berry:'berries',wood:'wood',stone:'stone',ingot:'ingots',ore:'ore',fiber:'fiber',petal:'petals',heart:'hearts'};
 export const costText=c=>Object.keys(c).map(k=>c[k]+' '+(c[k]===1&&k==='berry'?'berry':c[k]===1&&k==='ingot'?'ingot':NAME[k]||k)).join(', ');
@@ -23,14 +23,14 @@ export function createHome(G){
  /* ---- moving parts, crops and goods, all instanced ---- */
  const inst=(geo,mat,n,cast)=>{const m=new THREE.InstancedMesh(geo,mat,n);m.count=0;m.visible=false;m.frustumCulled=false;m.castShadow=false;m.receiveShadow=mat===MAT;G.scene.add(m);return m};
  const an={};for(const[k,n]of[['saw',2],['wheel',2],['hook',2],['gear',1],['hop',12]])an[k]=inst(merge(animGeo(k)),MAT,n,k!=='gear');
- const leafB=new Bag(3);for(let i=0;i<5;i++){const a=i*1.257;leafB.add(ball(.2,1),lit('#58b040',(i%3-1)*.1),{p:[Math.sin(a)*.17,.24+(i%2)*.09,Math.cos(a)*.17],s:[1,.72,1]})}leafB.add(ball(.2,1),'#7cd058',{p:[0,.44,0]});
- const be=new Bag(4);for(let i=0;i<5;i++){const a=i*1.257+.5;be.add(ball(.085,1),i%2?'#e8385a':'#ff5a78',{p:[Math.sin(a)*.27,.27+(i%3)*.13,Math.cos(a)*.27]})}
- const lg=[part(cyl(.17,.17,1.3,7),'#8a6040',{r:[Math.PI/2,0,0]}),part(cyl(.135,.135,1.32,7),'#e0c090',{r:[Math.PI/2,0,0]})];
+ const leafB=new Bag(3);for(let i=0;i<5;i++){const a=i*1.257;leafB.add(blob(.215),lit('#58b040',(i%3-1)*.1),{p:[Math.sin(a)*.17,.24+(i%2)*.09,Math.cos(a)*.17],s:[1,.72,1]})}leafB.add(blob(.215),'#7cd058',{p:[0,.44,0]});
+ const be=new Bag(4);for(let i=0;i<5;i++){const a=i*1.257+.5;be.add(blob(.1,1),i%2?'#e8385a':'#ff5a78',{p:[Math.sin(a)*.27,.27+(i%3)*.13,Math.cos(a)*.27]})}
+ const lg=[part(new THREE.CylinderGeometry(.17,.17,1.3,7,1,true),'#8a6040',{r:[Math.PI/2,0,0]}),part(cyl(.135,.135,1.32,7),'#e0c090',{r:[Math.PI/2,0,0]})];
  const crops=inst(merge(leafB.m),MAT,96,true),berries=inst(merge(be.m),MAT,96),goods={wood:inst(merge(lg),MAT,40,true),stone:inst(part(new THREE.DodecahedronGeometry(.26,0),'#a4aebc'),MAT,40,true),ingot:inst(merge([part(new THREE.CylinderGeometry(.13,.2,.5,4),'#ffc84a',{r:[Math.PI/2,Math.PI/4,0]})]),MAT,40,true)};
  const M=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),p=new THREE.Vector3(),s=new THREE.Vector3(),v=new THREE.Vector3();let anims=[],stock='';
  const at=(m,i,x,y,z,ry=0,sc=1,rx=0,rz=0)=>{e.set(rx,ry,rz,'YXZ');q.setFromEuler(e);p.set(x,y,z);s.setScalar(sc);M.compose(p,q,s);m.setMatrixAt(i,M)};
  const loc=(r,a,b)=>{const c=Math.cos(r.b.yaw),k=Math.sin(r.b.yaw);return[r.b.x+a*c+b*k,r.b.z-a*k+b*c]};
- function drawStock(){let c=0,bn=0;const gn={wood:0,stone:0,ingot:0};for(const r of list){if(r.con)continue;const b=r.b,n=Math.floor(b.store||0),cap=capOf(b);
+ function drawStock(){let c=0,bn=0;const gn={wood:0,stone:0,ingot:0};for(const r of list){if(r.con||r.out)continue;const b=r.b,n=Math.floor(b.store||0),cap=capOf(b);
    if(b.k==='plot'){const g=clamp((b.store||0)/cap,0,1);for(let i=0;i<16;i++){const[x,z]=loc(r,((i%4)-1.5)*1.02,((i/4|0)-1.5)*1.08),gg=clamp(.3+g*1.1-(i%5)*.05,.28,1.12);at(crops,c++,x,r.y+.42,z,i*2.1,gg);if(n>0&&i<Math.ceil(n/cap*16))at(berries,bn++,x,r.y+.42,z,i*2.1,gg)}}
    else if(b.k==='sawmill')for(let i=0;i<Math.min(n,18)&&gn.wood<40;i++){const row=i<6?0:i<11?1:i<15?2:3,k=i-[0,6,11,15][row],[x,z]=loc(r,1.1+(k-(5-row)/2)*.36,3.1);at(goods.wood,gn.wood++,x,r.y+.18+row*.3,z,b.yaw)}
    else if(b.k==='quarry')for(let i=0;i<Math.min(n,18)&&gn.stone<40;i++){const[x,z]=loc(r,-1.1+(i%4)*.36+(i>11?.2:0),3+((i/4|0)%3)*.34);at(goods.stone,gn.stone++,x,r.y+.18+(i>11?.36:0),z,i*1.7,1,i,0)}
@@ -51,7 +51,7 @@ export function createHome(G){
   r.off.push(G.interact.add({pos:()=>r.front,r:b.k==='plot'||b.k==='sawmill'||b.k==='quarry'||b.k==='barn'?3.4:2.7,label:()=>label(r),when:()=>!r.con,fn:()=>use(r)}));list.push(r);return r}
  function load(){while(list.length){for(const f of list[0].off)f();list.shift()}for(const c of sites)c.free();sites.length=0;cancel();const D=d();D.home=D.home||{lv:1};D.home.lv=D.home.lv||1;D.builds=D.builds.filter(b=>DEF(b.k));for(const b of D.builds){b.lv=b.lv||1;b.store=b.store||0;b.yaw=b.yaw||0;const r=add(b);if(b.con)raise(r,b.con)}setKeep(D.home.lv);merged();crew.scatter()}
  /* going up: scaffold first, then the building piece by piece from the ground */
- function raise(r,left,upTo){const b=r.b,need=upTo?7:10,g=building(b.k,upTo||b.lv),all=new Bag(1);all.put(g,b.x,r.y,b.z,b.yaw);const ps=all.m.concat(all.d);for(const x of ps){x.computeBoundingBox();x._k=x.boundingBox.min.y+x.boundingBox.max.y*.35}ps.sort((a,c)=>a._k-c._k);const ends=[];let n=0;for(const x of ps)ends.push(n+=x.attributes.position.count);
+ function raise(r,left,upTo){const b=r.b,need=upTo?7:10,g=building(b.k,upTo||b.lv),all=new Bag(1);all.put(g,b.x,r.y,b.z,b.yaw);const ps=all.near();for(const x of ps){x.computeBoundingBox();x._k=x.boundingBox.min.y+x.boundingBox.max.y*.35}ps.sort((a,c)=>a._k-c._k);const ends=[];let n=0;for(const x of ps)ends.push(n+=x.attributes.position.count);
   const m=mesh(ps),f=footOf(b.k,b.yaw),sc=new Bag(2);m.geometry.setDrawRange(0,0);sc.put(scaffold(f[0]-.4,f[1]-.4,b.k==='plot'?1.1:b.k==='bench'||b.k==='pen'?2.2:3.4),b.x,r.y,b.z,0,0);const sm=mesh(sc.m);sm.geometry.setDrawRange(0,0);const sn=sm.geometry.attributes.position.count;G.scene.add(m,sm);
   const help=[];for(let i=0;i<3;i++){const x=G.creatures.makeSprout?G.creatures.makeSprout([4,1,0][i]):null;if(x){x.setStage&&x.setStage(2);help.push(x)}}
   const c={i:list.indexOf(r),r,t:need-(left||need),need,up:upTo||0,n:0,hit:0,free(){G.scene.remove(m,sm);m.geometry.dispose();sm.geometry.dispose();for(const x of help)x.dispose()},
@@ -100,7 +100,7 @@ export function createHome(G){
   for(const r of list)if(Math.abs(x-r.b.x)<a+r.f[0]/2+.35&&Math.abs(z-r.b.z)<b+r.f[1]/2+.35)return'Something is already here';return''}
  H.valid=(k,x,z,yaw=0)=>!bad(k,x,z,yaw);
  H.startPlacing=k=>{const w=H.why(k);if(w){G.ui.toast(w+'.',{icon:k});return false}const P=G.player.pos;if(Math.hypot(P.x,P.z+40)>60){G.ui.toast('You can only build at Sunkeep.',{icon:k});return false}cancel();if(G.player.bonded)G.player.unbond();
-  const g=new THREE.Group(),b=building(k,1),m=new THREE.Mesh(merge(b.m.concat(b.d)),gm),f=FOOT[k],pl=new THREE.Mesh(new THREE.PlaneGeometry(f[0],f[1]).rotateX(-Math.PI/2),pm),gr=new THREE.GridHelper(20,10,'#ffffff','#ffffff');gr.material.dispose();gr.material=lm;pl.position.y=.1;m.position.y=.04;g.add(m,pl);G.scene.add(g,gr);
+  const g=new THREE.Group(),b=building(k,1),m=new THREE.Mesh(merge(b.near()),gm),f=FOOT[k],pl=new THREE.Mesh(new THREE.PlaneGeometry(f[0],f[1]).rotateX(-Math.PI/2),pm),gr=new THREE.GridHelper(20,10,'#ffffff','#ffffff');gr.material.dispose();gr.material=lm;pl.position.y=.1;m.position.y=.04;g.add(m,pl);G.scene.add(g,gr);
   ghost={k,g,gr,m,yaw:Math.round((G.player.camYaw)/(Math.PI/2))*Math.PI/2,x:1e9,z:0,err:'',d:0,say:0};H.placing=k;G.setMode('build');const c=G.input.device;G.ui.toast(c==='touch'?'Walk to move it. Tap BUILD to build it.':'Walk to move it. ACT builds, SWAP turns it, SNEAK stops.',{icon:k});return true};
  function cancel(){if(!ghost)return;const{g,gr}=ghost;G.scene.remove(g,gr);g.traverse(o=>o.geometry&&o.geometry.dispose());gr.geometry.dispose();ghost=null;H.placing=null}
  H.cancelPlacing=()=>{cancel();if(G.mode==='build')G.setMode('play')};H.turn=()=>{if(ghost){ghost.yaw+=Math.PI/2;ghost.x=1e9;G.audio.play('tick')}};
@@ -129,12 +129,13 @@ export function createHome(G){
  {let a=null;I.add({pos:()=>a&&a.pos,r:2.1,label:()=>'Pet '+(a.b.nick||a.b.sp),when:()=>!!(a=crew.nearest(G.player.pos,2.1)),fn:()=>crew.pet(a)})}
  /* ---- time ---- */
  G.on('newgame',load);G.on('loaded',()=>{load();const D=d().home;if(D.at){autoJobs();const away=clamp((Date.now()-D.at)/1000,0,6*3600);if(away>60)produce(away*.3)}});G.on('saving',D=>{D.home.at=Date.now()});
- H.crew=crew;let lvT=0;setKeep(1);merged();
+ H.crew=crew;let lvT=0,vis=0;setKeep(1);merged();
  H.update=dt=>{const P=G.player.pos,far=Math.hypot(G.camera.position.x,G.camera.position.z+40);NIGHT.uT.value=G.time;
   const h=G.sky.hour,n=clamp(h<12?(6.7-h)/1.4:(h-17.6)/1.5,0,1);NIGHT.uN.value=n;NIGHT.uS.value=(G.renderer.domElement.height||600)/(2*Math.tan(G.camera.fov*Math.PI/360));keep.uL.value=built.uL.value=G.save.d.sigils.length;
   lantern.update(dt);keep.near();built.near();nearT=far<120;const live=G.mode==='play'||G.mode==='build'||G.mode==='talk'||G.mode==='menu';
   fire.visible=far<220;if(fire.visible){fire.scale.set(1+Math.sin(G.time*9)*.07,1+Math.sin(G.time*12.7)*.13,1+Math.cos(G.time*8)*.07);fire.rotation.y=G.time*1.5}
-  if(G.mode!=='title'){tick-=dt;if(tick<=0){tick=.5;if(G.mode!=='menu')produce(.5);autoJobs();if(nearT){let k='';for(const r of list)if(!r.con&&BASE_RATE[r.b.k])k+=r.b.k[0]+(r.b.k==='plot'?Math.round((r.b.store||0)*2):Math.floor(r.b.store||0));k+='#'+list.length;if(k!==stock){stock=k;drawStock()}}}
+  if(G.mode!=='title'){if(nearT&&(vis-=dt)<=0){vis=.15;/* crops and piles behind you are not drawn */const c=G.camera,m=c.matrixWorld.elements,fx=-m[8],fz=-m[10],fl=Math.hypot(fx,fz)||1;let ch=false;for(const r of list){const dx=r.b.x-c.position.x,dz=r.b.z-c.position.z,q=Math.hypot(dx,dz),o=q>13&&(dx*fx+dz*fz)/(q*fl)<.45&&Math.abs(m[9])<.8;if(o!==!!r.out){r.out=o;ch=true}}if(ch)drawStock()}
+   tick-=dt;if(tick<=0){tick=.5;if(G.mode!=='menu')produce(.5);autoJobs();if(nearT){let k='';for(const r of list)if(!r.con&&BASE_RATE[r.b.k])k+=r.b.k[0]+(r.b.k==='plot'?Math.round((r.b.store||0)*2):Math.floor(r.b.store||0));k+='#'+list.length;if(k!==stock){stock=k;drawStock()}}}
    if(live&&G.mode!=='menu')for(let i=sites.length-1;i>=0;i--)sites[i].tick(dt);if(ghost)placing(dt);
    lvT-=dt;if(lvT<=0){lvT=1;if(G.playing&&!(G.story&&G.story.busy)&&Math.hypot(P.x,P.z+40)<48){const g=H.goals;if(g.length&&g.every(x=>x.done))H.levelUp()}}}
   for(const m of[crops,berries,goods.wood,goods.stone,goods.ingot])m.visible=nearT&&m.count>0;

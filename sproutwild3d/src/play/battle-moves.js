@@ -12,7 +12,7 @@ export function createMoves(C){const T=C.T,h=(x,z)=>C.h(x,z),them=c=>c.side==='t
  const col=mv=>mv.m.t<0?'#fff0d0':TYPES[mv.m.t].c,B=(k,x,y,z,o)=>C.fx('burst',k,C.v(x,y,z),o),burstOf=mv=>['fire','rock','water','spark','leaf','star'][mv.m.t]||'dust';
  const wind=(c,mv)=>them(c)?clamp((WIND[mv.id]||.8)*(mv.strong?1.2:1)*(c.windK||1),.6,1.1):mv.strong?.42:.14;
  /* wait t seconds while a foe's shape follows its target, then holds still for the last .36 s */
- function*track(c,t,s,time,follow){let left=time,n=0;while(left>0){const dt=yield 0;left-=dt;if(left>.32&&!(n++&1)&&C.ok(t)){if(follow==='none')continue;if(follow==='at'){const b=C.body(t);s.x=b.x;s.z=b.z}else{const a=C.body(c);s.x=a.x;s.z=a.z;s.yaw=aim(c,t);c.yaw=s.yaw}T.redrape(s)}}}
+ function*track(c,t,s,time,follow){let left=time,n=0;while(left>0){const dt=yield 0;left-=dt;if(left>.32&&!(n++&1)&&C.ok(t)){if(follow==='none')continue;const b=C.ahead(t);if(follow==='at'){s.x=b.x;s.z=b.z}else{const a=C.body(c);s.x=a.x;s.z=a.z;s.yaw=Math.atan2(b.x-a.x,b.z-a.z);c.yaw=s.yaw}T.redrape(s)}}}
  function*ready(c,t,mv,s,follow,early=0){const w=wind(c,mv);c.yaw=aim(c,t);C.anim(c,'windup');C.snd(mv.strong?'charge':'windup',C.body(c),.6);if(them(c)){C.threat(c,s,w);yield*track(c,t,s,w-early,follow)}else{let k=w;while(k>0){k-=yield 0;if(C.ok(t))c.yaw=aim(c,t)}if(mv.strong)C.fx('ring',C.v(C.body(c).x,C.body(c).y+.1,C.body(c).z),{color:col(mv),r:1.6,t:.3})}}
  const line=(c,t,len,w)=>{const a=C.body(c);return{kind:'line',x:a.x,z:a.z,yaw:aim(c,t),len,w}},at=(t,r)=>{const b=C.body(t);return{kind:'circle',x:b.x,z:b.z,r}},self=(c,r)=>{const a=C.body(c);return{kind:'circle',x:a.x,z:a.z,r}};
  /* slide the body forward; hop: height of the arc */

@@ -1,4 +1,7 @@
 export * from './species.js';
+import {SPECIES,EVO} from './species.js';import {GROWN,LINKS} from './species-grown.js';
+for(const g of GROWN){const b=SPECIES.find(s=>s.id===g.base);SPECIES.push(Object.assign({t:b.t.slice(),catch:.1,learn:b.learn.map(l=>l.slice()),pal:Object.assign({},b.pal)},g));EVO[g.base]=g.id}
+Object.assign(EVO,LINKS);
 /* the six sprout kinds are also the six types */
 export const TYPES=[{n:'EMBER',c:'#f07830',d:'#983818',l:'#f8c070',tip:'Burns brambles. Hits hardest.'},{n:'PEB',c:'#98a0b0',d:'#4c5466',l:'#dce2ea',tip:'Breaks rock. Carries double.'},{n:'DEW',c:'#48a0f0',d:'#2050a8',l:'#b0e0f8',tip:'Floats. Waters the garden.'},
  {n:'ZIP',c:'#f0d020',d:'#806008',l:'#fff8a0',tip:'Fastest thrower and runner.'},{n:'LEAF',c:'#58c048',d:'#286028',l:'#b0f090',tip:'Clears thorns. Best gardener.'},{n:'LUCKY',c:'#f078c0',d:'#902868',l:'#ffc8e8',tip:'Finds extra of everything.'}];
