@@ -67,7 +67,7 @@ export function makeCamera(game, P, s, C) {
     }
   }
   V.line = line; V.T = { get solid() { return T[0]; }, get thin() { return T[1]; } }; V.slight = slight;
-  bus.on('world.loaded', () => { slight.length = 0; const S = world.solids; for (let i = 0; i < S.n; i++) slight[i] = S.d[i * 9 + 3] <= 0.14 || S.d[i * 9 + 5] <= 0.14 || S.d[i * 9 + 4] - S.d[i * 9 + 1] <= 0.22; });
+  bus.on('world.loaded', () => { slight.length = 0; const S = world.solids; for (let i = 0; i < S.n; i++) slight[i] = S.d[i * 9 + 3] <= 0.14 || S.d[i * 9 + 5] <= 0.14 || S.d[i * 9 + 4] - S.d[i * 9 + 1] <= 0.12; });
   /* ray: from the shoulder o, back along yaw A[0] and pitch A[1], as far as A[2]. The answer is T[2] */
   function ray() { const yaw = A[0], pitch = A[1], cp = Math.cos(pitch), far = A[2] + GAP; Q[0] = o.x; Q[1] = o.y; Q[2] = o.z; Q[3] = -Math.sin(yaw) * cp; Q[4] = Math.sin(pitch); Q[5] = -Math.cos(yaw) * cp; Q[6] = far; cast(); T[2] = (N.stuck > 0 ? Math.min(T[0], T[1]) : T[0]) - GAP; }
   const clear = (yaw, pitch) => { const far = A[2] = V.want; A[0] = yaw; A[1] = pitch; ray(); let d = T[2]; const w = CONE / far, h = w * 0.62; for (let i = 0; i < 4 && d > 0; i++) { A[0] = yaw + (i & 1 ? w : -w); A[1] = pitch + (i & 2 ? h : -h); ray(); if (T[2] < d) d = T[2]; } return d > 0 ? d : 0; };
@@ -135,8 +135,8 @@ export function makeCamera(game, P, s, C) {
   }
   /* and what will be, where he is about to be */
   function ahead(dt) {
-    const v = E.v; N.spin = first ? 0 : toward(N.spin, turnTo(V.pyaw, V.yaw) / dt, 12, dt); if (v < 1.2 && Math.abs(N.spin) < 0.8) return; const hx = o.x, hz = o.z, ux = v > 0.1 ? b.vx / v : 0, uz = v > 0.1 ? b.vz / v : 0;
-    for (let i = 0; i < 4; i++) { const t = 0.07 + i * 0.08, far = v * t, yw = V.yaw + Math.max(-0.7, Math.min(0.7, N.spin * t)); if (far > 0.05) { Q[0] = hx; Q[1] = o.y; Q[2] = hz; Q[3] = ux; Q[4] = 0; Q[5] = uz; Q[6] = far + 0.2; cast(); if (T[0] < far + 0.2) break; } o.x = hx + ux * far + (E.cy - Math.cos(yw)) * V.side; o.z = hz + uz * far + (Math.sin(yw) - E.sy) * V.side; A[0] = yw; A[1] = E.pt; softer(0.08 + i * 0.2); } o.x = hx; o.z = hz;
+    const v = E.v; N.spin = first ? 0 : toward(N.spin, turnTo(V.pyaw, V.yaw) / dt, 12, dt); const drop = b.state === 'fall' ? b.vy : 0; if (v < 1.2 && Math.abs(N.spin) < 0.8 && drop > -2) return; const hx = o.x, hz = o.z, hy = o.y, ux = v > 0.1 ? b.vx / v : 0, uz = v > 0.1 ? b.vz / v : 0;
+    for (let i = 0; i < 4; i++) { const t = 0.07 + i * 0.08, far = v * t, yw = V.yaw + Math.max(-0.7, Math.min(0.7, N.spin * t)); if (far > 0.05) { Q[0] = hx; Q[1] = hy; Q[2] = hz; Q[3] = ux; Q[4] = 0; Q[5] = uz; Q[6] = far + 0.2; cast(); if (T[0] < far + 0.2) break; } o.x = hx + ux * far + (E.cy - Math.cos(yw)) * V.side; o.z = hz + uz * far + (Math.sin(yw) - E.sy) * V.side; o.y = hy + drop * t - (drop ? 10 * t * t : 0); A[0] = yw; A[1] = E.pt; softer(0.08 + i * 0.2); } o.x = hx; o.z = hz; o.y = hy;
   }
   /* so: this far back. In quickly, out slowly, never through anything, never under the road */
   function come(dt) {
