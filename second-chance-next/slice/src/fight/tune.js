@@ -3,16 +3,16 @@
 export const DEZ = {
   health: 100, reach: 1.42, reachWide: 1.95,
   /* land: when the fist arrives. next: when another press is listened to. over: back to guard */
-  blows: [{ wind: 'windup_jab', hit: 'punch_jab', land: 0.1, next: 0.2, over: 0.36, hurt: 1, stop: 3, shake: 0.18, push: 0.12 },
-    { wind: 'windup_cross', hit: 'punch_cross', land: 0.14, next: 0.27, over: 0.45, hurt: 1.3, stop: 4, shake: 0.24, push: 0.18 },
-    { wind: 'windup_hook', hit: 'punch_hook', land: 0.17, next: 0.46, over: 0.58, hurt: 2.2, stop: 7, shake: 0.36, push: 0.55 }],
-  counter: { wind: 'windup_counter', hit: 'punch_counter', land: 0.13, next: 0.42, over: 0.55, hurt: 6.5, stop: 10, shake: 0.55, push: 0.8 },
+  blows: [{ wind: 'd_wind_jab', hit: 'd_jab', land: 0.1, next: 0.2, over: 0.36, hurt: 1, stop: 3, shake: 0.18, push: 0.12 },
+    { wind: 'd_wind_cross', hit: 'd_cross', land: 0.14, next: 0.27, over: 0.45, hurt: 1.3, stop: 4, shake: 0.24, push: 0.18 },
+    { wind: 'd_wind_hook', hit: 'd_hook', land: 0.17, next: 0.46, over: 0.58, hurt: 2.2, stop: 7, shake: 0.36, push: 0.55 }],
+  counter: { wind: 'd_wind_counter', hit: 'd_counter', land: 0.13, next: 0.42, over: 0.55, hurt: 6.5, stop: 10, shake: 0.55, push: 0.8 },
   string: 0.7,            /* this long without a blow and the string starts again */
   step: { time: 0.28, far: 1.45, early: 0.34 },    /* begun no more than "early" before his fist arrives, it goes under the arm */
   watched: 0.4,         /* what the good blows are worth while his friend is looking: he shouts, and he rides it */
   counterFor: 1.0, unseen: 5, blocked: 0.34,
   grab: { reach: 1.3, time: 0.17, miss: 0.42, hold: 1.25 }, shove: 6.4, bottle: { wind: 0.3, fly: 0.34, far: 11, hurt: 6 },
-  quiet: 1.45,            /* the most he does with "attend" held. Nobody hears it */
+  quiet: 0.6,             /* how much of his squared-up pace, with "attend" held and nobody looking. Nobody hears it */
   mend: 5, mendAfter: 1.6, mercy: 0.55, down: 2.4
 };
 export const KIND = {
