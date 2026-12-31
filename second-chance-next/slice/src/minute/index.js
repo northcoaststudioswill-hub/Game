@@ -26,7 +26,7 @@ export function install(game) {
   const { input, layers, render, world, people, player, cam, bus, content, data } = game; let M = null, all = {}, st = null, over = 0, busy = false, eyes = null, wantEyes = null, inside = 0, go = -1, tick = 0, stood = 0, heardAt = 0, heardN = 0, lastNear = null, asked = 0, told = {}, visits = 0, read = null, holding = 0, wore = 0, printing = false, view = null, still = 0, scrawl = null, hush = 0, squint = 1;
   const hear = makeHear(game), props = makeProps(game), W = (id, fb) => { const t = data.line(id); return t === id ? fb ?? '' : t; }, extra = () => (content.minute_props || {})[M.def.id] || {}, me = { x: 0, y: 0, z: 0 };
   const N = {
-    model: null, look: 0, progress: 0, near: null, lid: 0, hear, get reading() { return !!read; }, get eyesOf() { return eyes; }, get inside() { return inside; }, get may() { return !!M && may(); }, get read() { return read; }, get stage() { return st; },
+    model: null, look: 0, progress: 0, near: null, lid: 0, hear, get reading() { return !!read; }, get eyesOf() { return eyes; }, get inside() { return inside; }, get may() { return !!M && may(); }, get read() { return read; }, get stage() { return st; }, get printing() { return printing; },
     load(id) { const def = content.minutes[id]; if (!def) throw new Error('no minute ' + id); def.id = id; for (const p in def.poses || {}) people.addPose(p, def.poses[p]); const x = ((content.minute_props || {})[id] || {}).poses; for (const p in x || {}) people.addPose(p, x[p]); N.model = M = all[id] ||= makeMinute(game, def); },
     win(id) { if (M) M.win(id); }, state: () => { if (!M) return null; const s = M.save(); delete s.side; delete s.known; delete s.where; return { id: M.def.id, look: Math.round(N.look * 100) / 100, near: N.near, eyes, reading: !!read, said: hear.now ? hear.now.text : '', ...s }; }, entry: () => M && M.entry(),
     enter() {
@@ -37,7 +37,7 @@ export function install(game) {
       if (busy || layers.now !== 'minute') return; busy = true; if (read) shutBook(); wantEyes = null; N.eyes(null); hear.hush(); go = 0; game.sound.play('minute.fall'); if (M.S.entered && !told.entered) { told.entered = 1; bus.emit('minute.entered', M.def.id); }
       game.flow.dip(() => { strike(); shade(true); layers.set('tonight'); game.mode.pop('minute'); cam.use('street'); render.look.exposure = 1; game.worldScale = 1; busy = false; bus.emit('minute.out'); }, 0.42, 0.5);
     },
-    eyes(id) { if (id === eyes) return; const was = eyes; eyes = id; if (id) { const l = M.light(id); gaze.l = l; gaze.x = gaze.y = 0; cam.use('witness', 0); player.hold('eyes'); me0(false); const e = l.eye, t = l.look, d = Math.hypot(t[0] - e[0], t[1] - e[1], t[2] - e[2]); squint = Math.min(1, Math.pow(world.ray(e[0], e[1], e[2], (t[0] - e[0]) / d, (t[1] - e[1]) / d, (t[2] - e[2]) / d, 9) / 9, 2.8)); if (st) st.drops.wear(e[0], e[2], e[1] - 0.6, e[1] + 0.6, 0.8); /* a thing close to his eyes is bright: they get used to it */ } else if (was) { if (layers.now === 'minute') cam.use('minute', 0); player.release('eyes'); me0(true); squint = 1; } glints(); if (st) show(); },
+    eyes(id) { if (id === eyes) return; const was = eyes; eyes = id; if (id) { const l = M.light(id); gaze.l = l; gaze.x = gaze.y = 0; cam.use('witness', 0); player.hold('eyes'); me0(false); const e = l.eye, t = l.look, d = Math.hypot(t[0] - e[0], t[1] - e[1], t[2] - e[2]); squint = Math.min(1, Math.pow(world.ray(e[0], e[1], e[2], (t[0] - e[0]) / d, (t[1] - e[1]) / d, (t[2] - e[2]) / d, 9) / 9, 1.1)); if (st) st.drops.wear(e[0], e[2], e[1] - 0.6, e[1] + 0.6, 0.8); /* a thing close to his eyes is bright: they get used to it */ } else if (was) { if (layers.now === 'minute') cam.use('minute', 0); player.release('eyes'); me0(true); squint = 1; } glints(); if (st) show(); },
     /* the clerk writes it down. If nothing has been put out yet, or too much has, he says so. He never says which */
     sign() {
       if (!M || M.S.entered) return; const no = M.lacks(); if (M.ready()) { M.enter(true); open(); return; }
@@ -78,7 +78,7 @@ export function install(game) {
   function street(dt) {
     const b = player.body; inside += dt; tick++; me.x = b.x; me.y = b.y; me.z = b.z; if (go >= 0) { go += dt; st.drops.fall(go); return; }
     hear.fixed(dt); write(dt); lights(dt); if (scrawl) scribble(dt); if (hush > 0 && ((hush -= dt) <= 0 || (hush < 1 && (input.x || input.y)))) { hush = 0; cam.use('minute', 0.5); me0(true); player.release('chalk'); } clerk(dt); still = Math.abs(b.vx) + Math.abs(b.vz) < 0.05 ? still + dt : 0;
-    if (!eyes) { st.drops.around(b.x, b.z); if (still < 0.2) { const n = st.drops.wear(b.x, b.z, b.y - 0.1, b.y + 1.86, 0.34); if (n && inside > wore) { wore = inside + 0.07; game.sound.play('minute.drop', AT(b, 0.6)); } } const v = cam.view; st.drops.wear(v.x, v.z, v.y - 0.34, v.y + 0.34, 0.42); }
+    if (!eyes) { st.drops.around(b.x, b.z); if (still < 0.2) { const n = st.drops.wear(b.x, b.z, b.y - 0.1, b.y + 1.86, 0.34); if (n && inside > wore) { wore = inside + 0.07; game.sound.play('minute.drop', AT(b, 0.6)); } } const v = cam.view; st.drops.wear(v.x, v.z, v.y - 0.36, v.y + 0.36, 0.44); }
     if (tick % 6 === 0 && !eyes) near(b);
     /* lids: his close, and it is somebody else who opens them */
     const free = game.mode.is('minute') && !read && !busy && hush <= 0; wantEyes = free && N.near && input.held('eyes') ? N.near : null; if (wantEyes !== eyes) { N.lid = Math.min(1, N.lid + dt / 0.1); if (N.lid >= 1) { N.eyes(wantEyes); game.sound.play('minute.lids'); } } else if (N.lid > 0) N.lid = Math.max(0, N.lid - dt / 0.22);
@@ -182,7 +182,7 @@ export function install(game) {
   function lamp(l, k = 1) { return { layer: 'minute', at: l.eye, aim: l.look, angle: (l.cone || 40) / 2, color: l.color || '#eef2ff', power: 42 * k, range: (l.reach || 14) * 1.2, also: (l.also || []).map(a => ({ look: a.look, cone: a.cone, reach: (a.reach || 14) * 1.2 })), pool: l.pool, through: l.through && l.through.length ? l.through : undefined, edge: 'hard', shadow: true, level: 0 }; }
   function relamp() {
     render.clearLamps('minute'); for (const a of st.lights) { a.lamps.length = 0; a.lamps.push('w:' + a.id); render.addLamp({ id: 'w:' + a.id, ...lamp(a.l) }); a.drawn = -1; }
-    if (st.clerk && st.clerk.lit) { const m = st.clerk.f.mover; render.addLamp({ id: 'w:clerk', layer: 'minute', at: [m.x + 0.1, m.y + 0.78, m.z + 0.62], aim: [m.x, m.y + 1.6, m.z - 0.1], angle: 62, color: '#eef2ff', power: 5, range: 3.2, level: 1 }); }
+    if (st.clerk && st.clerk.lit) { const m = st.clerk.f.mover; render.addLamp({ id: 'w:clerk', layer: 'minute', at: [m.x + 0.1, m.y + 0.78, m.z + 0.62], aim: [m.x, m.y + 1.6, m.z - 0.1], angle: 62, color: '#eef2ff', power: 15, range: 3.6, level: 1 }); }
   }
   /* one person, or one light's worth of rain (each drop is asked about every wall, once), in a step while the road clears, so the picture does not stop */
   function work(n) { while (n-- > 0 && st && st.jobs.length) st.jobs.shift()(); if (st) show(); }
