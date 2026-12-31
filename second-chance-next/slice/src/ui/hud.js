@@ -2,16 +2,13 @@
 import { el, html, off, key } from './dom.js';
 const UP = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 13.4 9H9.6v5.5H6.4V9H2.6z" fill="currentColor"/></svg>', SHOW = 3.2;
 export function makeHud(game, U) {
-  const { bus, input, data, settings } = game, L = data.line, lab = el('div', 'lab hid', U.layer('world')), caps = el('div', 'caps', U.layer('hud')), hp = el('div', 'health', U.layer('hud')), lost = el('i', 'lost', hp), left = el('i', '', hp); let now = null, tall = 1.15, k = -1, seen = 0, hpWas = -1, up = false, tick = 0, edged = [], labOn = false; const said = [], recent = {};
+  const { bus, input, data, settings } = game, L = data.line, lab = el('div', 'lab hid', U.layer('world')), caps = el('div', 'caps', U.layer('hud')), hp = el('div', 'health', U.layer('hud')), lost = el('i', 'lost', hp), left = el('i', '', hp); let now = null, tall = 1.15, k = -1, seen = 0, hpWas = -1, up = false, tick = 0, edged = [], labOn = false; const said = [];
   /* "Talk to Otis", "Climb the ladder". The verb is what the button does; the rest is what you are looking at */
   function label(b) { now = b; if (!b) return; tall = /^(talk:|m:)/.test(b.id || '') ? 2.05 : 1.15; lab.replaceChildren(); const q = key(input, 'use'); if (q) lab.append(q); const v = b.verb || '', t = b.label || '', s = el('span', '', lab); if (v === 'Talk' && t) s.append(L('talk_to').replace('{who}', t)); else { s.append(v || t); if (v && t) { el('em', '', s, ' ' + t); } } }
   bus.on('act.focus', label);
   const swing = () => { seen = SHOW; }; for (const e of ['fight.windup', 'fight.struck', 'fight.grabbed']) bus.on(e, swing); bus.on('fight.end', () => { seen = Math.min(seen, 1); });
-  bus.on('sound.cue', (n, o) => {
-    if (!settings.get('captions')) return; const c = game.sound.cues && game.sound.cues[n]; if (!c || !c.caption) return; if (recent[n] > game.t) return; recent[n] = game.t + 1.6; const p = o && o.at, v = game.cam.view, y = game.player.view ? game.player.view.yaw : 0; const e = el('div'); 
-    if (p && v) { const dx = p.x - v.x, dz = p.z - v.z, s = Math.sin(y), q = Math.cos(y), ahead = dx * s + dz * q, right = dz * s - dx * q; if (dx * dx + dz * dz > 6) html(UP, e).style.transform = `rotate(${Math.round(Math.atan2(right, ahead) * 180 / Math.PI)}deg)`; }
-    e.append(c.caption[0].toUpperCase() + c.caption.slice(1)); caps.append(e); said.push({ e, t: 2.2 }); while (said.length > 3) said.shift().e.remove();
-  });
+  /* only what could be heard from where he stands: the sound department decides, and says from which side */
+  bus.on('sound.caption', q => { const e = el('div'); if (q.placed) html(UP, e).style.transform = `rotate(${Math.round(q.turn * 360)}deg)`; e.append(q.text[0].toUpperCase() + q.text.slice(1)); caps.append(e); said.push({ e, t: 2.6 }); while (said.length > 3) said.shift().e.remove(); });
   return {
     fixed(dt) { for (let i = said.length - 1; i >= 0; i--) if ((said[i].t -= dt) <= 0) { said[i].e.remove(); said.splice(i, 1); } if (seen > 0) seen -= dt; },
     size() { if (now) label(now); },

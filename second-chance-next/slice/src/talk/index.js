@@ -1,5 +1,5 @@
 /* TALK: what is said, by whom, who the camera is on, what their hands do, and the four things you can do about it.
-   Owner: the engineer of conversations. The words are in src/data/script (the links in content/ are how the loader finds them today).
+   Owner: the engineer of conversations. The words are in src/data/script.
    ---------------------------------------------------------------------------------------------------------------
    CONTRACT
    FACE TO FACE. Mode 'talk'; the player's body is held; rig 'talk' has the camera. Talk waits for ever.
@@ -26,9 +26,9 @@
      talk.say(who, text, seconds)            the same, from anybody. talk.hushed = true: nothing is said in passing and nobody calls (a staged moment)
    Emits: talk.begin(id), talk.node(id, node), talk.line(line), talk.choose(options), talk.hold(on), talk.answer(id, verb, card), talk.end(id)
           radio.begin(id), radio.line(line), radio.choose(options), radio.answer(id, verb), radio.end(id, cut), radio.ask(asking | null), radio.rest(spot | null), talk.bark(who, text, line)
-   Draws its own words (panel.js) until the interface says it does: ui.draws = { talk: true, radio: true }.
+   The interface draws all of it (src/ui/talk.js).
    Saves: which passing remarks have been made tonight. A talk is either finished or starts again. */
-import { makeTalk } from './model.js'; import { makeShots } from './shots.js'; import { makeProps } from './props.js'; import { makeMove } from './move.js'; import { makeWhere } from './where.js'; import { makeMoments } from './moments.js'; import { makePanel } from './panel.js'; import { turnTo } from '../core/game.js';
+import { makeTalk } from './model.js'; import { makeShots } from './shots.js'; import { makeProps } from './props.js'; import { makeMove } from './move.js'; import { makeWhere } from './where.js'; import { makeMoments } from './moments.js'; import { turnTo } from '../core/game.js';
 export const HOLD = 0.75, GUARD = 0.35, ENOUGH = 0.55;
 export function install(game) {
   const { input, bus, cam, player, people, content } = game, shots = makeShots(game), props = makeProps(game), move = makeMove(game, props), where = makeWhere(game); move.where = where.talk;
@@ -68,8 +68,7 @@ export function install(game) {
     },
     /* choose a card for "show" */
     pick() { if (T && T.choosing && T.options.includes('show')) { K.picking = { i: 0, cards: game.store.cards() }; bus.emit('talk.pick', 0); } },
-    frame() { if (panel) panel.frame(); },
-    reset() { T = null; met = null; cast = {}; walkers = []; K.picking = null; holding = 0; passing.t = 0; K.hushed = false; props.clear(); move.reset(); remarks.clear(); moments.reset(); if (panel) panel.reset(); }
+    reset() { T = null; met = null; cast = {}; walkers = []; K.picking = null; holding = 0; passing.t = 0; K.hushed = false; props.clear(); move.reset(); remarks.clear(); moments.reset(); }
   };
   const who = id => id === 'dez' ? player.figure : id ? cast[id] || people.get(id) : null;
   const moments = makeMoments(game, q => {
@@ -97,7 +96,6 @@ export function install(game) {
   bus.on('player.arrived', () => { arriving = 0; });
   /* people who cross the room as it begins: Teddy finds somewhere to sit */
   function step(dt) { for (let i = 0; i < walkers.length; i++) { const q = walkers[i]; if (q.done) continue; const m = placeOf(q.w.at), b = q.f.mover, dx = m.x - b.x, dz = m.z - b.z, d = Math.hypot(dx, dz), v = 2.7; if (d < 0.06) { q.done = true; b.x = m.x; b.z = m.z; b.y = m.y; b.yaw = m.yaw; q.f.speed = 0; first(q.w.pose || 'idle', n => q.f.pose(n)); continue; } const s = Math.min(d, v * dt); b.x += dx / d * s; b.z += dz / d * s; b.y += (m.y - b.y) * Math.min(1, dt * 8); b.yaw += turnTo(b.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 10); q.f.speed = v; q.f.pose('walk'); } }
-  const panel = game.headless ? null : makePanel(game, K);
   game.rules.effect('talk', ['talks', '?'], (id, w) => K.start(id, { with: w })); game.rules.effect('call', ['talks', '?'], (id, n) => K.call(id, { now: n === 'now' })); game.rules.effect('hush', ['?'], v => { K.hushed = v !== '0'; });
   game.saves.part('talk', { save: () => [...remarks], load(o) { for (const v of o || []) remarks.add(v); }, reset() {} });
   return K;

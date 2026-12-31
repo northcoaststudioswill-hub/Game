@@ -1,10 +1,10 @@
 {
-  "_note": "Friday. Where everybody is, and what has to be true for them to be there. The first entry of an id whose 'when' holds is where he is; he changes place only while nobody is looking.",
+  "_note": "Friday. Where everybody is, and what has to be true for them to be there. The first entry of an id whose 'when' holds is where he is; he changes place only while nobody is looking. The two men at the satchel are there from the moment Dez opens his eyes: he is looking straight up that end of the alley, so there is no later moment at which they could come and not be seen to.",
   "night": "friday",
   "map": "ferry",
   "people": [
-    {"cast": "heavy", "at": "satchel_1", "yaw": 60, "pose": "crouch", "hands": "work", "when": "signed !fought", "block": 0},
-    {"cast": "heavy_b", "at": "satchel_2", "yaw": -60, "hands": "work", "when": "signed !fought", "block": 0},
+    {"cast": "heavy", "at": "satchel_1", "yaw": 60, "pose": "crouch", "hands": "work", "when": "r_goat !fought", "block": 0},
+    {"cast": "heavy_b", "at": "satchel_2", "yaw": -60, "hands": "work", "when": "r_goat !fought", "block": 0},
     {
       "cast": "otis",
       "at": "step",

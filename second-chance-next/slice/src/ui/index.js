@@ -13,7 +13,7 @@
                           Never under 26 on a television with a pad, 18 at a desk, 16 on a phone at the smallest step. Size everything in em
      ui.draws             { talk, radio, pages }: what this department draws for the others
      ui.coat()            opens the coat: what he carries, what people told him, tonight's question. Emits coat.look(card id) for each thing the player has looked at
-     ui.state()           what is on screen, as words. Works in Node: the menu and note are plain data first and drawn second. menu.beside: See, Hear, Reach, Pace, next to Start
+     ui.state()           what is on screen, as words. Works in Node: the menu and note are plain data first and drawn second. menu.beside: Display, Sound, Controls, Comfort, next to Start
    Settings it adds: bright 0.8..1.75, flash full | soft, fight 1..0.45 (how fast a fight goes, everybody in it), plate dark | solid | none (behind what is said). It carries out edges and captions too
    Classes anybody may use: .key (a button as it looks in your hand: dom.js), .slip (a thing you can do), .tape inside .say (a thing somebody says), .lab (a label on a thing)
    THE RULE OF THE LOOK: white paper is yours, what you can do or have written down. White on black is the world's. What you have picked turns into the paper.
@@ -65,8 +65,7 @@ export function install(game) {
   bus.on('save.ok', r => { kept = pages.fill(L('kept'), { place: r.label }); keptT = 2.6; told = false; draw(); }); bus.on('save.failed', r => { if (told) { kept = L('not_kept'); keptT = 2.6; draw(); } else { told = true; U.note(L('save_' + r.why), 1, 'bad'); } });
   /* offered once more, once, to somebody who has just been knocked flat: that a fight can go slower. It is never called easier */
   let offered = false; bus.on('flow.up', () => { if (offered || settings.get('fight') < 1) return; offered = true; U.note(L('pace_again'), 7); });
-  /* a slower fight: fewer steps for each second that passes, so everybody in it slows together and nothing else about it changes */
-  { const loop = () => game.loop; let wrapped = false; bus.on('fight.begin', () => { if (wrapped || !loop()) return; wrapped = true; const plain = game.loop.advance; game.loop.advance = real => plain(game.mode.is('fight') ? real * settings.get('fight') : real); }); }
+  const pace = () => { if (game.loop) game.loop.speed = game.mode.is('fight') ? settings.get('fight') : 1; }; bus.on('mode', pace); bus.on('settings.change', pace);
   if (head) return U;
 
   /* ---------- the page */

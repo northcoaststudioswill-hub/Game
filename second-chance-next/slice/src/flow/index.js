@@ -21,9 +21,9 @@
      content/nights/<id>.json  { quest, first, saves: { step: line id }, opening: {}, print: {}, acts: [{ id, on, arg, when, near, r, y, wait, do: [], again }] }: what sets what off
    Emits: flow.checkpoint(id), flow.step(quest, step), flow.beat(id), flow.beat_end(id), flow.say(who, text, step), flow.hush, flow.pause(on), flow.ask_nell(step), flow.title(on), flow.title_gone, flow.front({ over, fresh } | null),
           flow.stick, flow.grab(on), flow.loose, flow.shot(n), flow.opening(stage), flow.page(page | null), flow.turn, flow.fall(why), flow.up(why), flow.look(place | null), other.step(place, n), coat.look(card)
-   Draws its own pages (pages.js) until the interface says it does: ui.draws = { pages: true }.
+   The interface draws all of it (src/ui).
    Saves: the night, the quest and the step, and what has been set off. */
-import { makeStage } from './stage.js'; import { makeLooks } from './looks.js'; import { makeFall } from './fall.js'; import { makeOpening } from './opening.js'; import { makeEnding } from './ending.js'; import { makePages } from './pages.js';
+import { makeStage } from './stage.js'; import { makeLooks } from './looks.js'; import { makeFall } from './fall.js'; import { makeOpening } from './opening.js'; import { makeEnding } from './ending.js';
 export function install(game) {
   const { bus, rules, content, input, saves, render, layers, cam, player, world, talk } = game, C = kind => content[kind] || {}, L = game.data.line; let q = null, qi = 0, base = 0, beat = null, bi = 0, bt = 0, dip = null, dipping = false, want = null, here = null, N = null, acts = [], fired = new Set(), wide = 0, front = false, first = false, stray = 0;
   const F = {
@@ -89,9 +89,9 @@ export function install(game) {
   rules.fact('brawling', () => !!game.fight.on); rules.fact('combat', id => !!C('fights')[id]);
   bus.on('fight.end', id => { if (id === 'satchel_men') for (const f of ['f0', 'f1']) F.stage.leave(f); });
   rules.effect('save', ['?'], l => F.save(l)); rules.effect('beat', ['beats'], id => F.beat(id)); rules.effect('quest', ['?'], s => F.quest(...s.split('.'))); rules.effect('goto', ['checkpoints'], id => F.dip(() => F.goto(id))); rules.effect('unset', ['?'], id => { fired.delete(id); });
-  bus.on('minute.out', () => { if (!F.staging) F.save(L('at_rain')); }); bus.on('minute.entered', () => F.save(L('at_entered'))); bus.on('fight.end', (id, won) => { if (won) F.save(L('at_fight')); else if (id === 'satchel_men' && N && !F.falls.on) F.fall('fight'); }); bus.on('scene.envelope', () => { if (N) ending = 0.35; });
+  bus.on('minute.out', () => { if (!F.staging) F.save(L('at_rain')); }); bus.on('minute.entered', () => F.save(L('at_entered'))); bus.on('fight.end', (id, won) => { if (F.staging || id === 'grip') return; if (won) F.save(L('at_fight')); else if (id === 'satchel_men' && N && !F.falls.on) F.fall('fight'); }); bus.on('scene.envelope', () => { if (N) ending = 0.35; });
   let ending = 0; const plain = F.fixed; F.fixed = dt => { plain(dt); if (ending > 0 && !game.paused && !talk.now) { ending -= dt; if (ending <= 0) F.ending.begin(N.print); } };
   saves.part('flow', { save: () => ({ night: F.night, quest: q && q.id, step: q && q.steps[base] ? q.steps[base].id : null, fired: [...fired] }), load(o) { if (o.night && C('nights')[o.night]) tonight(o.night); for (const a of o.fired || []) fired.add(a); if (o.quest && C('quests')[o.quest]) F.quest(o.quest, o.step); }, reset() {} });
-  if (!game.headless) { makePages(game, F); document.addEventListener('visibilitychange', () => { if (document.hidden && q && !busy() && layers.now === 'tonight' && game.mode.is('street')) F.save(L('at_stood')); }); }
+  if (!game.headless) { document.addEventListener('visibilitychange', () => { if (document.hidden && q && !busy() && layers.now === 'tonight' && game.mode.is('street')) F.save(L('at_stood')); }); }
   return F;
 }

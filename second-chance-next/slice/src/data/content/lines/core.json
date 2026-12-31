@@ -1,10 +1,10 @@
 {
-  "save_ok": "Kept.",
-  "save_blocked": "This page is not allowed to keep your place. Copy the code before you go.",
-  "save_full": "There is no room left to keep your place. Copy the code before you go.",
-  "save_mismatch": "The page tried to keep your place and could not. Copy the code before you go.",
-  "pause": "Paused", "resume": "Go on", "again": "Back to the last kept place", "restart": "From the beginning", "copy": "Copy a save code", "copied": "Copied. Paste it somewhere safe.", "paste": "Use a save code",
-  "text": "Text size", "holds": "Holding buttons", "holds_hold": "Hold", "holds_tap": "Tap on, tap off", "sound": "Sound", "picture": "Picture", "picture_auto": "Choose for me", "picture_phone": "Light", "picture_standard": "Standard", "picture_high": "High",
-  "look": "Mouse and stick speed", "invert": "Look up and down", "invert_no": "Normal", "invert_yes": "Flipped",
+  "save_ok": "Saved.",
+  "save_blocked": "This page is not allowed to save. Copy the save code before you go.",
+  "save_full": "There is no room left to save. Copy the save code before you go.",
+  "save_mismatch": "The game tried to save here and could not. Copy the save code before you go.",
+  "pause": "Paused", "resume": "Resume", "again": "Load the last save", "restart": "Restart", "copy": "Copy a save code", "copied": "Copied. Paste it somewhere safe.", "paste": "Use a save code",
+  "text": "Text size", "holds": "Hold buttons", "holds_hold": "Hold", "holds_tap": "Tap on, tap off", "sound": "Sound", "picture": "Graphics quality", "picture_auto": "Automatic", "picture_phone": "Low", "picture_standard": "Medium", "picture_high": "High",
+  "look": "Look speed", "invert": "Look up and down", "invert_no": "Normal", "invert_yes": "Flipped",
   "press": "Press", "show": "Show", "joke": "Joke", "letlie": "Let it lie", "next": "Go on", "leave": "Leave", "putout": "Put out", "setdown": "Set down", "name": "Name", "eyes": "Through his eyes", "entered": "So entered.", "climb": "Climb", "undo": "Light it again", "enter": "Enter it"
 }

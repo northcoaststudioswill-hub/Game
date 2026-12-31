@@ -7,11 +7,11 @@ const ls = d => fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).fi
 export const walk = d => ls(d).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
 /* a place to build that nobody else is using, gone when the program ends */
 export function scratch(name) { const d = path.join(ROOT, '.cache', `${name}-${process.pid}`); process.on('exit', () => fs.rmSync(d, { recursive: true, force: true })); return d; }
-/* src/<department>/content/<kind>/<id>.json (or .js, export default). Two files may not share a kind and an id */
+/* src/<department>/content/<kind>/<id>.json (or .js, export default), and src/<department>/script/ the same way: what people say. Two files may not share a kind and an id */
 export function contentFiles(root = ROOT) {
   const out = [], seen = new Map();
-  for (const dept of DEPTS) for (const kind of ls(path.join(root, 'src', dept, 'content'))) if (kind.isDirectory()) for (const f of ls(path.join(root, 'src', dept, 'content', kind.name))) {
-    const ext = path.extname(f.name); if (ext !== '.json' && ext !== '.js') continue; const id = path.basename(f.name, ext), key = kind.name + '/' + id, file = path.join(root, 'src', dept, 'content', kind.name, f.name);
+  for (const dept of DEPTS) for (const part of ['content', 'script']) for (const kind of ls(path.join(root, 'src', dept, part))) if (kind.isDirectory() && kind.name !== 'tests') for (const f of ls(path.join(root, 'src', dept, part, kind.name))) {
+    const ext = path.extname(f.name); if (ext !== '.json' && ext !== '.js') continue; const id = path.basename(f.name, ext), key = kind.name + '/' + id, file = path.join(root, 'src', dept, part, kind.name, f.name);
     if (seen.has(key)) throw new Error(`two files are both ${key}: ${seen.get(key)} and ${file}`); seen.set(key, file); out.push({ dept, kind: kind.name, id, file });
   } return out;
 }

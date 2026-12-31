@@ -31,7 +31,7 @@ import { FEEL, BUZZ } from './feel.js'; import { makePoses } from './poses.js'; 
 export { FEEL };
 export function install(game) {
   const { input, cam, world, people, bus, act } = game, b = new Mover(); Object.assign(b, { r: 0.26, h: 1.8, vx: 0, vz: 0, vy: 0, state: 'walk', lit: 0, eyes: 1.62, aside: 0 });
-  const held = new Set(), pose = makePoses(people); let fig = null, tick = 0, walkTo = null, near = [];
+  const held = new Set(), gone = new Set(), pose = makePoses(people); let fig = null, tick = 0, walkTo = null, near = [];
   const s = { dodge: 0, again: 0, dx: 0, dz: 0, run: 0, sprint: false, skid: 0, down: 0, downMax: 1, roll: 0, rollMax: 0, plant: 0, plantK: 0, push: 0, wait: 0, teeter: 0, wx: 0, wz: 0, still: 0, blip: 0, ladder: 0, nudge: 0, ledge: false, leapt: false, near: null, side: '' };
   const palmL = { x: 0, y: 0, z: 0 }, palmR = { x: 0, y: 0, z: 0 }, PALM = { over: 0.1, shape: 'flat' }; let grip = '';
   const lean = { x: 0, z: 0, px: 0, pz: 0, r: 0, pr: 0 };
@@ -43,9 +43,11 @@ export function install(game) {
   const P = {
     body: b, FEEL, pace: 1, focus: null, get figure() { return fig; }, get posing() { return pose.now; }, get sprinting() { return s.sprint; }, doing: s, lean,
     place(at) { const m = typeof at === 'string' ? world.mark(at) : { x: at[0], y: at[1], z: at[2], yaw: at[3] || 0 }; const y = world.ground(m.x, m.z, m.y); b.place(m.x, y > -1e3 ? y : m.y, m.z, m.yaw); still(); feet.hands(''); b.vy = 0; b.state = 'walk'; C.ladder = null; V.yaw = m.yaw; V.pitch = V.home; V.snap(); if (!people.get('dez')) { fig = people.make('dez', 'tonight'); game.untrack(fig.mover); game.track(b, fig.root); fig.mover = b; fig.root.rotation.order = 'YXZ'; pose.watch(fig); if (game.layers.now) game.layers.groups[game.layers.now].add(fig.root); } fig.root.position.set(b.x, b.y, b.z); fig.root.rotation.set(0, b.yaw, 0); lean.x = lean.z = lean.px = lean.pz = 0; fig.speed = 0; fig.pose('idle'); },
+    /* somebody else has the picture and he is not in it: hide('eyes'), show('eyes') */
+    hide: w => { gone.add(w); if (fig) fig.root.visible = false; }, show: w => { gone.delete(w); }, get hidden() { return gone.size > 0; },
     hold: w => { held.add(w); still(); }, release: w => { held.delete(w); }, near: (x, z) => Math.hypot(x - b.x, z - b.z),
     go(mark, secs = 6) { const m = world.mark(mark); walkTo = { m, id: mark, t: secs, turn: 0.3 }; }, plant(secs, k = 0) { s.plant = secs; s.plantK = k; },
-    reset() { held.clear(); walkTo = null; for (const k in s) s[k] = typeof s[k] === 'number' ? 0 : typeof s[k] === 'string' ? '' : k === 'near' ? null : false; s.downMax = 1; fig = null; grip = ''; P.pace = 1; P.focus = null; b.aside = 0; C.ladder = null; near = []; V.reset(); },
+    reset() { held.clear(); gone.clear(); walkTo = null; for (const k in s) s[k] = typeof s[k] === 'number' ? 0 : typeof s[k] === 'string' ? '' : k === 'near' ? null : false; s.downMax = 1; fig = null; grip = ''; P.pace = 1; P.focus = null; b.aside = 0; C.ladder = null; near = []; V.reset(); },
     fixed(dt) {
       if (!fig) return; const M = game.mode.now, hands = M === 'street' || M === 'fight' || M === 'minute', free = held.size === 0 && hands;
       lean.px = lean.x; lean.pz = lean.z; lean.pr = lean.r; V.look(dt, hands); if (++tick % 6 === 0) b.lit = world.lit(b.x, b.y + 1.2, b.z);
@@ -62,7 +64,7 @@ export function install(game) {
     frame(alpha, real) {
       P.controls.tick(); P.touch.frame(); if (P.mouse.frame) P.mouse.frame(real || 0); if (!fig) return; const r = fig.root, x = lean.px + (lean.x - lean.px) * alpha, z = lean.pz + (lean.z - lean.pz) * alpha, o = lean.r > 0 ? lean.pr + (lean.r - lean.pr) * alpha : 0; r.rotation.x = x + o; r.rotation.z = z;
       if (o > 0) { const c = 0.46, y = c * (1 - Math.cos(o)), f = -c * Math.sin(o), a = r.rotation.y; r.position.y += y; r.position.x += Math.sin(a) * f; r.position.z += Math.cos(a) * f; }
-      const hide = V.inside; if (r.visible === hide) r.visible = !hide; 
+      const hide = V.inside || gone.size > 0; if (r.visible === hide) r.visible = !hide; 
     }
   };
   const C = makeClimb(game, P, feet), V = P.view = makeCamera(game, P, s, C);

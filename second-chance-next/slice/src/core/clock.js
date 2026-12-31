@@ -5,10 +5,10 @@ export const wall = () => (typeof performance !== 'undefined' ? performance.now(
 export function makeLoop({ fixed, frame, onFrameTime }) {
   let acc = 0, last = 0, raf = 0;
   const loop = {
-    manual: false, steps: 0, running: false,
+    manual: false, steps: 0, running: false, speed: 1, /* a slower fight: fewer steps for each second that passes, so everybody in it slows together */
     /* real seconds have passed: run the steps they are worth, then draw once */
     advance(real) {
-      acc += Math.min(real, MAX_CATCH_UP * DT); let n = 0;
+      acc += Math.min(real, MAX_CATCH_UP * DT) * loop.speed; let n = 0;
       while (acc >= DT && n < MAX_CATCH_UP) { fixed(DT); acc -= DT; n++; loop.steps++; }
       frame(acc / DT, real);
     },

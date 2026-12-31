@@ -12,7 +12,7 @@ export function makeStage(game) {
   const want = id => { for (let i = 0; i < list.length; i++) if (list[i].id === id && rules.test(list[i].when)) return list[i]; return null; };
   function put(p) {
     const f = people.make(p.cast, 'tonight', typeof p.at === 'string' ? p.at : [p.at[0], p.at[1], p.at[2], (p.at[3] || 0) * Math.PI / 180], p.id); f.entry = p; if (p.yaw !== undefined) f.place(f.mover.x, f.mover.y, f.mover.z, p.yaw * Math.PI / 180); if (p.pose) f.pose(p.pose); f.rest = p.hands || 'none'; f.hands(f.rest); rules.run(p.enter);
-    if (p.talk) act.add({ id: 'talk:' + p.id, at: () => f.mover, r: p.r || 2, label: p.label, verb: p.verb || 'Talk', when: (p.unless ? '!' + p.unless + ' ' : '') + (p.ask || ''), effects: [`talk ${p.talk} ${p.id}`] }); return f;
+    if (p.talk) act.add({ id: 'talk:' + p.id, at: () => f.mover, r: p.r || 2, weight: p.weight ?? -0.5, /* a person before a thing, if you are looking at him at all */ label: p.label, verb: p.verb || 'Talk', when: (p.unless ? '!' + p.unless + ' ' : '') + (p.ask || ''), effects: [`talk ${p.talk} ${p.id}`] }); return f;
   }
   function away(id) { const f = people.get(id); if (f && f.entry) rules.run(f.entry.leave); act.remove('talk:' + id); people.remove(id); }
   const S = {
@@ -54,6 +54,6 @@ export function makeStage(game) {
     const up = C[i] === 1 || Math.abs(dy) > 0.5, v = up ? 1.5 : Math.min(5.2, Math.max(0, (gap - 1.25) * 2.6)); if (v < 0.25) { f.speed = 0; f.pose('idle'); f.lookAt(player.figure); b.yaw += turnTo(b.yaw, Math.atan2(p.x - b.x, p.z - b.z)) * Math.min(1, w * 4); return; }
     const s = v * w; if (all <= s + 0.03) { b.x = X[i]; b.y = Y[i]; b.z = Z[i]; n--; } else { b.x += dx / all * s; b.y += dy / all * s; b.z += dz / all * s; } if (d > 0.05) b.yaw += turnTo(b.yaw, Math.atan2(dx, dz)) * Math.min(1, w * 8); f.speed = up ? 0.8 : v; f.pose(up ? 'climb' : v > 3 ? 'run' : 'walk');
   }
-  rules.effect('send', ['?', '?', '?'], (id, path, v) => S.send(id, path.split(' ').map(q => q.includes(',') ? q.split(',').map(Number) : q), +(v || 1.2))); rules.fact('following', id => !!F && F.id === id); rules.effect('follow', ['?', '?'], (id, on) => S.follow(id, on !== '0'));
+  rules.effect('send', ['?', '?', '?'], (id, path, v) => S.send(id, path.split(' ').map(q => { if (!q.includes(',')) return q; const n = q.split(',').map(Number); return n.length === 2 ? [n[0], 0, n[1]] : n; /* x,z is a place on the ground */ }), +(v || 1.2))); rules.fact('following', id => !!F && F.id === id); rules.effect('follow', ['?', '?'], (id, on) => S.follow(id, on !== '0'));
   return S;
 }

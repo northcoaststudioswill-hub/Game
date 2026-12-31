@@ -1,8 +1,5 @@
-/* UI: the lists, as plain data: pause, the four doors (See, Hear, Reach, Pace), and the two pages for a save code. Nothing is drawn here, so all of it works in a test.
+/* UI: the lists, as plain data: pause, the four doors (Display, Sound, Controls, Comfort), and the two pages for a save code. Nothing is drawn here, so all of it works in a test.
    An item: { label, value(), turn(d), run(), help, level() 0..1 for a row of bars, sure: true (asks once more), gap, sq: true (three squares, for the brightness) } */
-import { DEFAULTS } from '../core/settings.js';
-/* what this department adds to the player's preferences. (A request to put them in core/settings.js is with the lead; adding them here twice does no harm) */
-for (const [k, v] of Object.entries({ bright: 1, flash: 'full', fight: 1, plate: 'dark' })) if (!(k in DEFAULTS)) DEFAULTS[k] = v;
 export const LIGHT = [0.8, 0.9, 1, 1.15, 1.3, 1.5, 1.75], SPEED = [1, 0.8, 0.6, 0.45], SENS = [0.4, 0.55, 0.7, 0.85, 1, 1.2, 1.4, 1.7, 2];
 const near = (l, v) => { let b = 0; for (let i = 0; i < l.length; i++) if (Math.abs(l[i] - v) < Math.abs(l[b] - v)) b = i; return b; }, fill = (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => o[k] ?? m);
 export function makePages(game, U) {
@@ -16,7 +13,7 @@ export function makePages(game, U) {
       pick('bright', 'bright', LIGHT, v => String(near(LIGHT, v) - 2).replace(/^(?=[1-9])/, '+').replace('-', '\u2212'), { help: 'bright_help', sq: true, round: false, level: () => (near(LIGHT, S.get('bright')) + 1) / LIGHT.length }),
       pick('edges', 'edges', ['off', 'on'], v => L('edges_' + (v === 'on' ? 'on' : 'off')), { help: 'edges_help' }), pick('flash', 'flash', ['full', 'soft'], v => L('flash_' + v), { help: 'flash_help' }), pick('grain', 'grain', [true, false], v => L(v ? 'on' : 'off'), { help: 'grain_help' }),
       pick('picture', 'tier', ['auto', 'phone', 'standard', 'high'], v => L('picture_' + v), { help: 'picture_help', then: t => { if (t !== 'auto') game.quality.set(t); } })],
-    hear: () => [vol('master'), vol('music'), vol('voice'), vol('fx'), pick('captions', 'captions', [true, false], v => L(v ? 'on' : 'off'), { help: 'captions_help' })],
+    hear: () => [vol('master'), vol('music'), vol('voice'), vol('fx'), pick('captions', 'captions', [true, false], v => L(v ? 'on' : 'off'), { help: 'captions_help' }), pick('mono', 'mono', [false, true], v => L(v ? 'on' : 'off'), { help: 'mono_help' }), pick('quiet', 'quiet', [false, true], v => L(v ? 'on' : 'off'), { help: 'quiet_help' })],
     reach: () => [
       pick('holds', 'holds', ['hold', 'tap'], v => L('holds_' + v), { help: 'holds_help' }), { label: L('buttons'), run: () => game.player.controls(), help: 'buttons_help' },
       { ...pick('sens', 'pad', SENS, v => v.toFixed(2), { help: 'sens_help', round: false, level: () => (near(SENS, S.get('pad')) + 1) / SENS.length }), turn: d => { const v = SENS[Math.max(0, Math.min(SENS.length - 1, near(SENS, S.get('pad')) + d))]; S.set('pad', v); S.set('mouse', v); } },

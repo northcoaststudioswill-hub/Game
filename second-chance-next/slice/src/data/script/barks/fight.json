@@ -11,7 +11,7 @@
     { "on": "dez is hit", "who": "dez", "say": "That one's new.", "voice": "dez_036" },
     { "on": "the lamp goes out", "who": "heavy", "say": "Who's got the light?", "voice": "heavy_004" },
     { "on": "loses sight of him", "who": "heavy", "say": "Where is he?", "voice": "heavy_005" },
-    { "on": "loses sight of him", "who": "heavy_b", "say": "That's my arm.", "voice": "heavy_b_005" },
+    { "on": "hit by his friend", "who": "heavy_b", "say": "That's my arm.", "voice": "heavy_b_005" },
     { "on": "sees him", "who": "heavy", "say": "There. By the wall.", "voice": "heavy_006" },
     { "on": "sees him", "who": "heavy_b", "say": "Get round him.", "voice": "heavy_b_006" },
     { "on": "the first man is down", "who": "heavy_b", "say": "He was dead. I looked.", "voice": "heavy_b_007" }

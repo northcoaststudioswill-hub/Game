@@ -5,7 +5,7 @@ import { el, html, off, key, slip, press } from './dom.js'; import { thing } fro
 const EAR = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6.2h6v8.3H4z" fill="currentColor"/><path d="M5 6V1.4M9.4 4.2a3 3 0 0 1 2.2-2M11 5.6a4.4 4.4 0 0 1 3.4-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
 export function makeTalkView(game, U) {
   const { bus, input, data } = game, K = game.talk, L = data.line, lay = U.layer('talk'), top = U.layer('note'), root = U.root, name = id => (game.content.cast[id] || { name: '' }).name.replace(/ \(.*/, '');
-  const c = el('div', 'catch hid', lay); c.style.cssText = 'position:absolute;inset:0'; const col = el('div', 'tk-col ui hid', lay), words = el('div', 'words', col), who = el('div', 'who tk-who', words), say = el('div', 'say tk-say', words), go = el('div', 'go', words), list = el('div', 'tk-list verbs', col); let stop = null, ink = null, signs = null, was = -1, stopWas = '', device = '', gone = false;
+  const c = el('div', 'catch hid', lay); c.style.cssText = 'position:absolute;inset:0'; const col = el('div', 'tk-col ui hid', lay), words = el('div', 'words', col), who = el('div', 'who tk-who', words), say = el('div', 'say tk-say', words), go = el('div', 'go', words), list = el('div', 'tk-list verbs', col); let stop = null, ink = null, signs = null, was = -1, stopWas = '', device = '';
   const ask = el('div', 'tk-ask ui hid', lay), air = el('div', 'tk-air ui hid', top), aWho = el('div', 'who tk-who', air), aSay = el('div', 'say tk-say', air); let reply = null, drain = null, leftWas = -1, barked = false, airOff = false;
   const tape = (e, s, more) => { e.replaceChildren(); if (!s) return; const t = el('span', 'tape', e); if (more) html(more, t); t.append(s); };
   const next = e => { e.stopPropagation(); if (K.now && K.now.line) K.next(); }; words.onclick = next; c.onpointerdown = e => { e.preventDefault(); if (K.now && K.now.line) K.next(); };
@@ -50,7 +50,6 @@ export function makeTalkView(game, U) {
   return {
     size() { if (K.now) { if (K.now.choosing) choose(); else if (K.now.line) line(K.now.line); } if (K.radio.asking) questions(K.radio.asking); if (reply) answer(); },
     frame() {
-      if (!gone) { const old = lay.querySelector('.tk-col:not(.ui)'); if (old) { gone = true; const s = document.getElementById('tk-style'); if (s) s.remove(); for (const e of [...document.querySelectorAll('#scn .tk-col:not(.ui), #scn .tk-air:not(.ui), #scn .tk-ask:not(.ui), #scn .tk-nell')]) e.remove(); } }      /* talk/panel.js makes its own, and leaves them empty */
       const h = Math.round(K.holding * 100) / 100; if (h !== was) { was = h; if (ink) ink.style.transform = `scaleX(${h})`; if (signs) write(h); }
       if (K.now) { const T = K.now, s = T.stop; if (stop && (!s || s.said || (s.late ? 'late' : 'on') + input.device !== stopWas)) halt(); }
       const R = K.radio.now; if (drain && R && R.choosing) { const v = R.waits ? 1 : Math.round(R.left * 60) / 60; if (v !== leftWas) { leftWas = v; drain.style.transform = `scaleX(${v})`; } }

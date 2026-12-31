@@ -1,8 +1,8 @@
 {
   "_note": "Words for the hands: buttons on glass, the list for changing buttons, and ladders",
   "ladder": "the ladder", "climb_up": "Climb", "climb_down": "Climb down",
-  "touch_use": "Use", "touch_hit": "Hit", "touch_step": "Aside", "touch_attend": "Look", "touch_square": "Square up", "touch_power": "Power", "touch_nell": "Nell", "touch_coat": "Coat", "touch_pause": "II", "touch_letgo": "Let go", "touch_up": "Pull up", "touch_eyes": "His eyes",
-  "buttons": "Buttons and sticks", "buttons_wait": "Press the one you want", "buttons_reset": "As they were", "buttons_back": "Back",
+  "touch_use": "Use", "touch_hit": "Hit", "touch_step": "Step", "touch_attend": "Look", "touch_square": "Square up", "touch_power": "Power", "touch_nell": "Nell", "touch_coat": "Coat", "touch_pause": "II", "touch_letgo": "Let go", "touch_up": "Pull up", "touch_eyes": "His eyes",
+  "buttons": "Change buttons", "buttons_wait": "Press the one you want", "buttons_reset": "Reset to default", "buttons_back": "Back",
   "act_hit": "Hit, press, put out", "act_power": "Power, show, set down", "act_use": "Use, climb, talk, joke, name", "act_step": "Step aside, let it lie, leave", "act_attend": "Look closer (hold)", "act_nell": "Nell", "act_coat": "The coat", "act_pause": "Pause",
-  "deadzone": "Stick slack", "rumble": "Rumble", "rumble_0": "Off", "rumble_1": "Soft", "rumble_2": "Full", "speed_pad": "Stick turning speed", "speed_mouse": "Mouse turning speed", "invert_x": "Look left and right"
+  "deadzone": "Stick dead zone", "rumble": "Rumble", "rumble_0": "Off", "rumble_1": "Soft", "rumble_2": "Full", "speed_pad": "Stick look speed", "speed_mouse": "Mouse look speed", "invert_x": "Look left and right"
 }
