@@ -32,7 +32,7 @@ export function makePost(U, quad) {
       float l = curve(lum(c) * 1.05); vec3 grey = vec3(l);
       float m = smoothstep(0., .16, drain * 1.36 - (1. - ed) + (vn2(u * res / res.y * vec2(5., 5.)) - .5) * .22 * smoothstep(0., .2, drain) - .16 * step(drain, 0.)); m = drain >= .999 ? 1. : m; m *= 1. - uGrey;
       vec3 o = mix(col, grey, m * (1. - clamp(keep, 0., 1.)));
-      float y = lum(o); o = mix(o, o * o * (3. - 2. * o), .18); o *= mix(vec3(1.), mix(vec3(.93, .985, 1.09), vec3(1.025, 1., .955), smoothstep(.02, .55, y)), max(uGrey, m)); o = pow(max(o, 0.), vec3(1. / 2.2)); o = o * .985 + .0065;
+      float y = lum(o); o = mix(o, o * o * (3. - 2. * o), .34); o *= mix(vec3(1.), mix(vec3(.93, .985, 1.09), vec3(1.025, 1., .955), smoothstep(.02, .55, y)), max(uGrey, m)); o = pow(max(o, 0.), vec3(1. / 2.2)); o = o * .985 + .0065;
       float n = h21(floor(gl_FragCoord.xy) + fract(time * 7.13) * 311.) + h21(floor(gl_FragCoord.xy) + fract(time * 3.71) * 173. + 57.) - 1.; float yy = lum(o); o += n * .034 * grain * (.35 + 2.6 * yy * (1. - yy)); o += (h21(gl_FragCoord.xy + 3.) - .5) / 255.; gl_FragColor = vec4(o * (1. - fade), 1.); }`,
     { t: t(), tAir: t(), tA: t(), tB: t(), res: v2(), drain: { value: 1 }, fade: { value: 0 }, exposure: { value: 1 }, grain: { value: 1 }, time: { value: 0 }, hasAir: { value: 0 }, uGrey: U.uGrey, glow: { value: 1 }, vig: { value: 1 }, adapt: { value: 0 } });
   /* the eye opens and shuts a little, on the average of the wide glow: a man under a lamp is not burnt out, and an alley is not a hole */
