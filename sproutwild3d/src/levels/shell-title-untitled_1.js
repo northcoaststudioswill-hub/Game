@@ -39,7 +39,7 @@ export function makeTitle(G,game,snd){const T=titleBase(G,{colors:game.colors}),
  T.names=()=>{const b=T.best;rows[1].l.set('whoGoesIn = '+(T.B?T.B.species:'null'));rows[2].l.set('bestRun = '+(b&&b.time?sec(b.time):'null')+(b&&b.marks?' '+b.marks.map(m=>m?'*':'.').join(''):''));place()};
  T.enter=()=>{if(!T.hushed){typed=0;step=0;wait=.05}one=0;by=3.5;bv=-6;air=1};T.rest();
  T.hush=()=>{typed=0;step=0;wait=.04;T.hushed=1;cx=A[0].p.x;cy=A[0].p.y};T.poof=()=>{for(let i=0;i<14;i++){const a=i/14*6.28;G.creatures.motes.emit(cx+Math.cos(a)*.3,cy+1.6,.4,Math.cos(a)*2,Math.sin(a)*2,.6,.4,.2,.05,.02,2,'#63e0c6',1)}by=1.2;bv=3;air=1;snd.play('pop',{vol:.9})};
- T.press=i=>{rows[i].k=1;if(i===0){go=0;snd.play('ui_ok');snd.play('jump')}else snd.play('clack',{rate:1.2})};T.tune='ttl_untitled';T.music=()=>snd.music('ttl_untitled');T.going=()=>go>.55;T.reset=()=>{go=-1;typed=all.length;wait=4;T.rest()};
+ T.press=i=>{rows[i].k=1;if(i===0){go=0;snd.play('ui_ok');snd.play('jump')}else snd.play('clack',{rate:1.2})};T.tune='ttl_untitled';T.music=()=>snd.music('ttl_untitled');T.going=()=>go>.55;T.reset=()=>{go=-1;typed=all.length;step=1;wait=4;T.rest()};
  const key1=()=>snd.play('clack',{vol:.5,rate:1.3+R()*.5});const V=new V3();
  T.update=dt=>{if(!T.asp)T.size();T.t+=dt;const t=T.t,b=1-(t*1.6)%1;skyM.uniforms.b.value=b*b;
   /* typing: all of it, a look at it, the 1 goes, a think, the 1 comes back. "Fine." */

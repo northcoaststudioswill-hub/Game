@@ -9,13 +9,19 @@ export const SCRAPS=[
  ['pic','p3',[-47.1,82.1]],['junk','list',[4.6,186.3]],['tip','unseen',[-75.2,106.9]],['pic','p4',[51.9,74.2]],['old','v1',[25.7,16.1]],      /* 2 to 6, the Meadow */
  ['voice','elder',[-136.6,75.2]],                                                                                           /* 7, the road to town */
  ['move','bike',[2.4,213.1]],['game','number_two:1',[20.6,285.3]],['old','v2',[-20.9,308.1]],['pic','p11',[53.5,230.1]],    /* 8 to 11, the Woods */
- ['pic','p8',[256.5,117.7]],['tip','own',[135.8,173.6]],['voice','machine',[226.7,191.6]],['game','number_two:2',[149.6,83.2]], /* 12 to 15, the Hollow */
+ ['pic','p8',[256.5,117.7]],['tip','own',[135.8,173.6]],['voice','machine',[226.7,191.6]],['game','number_two:2',[193.4,132.9]], /* 12 to 15, the Hollow */
  ['move','laser',[314.2,-50.6]],['pic','p9',[361.4,-36.2]],['pic','p10',[259.9,-141.4]],['tip','half',[283.4,-96.3]],       /* 16 to 19, the Wastes */
  ['move','hasbara:1',[-278,-8.9]],['pic','p7',[-381.6,-35.9]],['pic','p13',[-362.8,2]],['game','the_dishes:1',[-280.2,29.9]], /* 20 to 23, the Shore */
  ['move','hasbara:2',[263.7,-231.3]],['pic','p6',[166.8,-335.2]],['pic','p1',[200.7,-232.8]],                               /* 24 to 26, the Gloom */
  ['pic','p14',[21.2,-326.8]],['pic','p5',[-88.5,-301.4]],['voice','call',[-13.1,-273]],                                     /* 27 to 29, the Peak */
- ['junk','thumb','drone'],['junk','copy','drone'],['old','v3','drone'],['game','the_dishes:2','drone'],                     /* 30 to 33 */
- ['pic','p12','favor'],['tip','health','favor'],['pic','p2','favor'],['tip','hearts','favor']];                             /* 34 to 37, after 1, 3, 5 and 7 favors */
+ ['junk','thumb','drone'],['junk','copy','drone'],['old','v3','drone'],                                                      /* 30 to 32 */
+ ['game','the_dishes:2',[-218.5,40.5]],                    /* 33, the road from town to the Shore. It fell out of the FOURTH drone once: day thirty, at best */
+ ['pic','p12','favor'],['tip','health','favor'],['pic','p2','favor'],['tip','hearts','favor'],                              /* 34 to 37, after 1, 3, 5 and 7 favors */
+ /* the other four boxes, two halves each, one after the other along the way everybody goes: all by the road, none by luck */
+ ['game','not_my_lawn:1',[-99.1,96.5]],['game','not_my_lawn:2',[-150.1,96]],                                                /* 38, 39, the road to town */
+ ['game','not_deep:1',[242.1,63.3]],['game','not_deep:2',[295.3,-23.8]],                                                     /* 40, 41, from the Hollow up to the Wastes */
+ ['game','flow_pros:1',[236.4,-67.9]],['game','flow_pros:2',[305.5,-118.3]],                                                 /* 42, 43, the Wastes */
+ ['game','planning_permission:1',[226.1,-237.1]],['game','planning_permission:2',[18.8,-302.2]]];                            /* 44, 45, the Gloom and the way to the Peak */
 /* a weird picture.  see: who it is about; he comes and looks. with: who else may be there. sav: he stands at the back
    say: [who, line, face]. A row whose speaker could not come is left out. Everybody sees it in the others, nobody in his own */
 export const PICS={

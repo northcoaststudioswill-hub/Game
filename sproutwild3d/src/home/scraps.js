@@ -1,7 +1,7 @@
 /* G.scraps: DATA SCRAPS, scorched bits of the Data Center (docs/COMPUTER.md D2). They lie in the valley, fall out of Bottie's drones, turn up on the doormat after a favor, one sticks in the tower.
    Nobody knows what is on one until it is plugged in at the desk. The list and every word: scraps-list.js. The pictures: scraps-pics.js. The screen: ui/ui-desk.js.
      have(n) · give(n,{quiet}) -> bool · plug(n) -> its row {n,what,id,new}, or null · list the ones he has: [{n,what,id,seen}] · total how many there are for him · waiting how many are not plugged in yet, ready moves with them
-     state(n) of a move: 'wait' (the phone cannot do that yet) | 'half' | 'ready' | 'done' · install(n) -> Promise<bool>, his hands in the room · boxes ids of little games he has put together · where() a place name with one still in it, or ''
+     state(n) of a move: 'wait' (the phone cannot do that yet) | 'half' | 'ready' | 'done' · install(n) -> Promise<bool>, his hands in the room · boxes ids of little games he has put together · where() a place name with one still in it, or '' · half one line about the box that is nearest to whole, or ''
      hang(id) -> 'wall' | 'later' | 'done' · hung(id) · pics (scraps-pics.js) · react(id) somebody has seen a picture of 'himself' · savDue · spots what lies there: [{n,pos}]
    Events: scrap{n,kind} he has it · plugged{n} for the first time · pictureSeen{id}
    Saved in d.scraps={v:1,got:{n:day},seen:{n:1},look:{p3:1},sav,dr: how many the drones have dropped, fav: how many came by the doormat, first}. */
@@ -53,6 +53,9 @@ export function createScraps(G){
   get spots(){return spots},react(id){const d=D();if(!d.look[id]){d.look[id]=1;G.emit('pictureSeen',{id});G.save.write()}},looked:id=>!!D().look[id],
   /* a land he has been to, with one still lying in it */
   where(){let b=null,bd=1e9;for(const s of spots){const r=G.world.regionAt(s.pos.x,s.pos.z);if(!G.save.d.regions[r.id]||G.world.dome&&G.world.dome.closed&&G.world.dome.bars(s.pos.x,s.pos.z))continue;const e=Math.hypot(s.pos.x,s.pos.z+40);if(e<bd){bd=e;b=r}}return b?b.n:''},
+  /* the box that is nearest to whole, and where the rest of it lies. '' when there is nothing to say (ui-desk.js, GAMES) */
+  get half(){const by={};for(let n=1;n<=N;n++){const r=row(n);if(r[0]!=='game'||!exists(n))continue;const id=r[1].split(':')[0],o=by[id]||(by[id]={n:0,left:[]});if(has(n))o.n++;else o.left.push(n)}let b=null;for(const id in by){const o=by[id];if(o.left.length&&(!b||o.n>b.n))b=o}if(!b)return'';
+   const w=row(b.left[0])[2],q=Array.isArray(w)?G.world.regionAt(w[0],w[1]):null,far=q&&!G.save.d.regions[q.id];return(b.n?'You have half a program. The other half ':'There is a program out there. Half of it ')+(!q?'fell off Bottie.':far?'hums somewhere you have not been.':'hums in '+q.n+'.')},
   force(k,n){if(k==='all')for(let i=1;i<=N;i++)if(exists(i))give(i,{quiet:1});if(k==='stale')stale=true;if(k==='drop'){const q=nextOf('drone');if(q){dropped={n:q,x:P.pos.x+1.5,y:G.world.groundAt(P.pos.x+1.5,P.pos.z,P.pos.y+.4),z:P.pos.z};stale=true}return q}return true},
   update(dt){if(G.mode==='title')return;pics.tick(dt);if(!G.playing)return;if(out()!==shown)stale=true;if(stale)lay();drones();
    if(mat>0&&G.inside&&G.inside.in==='cottage'){mat-=dt;if(mat<=0&&G.desk&&!G.desk.busy)doormat()}

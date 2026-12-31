@@ -36,7 +36,7 @@ export function createHands(G,{onQuit,onTap}={}){
  const K=(...a)=>a.some(k=>keys.has(k));
  let hintT=0;H.hint=(s,t=1.5,btn)=>{hintT=s?t:0;if(s)hint.textContent=btn?'':s;hint.classList.toggle('on',!!s&&!btn);ab.classList.toggle('pulse',!!s&&!!btn)};
  H.update=dt=>{if(hintT>0&&(hintT-=dt||0)<=0)H.hint(null);let x=ax||0,j=!!H.tj||!!qj,a=!!H.ta||!!qa;qj=qa=0;const kx=(K('KeyD','ArrowRight')?1:0)-(K('KeyA','ArrowLeft')?1:0);if(kx){x=kx}if(K('Space','KeyW','ArrowUp'))j=true;if(K('KeyE','KeyF','ShiftLeft','ShiftRight'))a=true;
-  const ps=navigator.getGamepads?navigator.getGamepads():[];for(const p of ps){if(!p||!p.connected)continue;const b=i=>p.buttons[i]&&p.buttons[i].pressed,px=b(15)?1:b(14)?-1:Math.abs(p.axes[0])>.25?p.axes[0]:0;if(px)x=Math.abs(px)>.8?Math.sign(px):px;const pj=b(0),any=pj||px;if(any&&!padJ){H.any=true;H.device='pad';if(onTap)onTap(px<0?0:innerWidth,0)}padJ=!!any;if(pj)j=true;if(b(2)||b(7))a=true}
+  const ps=navigator.getGamepads?navigator.getGamepads():[];for(const p of ps){if(!p||!p.connected)continue;const b=i=>p.buttons[i]&&p.buttons[i].pressed,px=b(15)?1:b(14)?-1:Math.abs(p.axes[0])>.25?p.axes[0]:0;if(px)x=Math.abs(px)>.8?Math.sign(px):px;const pj=b(0),any=pj||px;if(any&&!padJ){H.any=true;H.device='pad';if(onTap)onTap(px<0?0:innerWidth,0)}padJ=!!any;if(pj)j=true;if(b(2)||b(7))a=true;/* START unplugs, as everywhere on the shelf */if(b(9)&&!H.pS)onQuit&&onQuit();H.pS=!!b(9)}
   if(x)H.left=true;H.x=x;H.jump=j;H.act=a};
  H.show=label=>{H.button=label||null;box=null;ab.textContent=label||'';ab.classList.toggle('off',!label)};
  H.ready=k=>{const w=!k;if(H._w!==w){H._w=w;ab.classList.toggle('wait',w)}};

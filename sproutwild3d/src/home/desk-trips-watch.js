@@ -1,0 +1,67 @@
+/* OVER ITS SHOULDER. A buddy is out alone: Will's monitor shows it. createWatch(G,desk,door,trips) -> {on he is looking, live a real run is on the glass, q whose, open(q,game) sit down and look, close(), stop(now) the glass is needed, update(dt)}
+     from afar  a small painted picture in the game's colours, with somebody in it who runs (cheap, 6 times a second)
+     open       the REAL game, on the glass, in the room: the game's own hand plays it and is not very good. When the run is over it wants another one, till its time is up. It goes on while he stands at the desk and stops when he walks off.
+   How a game gets onto a monitor without knowing: it is made with a G of its own (fakeG) that has no sound, no events and no shell; its finger layer is taken away the moment it is there; while it thinks and draws, the window
+   says it is 640 x 480 (view()); it draws into a corner of the canvas before the valley does, and that corner is copied onto the glass (paint()). Nothing of it is left after stop(): tests/r8-trips.mjs counts.
+   Costs one more small picture a frame while he looks, at most every second frame when he only stands there. */
+import {THREE} from '../core/kit.js';
+const W=256,H=192,MONO='px ui-monospace,Menlo,Consolas,monospace';
+const CSS=`.dkw{position:absolute;inset:0;z-index:7;display:none;pointer-events:auto;touch-action:none;color:#fff;font-weight:900}.dkw.on{display:block}.dkw button{position:absolute;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));min-width:52px;height:52px;border-radius:14px;background:#14101e;color:#fff3b0;border:2.5px solid #fff3b0;padding:0 13px;font:900 18px/1 inherit;font-family:inherit;display:flex;align-items:center;gap:8px;pointer-events:auto}.dkw svg{width:24px;height:24px}.dkw i{font-style:normal;font-size:18px}
+.dkw p{position:absolute;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;padding:9px 18px 10px;border-radius:14px;background:rgba(20,16,30,.86);font-size:20px;line-height:1.15;text-align:center;white-space:nowrap}.dkw p small{display:block;font-size:15px;color:#a6f0de}@media (orientation:landscape){.dkw p{left:max(14px,env(safe-area-inset-left));transform:none;bottom:14px}}`;
+/* how well it plays: worth watching, not worth copying. Most hands are makers, untitled_1 brings its own (levels.js) */
+const HAND={two_hills:b=>b({late:.10,off:1.0,miss:.16}),number_two:b=>b({late:.34,spread:.14,miss:.09,wrong:.03}),the_dishes:b=>b('clumsy'),not_deep:b=>b({late:.06,off:.8,miss:.15})};
+/* the way through a game that has its own idea of who is at the controls */
+const inner=g=>g.level?g.level.now:g.now;
+export function createWatch(G,desk,door,trips){const P=G.player,v=new THREE.Vector3(),snd=(n,o)=>{try{G.audio.play(n,o)}catch(e){}};let glass=null,cv=null,g=null,ov=null,fb=null,t=0,acc=1,pic=null,on=false,wait=0,L=null,box=null,cap=null,away=0,odd=0;
+ /* the glass over his glass, two millimetres in front of it: what is live comes from the canvas and is already a finished picture (sRGB), ov is painted over it */
+ function build(){cv=document.createElement('canvas');cv.width=W;cv.height=H;g=cv.getContext('2d');ov=new THREE.CanvasTexture(cv);ov.generateMipmaps=false;ov.minFilter=THREE.LinearFilter;const geo=new THREE.PlaneGeometry(.56,.42,8,6),p=geo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i)/.28,y=p.getY(i)/.21;p.setZ(i,.018*(1-x*x)*(1-y*y)+.0072*(2-x*x-y*y)+.003)}
+  glass=new THREE.Mesh(geo,new THREE.ShaderMaterial({toneMapped:false,uniforms:{tex:{value:null},ov:{value:ov},live:{value:0},t:{value:0}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+   fragmentShader:`uniform sampler2D tex,ov;uniform float live,t;varying vec2 v;vec3 lin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}
+   void main(){vec4 o=texture2D(ov,v);vec3 c=o.rgb;if(live>0.){vec2 q=v;q.x+=step(live,.99)*(step(.5,fract(v.y*7.+t))*.06-.03);vec3 a=texture2D(tex,q).rgb*1.04;c=mix(a,o.rgb/max(o.a,.01),o.a);}
+    c*=.90+.10*step(.5,fract(v.y*96.));vec2 e=abs(v-.5)*2.;c*=1.-.35*pow(max(e.x,e.y),6.);gl_FragColor=vec4(lin(clamp(c,0.,1.)),1.);
+    #include <colorspace_fragment>
+   }`}));glass.name='glass alone';glass.visible=false;G.scene.add(glass);
+  const st=document.createElement('style');st.textContent=CSS;box=document.createElement('div');box.className='dkw';const b=document.createElement('button');b.type='button';b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg><i></i>';b.setAttribute('aria-label','Get up');b.addEventListener('click',e=>{e.stopPropagation();close()});cap=document.createElement('p');box.append(b,cap);box._k=b.lastChild;/* a finger on the glass is only a finger on the glass */box.addEventListener('pointerdown',e=>{if(e.target===box){e.preventDefault();snd('tick',{vol:.8})}});document.getElementById('ui').append(st,box)}
+ /* the crack is his. It is there whatever is on */
+ const crack=()=>{g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=2;g.beginPath();g.moveTo(0,26);g.lineTo(30,40);g.lineTo(44,30);g.lineTo(66,58);g.moveTo(30,40);g.lineTo(26,70);g.lineTo(40,86);g.stroke()};
+ const text=(s,x,y,h,c,al='left')=>{g.font='900 '+h+MONO;g.textAlign=al;g.fillStyle=c;g.fillText(s,x,y)};
+ function paint2d(){const q=pic.q,f=pic.f;g.clearRect(0,0,W,H);if(L&&L.up){crack();ov.needsUpdate=true;return}
+  g.fillStyle=f.colors[0];g.fillRect(0,0,W,H);g.fillStyle=f.colors[1];g.globalAlpha=.35;for(let i=0;i<7;i++){const x=((i*47-t*42)%330+330)%330-40;g.beginPath();g.arc(x,150-(i%3)*34,20+(i%3)*9,0,7);g.fill()}g.globalAlpha=1;g.fillRect(0,148,W,44);
+  if(on&&!L){g.fillStyle='#07140f';g.fillRect(28,66,200,56);text('LOOKING IN'+'...'.slice(0,1+(t*4|0)%3),128,101,20,'#7ee787','center')}
+  else{/* somebody runs. It could be anybody. It has two ears */const y=Math.abs(Math.sin(t*7))*20,x=116,s=1+.12*Math.cos(t*14);g.save();g.translate(x,132-y);g.scale(1/s,s);g.fillStyle='#14101e';g.beginPath();g.ellipse(0,0,25,21,0,0,7);g.ellipse(17,-17,15,14,0,0,7);g.fill();for(const k of[9,24]){g.beginPath();g.ellipse(k,-33,4.5,11,(k-16)*.03,0,7);g.fill()}for(const k of[-13,9]){g.beginPath();g.ellipse(k+Math.sin(t*14+k)*8,21,5,8,0,0,7);g.fill()}g.fillStyle='#fff';g.beginPath();g.arc(21,-18,3.2,0,7);g.fill();g.restore();
+   const n=q.b.nick||q.b.sp;text(n,128,32,n.length>10?21:26,'#fff','center')}
+  g.fillStyle='rgba(0,0,0,.18)';for(let y=0;y<H;y+=4)g.fillRect(0,y,W,1.5);crack();ov.needsUpdate=true}
+ /* ---- a real run ---- */
+ /* the window is a monitor while the game looks at it. Whatever happens in f, it is the window again afterwards */
+ const DESC=['innerWidth','innerHeight'].map(k=>[k,Object.getOwnPropertyDescriptor(window,k)]),can=DESC.every(q=>q[1]&&q[1].configurable);
+ const view=f=>{if(!can)return f();try{for(const[k]of DESC)Object.defineProperty(window,k,{configurable:true,value:k==='innerWidth'?640:480});return f()}finally{for(const[k,d]of DESC)Object.defineProperty(window,k,d)}};
+ const mute={ctx:null,ready:false,play(){},music(){},voice(){return 0},unlock(){},update(){}},fakeG=()=>Object.create(G,{audio:{value:mute},emit:{value(){}},on:{value(){}},setMode:{value(){}},shell:{value:{snd:mute,still:true},writable:true},draw:{value(){},writable:true},phone:{value:false},input:{value:{device:'keys',rumble(){}}}});
+ function start(){if(!on||!pic)return false;const id=pic.q.g,f=door.info(id),R=G.renderer;if(!f)return false;const kids=[...document.body.children],heads=[...document.head.children],mo=G.creatures.motes.mesh;L={game:null,id,over:0,up:false,d0:G.draw,draw:null,mo,n:0};const me=L;
+  try{L.game=f.make(fakeG());const p=view(()=>L.game.play(pic.q.b.sp,{}));p&&p.then&&p.then(()=>{if(me.over<=0)me.over=1.1},()=>{me.over=.2});hands(L.game);
+   const n=inner(L.game);if(!n)throw new Error('no run');if(L.game.level){const lv=L.game.level,rt=n.W.route[n.S.kind];lv.hand=lv.bot(rt[n.S.tune]||rt,{late:.05,off:.5,miss:.10})}else L.game.hand=HAND[id]?HAND[id](L.game.bot):L.game.bot({});
+  }catch(e){console.error('watch',e);sweep(kids,heads);stopLive();return false}
+  sweep(kids,heads);/* its specks of light stay in its own picture only while it is drawn */L.home=L.mo.parent;if(L.home!==G.scene)G.scene.add(L.mo);
+  L.draw=()=>{const l=L;if(l&&l.draw===G.draw&&glass.visible&&G.mode!=='menu')try{copy()}catch(e){console.error('watch draw',e);stopLive()}l.d0()};G.draw=L.draw;return true}
+ /* no finger layer, no keys, no pad: it is only a picture */
+ function hands(game){const n=inner(game),H=n&&n.H;if(!H)return;try{H.dispose&&H.dispose()}catch(e){}/* and it is never asked again */const no=()=>{};for(const k of['update','buzz','teach','dispose','ghost','hint','say','count','letter','hush','ready','at','home','show'])if(typeof H[k]==='function')H[k]=no}
+ const sweep=(kids,heads)=>{for(const e of[...document.body.children])if(!kids.includes(e))e.remove();for(const e of[...document.head.children])if(!heads.includes(e)&&e.tagName==='STYLE')e.remove()};
+ function copy(){const R=G.renderer,l=L;if(l.over<0||!l.game)return;if(!on&&(odd^=1))return;const pr=R.getPixelRatio(),S=R.getDrawingBufferSize(l.size||(l.size=new THREE.Vector2()));let w=Math.min(on?640:384,S.x)&~3,h=w*3/4;if(h>S.y){h=S.y&~3;w=Math.floor(h*4/3)}h=Math.floor(h);
+  if(!fb||fb.image.width!==w||fb.image.height!==h){if(fb)fb.dispose();fb=new THREE.FramebufferTexture(w,h);fb.minFilter=fb.magFilter=THREE.LinearFilter;fb.generateMipmaps=false;glass.material.uniforms.tex.value=fb}
+  const tone=R.toneMapping,ac=R.autoClear,au=R.shadowMap.autoUpdate,al=R.getClearAlpha(),cc=R.getClearColor(l.cc||(l.cc=new THREE.Color())).clone(),rt=R.getRenderTarget();
+  if(l.home&&l.home!==G.scene)l.home.add(l.mo);try{R.setRenderTarget(null);R.setViewport(0,0,w/pr,h/pr);view(()=>l.game.draw());R.setRenderTarget(null);R.copyFramebufferToTexture(fb);l.up=true}finally{G.scene.add(l.mo);R.setViewport(0,0,innerWidth,innerHeight);R.setScissorTest(false);R.toneMapping=tone;R.autoClear=ac;R.shadowMap.autoUpdate=au;R.setClearColor(cc,al);R.setRenderTarget(rt)}}
+ function stopLive(){const l=L;L=null;if(!l)return;if(G.draw===l.draw)G.draw=l.d0;const kids=[...document.body.children];try{l.game&&view(()=>l.game.dispose())}catch(e){console.error('watch end',e)}if(l.game&&l.game.level&&l.game.level.now)try{l.game.level.leave()}catch(e){}if(l.mo.parent!==G.scene)G.scene.add(l.mo);if(fb){fb.dispose();fb=null}if(glass){glass.material.uniforms.live.value=0;glass.material.uniforms.tex.value=null}}
+ function open(q){if(on||G.mode!=='play'||!(G.inside&&G.inside.in==='cottage')||!desk.at(0,0,0))return false;if(!glass)build();stopLive();const tall=innerWidth<innerHeight;on=true;wait=.75;pic={q,f:door.info(q.g)};G.setMode('scene');P.frozen=true;P.vel.set(0,0,0);const f=G.cottage.front('desk');P.yaw=f[2];P.pos.x=f[0];P.pos.z=f[1];
+  P.shot({pos:desk.at(-.12,tall?1.14:1.13,tall?1.20:.72,new THREE.Vector3()),look:desk.at(-.12,tall?1.08:1.09,.14,new THREE.Vector3()),t:.5});cap.textContent=q.b.nick||q.b.sp;const s=document.createElement('small');s.textContent=pic.f.short;cap.append(s);label();box.classList.add('on');snd('tick');acc=1;return true}
+ const label=()=>{const d=G.input.device;box._k.textContent=d==='pad'?'B':d==='keys'?'Esc':''};
+ function close(){if(!on)return;on=false;box.classList.remove('on');P.model.play&&P.model.play(null);if(P.model.root)P.model.root.visible=true;P.shot(null,.45);P.frozen=false;if(G.mode==='scene')G.setMode('play');for(const a of['act','jump','throw','dodge','bond','menu','map'])G.input.eat(a);snd('close',{vol:.5});away=0}
+ return{get on(){return on},get live(){return!!(L&&L.up)},get q(){return pic&&pic.q},get run(){return L},get glass(){return glass},open,close,
+  stop(hard){close();stopLive();if(hard&&glass){glass.visible=false;pic=null}},
+  update(dt){const list=trips.list,inn=!!(G.inside&&G.inside.in==='cottage');if(!inn||!list.length){if(on)close();if(L)stopLive();if(glass)glass.visible=false;pic=null;return}
+   if(!glass)build();/* whose picture: the one he looks at, else the last one that went */if(!pic||!list.includes(pic.q)){if(on)close();stopLive();const q=list[list.length-1];pic={q,f:door.info(q.g)}}if(!pic.f)return;
+   const s=G.cottage.spot('desk');if(!s||trips._shows&&trips._shows.busy){glass.visible=false;if(L)stopLive();return}const a=desk.at(-.12,1.10,.136,v);glass.position.copy(a);glass.rotation.y=s.yaw;glass.visible=true;t+=dt;const U=glass.material.uniforms;U.t.value=t;
+   if(on){label();if(G.mode!=='scene')return close();if(P.model.root)P.model.root.visible=false;for(const k of['dodge','act','jump','menu','map'])if(wait<.3&&G.input.pressed(k))return close();if(wait>0&&(wait-=dt)<=0)if(!start())wait=0}
+   if(L){if(Math.hypot(P.pos.x-s.x,P.pos.z-s.z)>3.1&&!on&&(away+=dt)>.4){stopLive();return}
+    if(G.mode==='play'||G.mode==='scene'){const l=L,n=inner(l.game);try{if(n&&l.over<=0){l.home&&l.home!==G.scene&&l.home.add(l.mo);view(()=>l.game.update(dt));G.scene.add(l.mo);/* untitled_1 hangs up a card for whoever plays. Nobody does */if(L===l&&l.game.level&&n.S.mode==='done'&&n.endT>1.2)l.over=.3}}catch(e){console.error('watch',e);stopLive();return}
+     if(L&&L.over>0&&(L.over-=dt)<=0){/* one more go */const was=on;stopLive();if(was)wait=.02;else return}}
+    U.live.value=L&&L.up?(L.n=Math.min(1,L.n+dt*2.5)):0}
+   if((acc+=dt)>(on&&!L?.1:.16)){acc=0;paint2d()}}}}
