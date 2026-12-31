@@ -30,9 +30,9 @@ export function start() { if (G.mode !== 'title') return; T.classList.add('gone'
 // the picture behind the words: your own small lit house, and what is coming for it
 let hourWas = null; function postcard(t) {
   if (hourWas === null) hourWas = window.__hour ?? 'none'; if (HM?.starter && save.ready?.() !== false && !HM.house(G.player.plot)) HM.starter(G.player.plot, 0, 95, G.player); const h = HM?.house?.(G.player.plot) || { x: 0, y: 1, z: 95 }, c = G.camera, tall = innerWidth < 640, s = Math.sin(t * .13) * 2.5;
-  Object.assign(sea, { low: -1.15, high: 6, dx: 0, dz: -1, wall: 9, front: -(h.z + 74 + 7 * Math.sin(t * .21)), t }); c.position.set(h.x - (tall ? 9 : 13) + s, h.y + 2.1, h.z - (tall ? 21 : 19)); c.lookAt(h.x + (tall ? 0 : 5), h.y + (tall ? 8 : 6.2), h.z + 30);
+  Object.assign(sea, { low: -1.15, high: 6, dx: 0, dz: -1, wall: 3.2, front: -(h.z + 118 + 9 * Math.sin(t * .21)), t }); c.position.set(h.x - (tall ? 9 : 13) + s, h.y + 2.1, h.z - (tall ? 21 : 19)); c.lookAt(h.x + (tall ? 0 : 5), h.y + (tall ? 8 : 6.2), h.z + 30);
 }
-let HM = null; import('./house.js').then(m => { HM = m; }).catch(() => {}); let TD = null; import('./tide.js').then(m => { TD = m; }).catch(() => {});
+let HT = null; import('./hotel.js').then(m => { HT = m; }).catch(() => {}); let HM = null; import('./house.js').then(m => { HM = m; }).catch(() => {}); let TD = null; import('./tide.js').then(m => { TD = m; }).catch(() => {});
 let offered = false; function offerSaved() { if (offered || save.fresh) return; offered = true; go.textContent = 'Carry on'; const n = mk('button', 'again', desk, 'Start again'); go.after(n); let sure = 0; n.onclick = () => { if (sure++) { save.wipe(); location.reload(); } else n.textContent = 'Lose everything? Press again'; }; }
 function respawn() { // you always wake at home; if there is no home left, one has drifted in
   const p = G.player; let h = HM?.house?.(p.plot); if (!h && HM?.starter) h = HM.starter(p.plot, 0, 95); const at = h || POI.shore; player.spawn(at.x, at.z, Math.PI); p.y = heightAt(at.x, at.z); p._cx = undefined; p.swim = false; p.dead = false; for (const i of ['line', 'rock']) if (!p.inv[i]) give(p, { [i]: 1 }); p.food = Math.max(p.food || 0, 50); p.cold = 0; p.weapon = p.inv.line ? 'line' : 'rock';
@@ -50,11 +50,12 @@ function drawSign(t) {
   for (let y = Math.floor(y0 - 8 * d); y < sign.height; y += st) { const k = (y - y0) / sign.height; c.drawImage(word.o, 0, y, sign.width, st, Math.sin(y * .05 / d + t * 2.6) * (3 + 26 * k) * d, y, sign.width, st); } c.globalCompositeOperation = 'source-atop'; c.globalAlpha = 1; c.fillStyle = 'rgba(38,92,104,.6)'; c.fillRect(0, y0 - 8 * d, sign.width, sign.height); c.restore();
 }
 // first minute: one line at a time, gone as soon as you have done it
-const dry = () => G.tide === 'low'; const have = i => G.player.inv?.[i] || 0, STEPS = [
+const dry = () => G.tide === 'low'; let WR = []; import('./map.js').then(m => { WR = m.WRECKS || []; }).catch(() => {}); const nearWreck = () => { const p = G.player; let b = null, bd = 1e9; for (const w of WR) { const d = Math.hypot(w.x - p.x, w.z - p.z); if (d < bd) { bd = d; b = w; } } return b; }; const have = i => G.player.inv?.[i] || 0, STEPS = [
   { say: () => 'The sea is coming. Get to your house', done: () => did.home },
-  { say: () => '{light} Hook a house. Hold to haul it in', done: () => did.hooked, only: () => G.tide === 'high' },
-  { say: () => '{dodge} Jump across', done: () => did.boarded, only: () => did.hooked && G.tide === 'high' },
+  { say: () => '{light} Hook a house. Hold until you are aboard', done: () => did.hooked, only: () => G.tide === 'high' },
+  { say: () => 'Keep holding: it takes you across. Or {dodge} jump', done: () => did.boarded, only: () => did.hooked && G.tide === 'high' },
   { say: () => !Object.values(W.pieces).some(q => q.plot === G.player.deck && q.k === 'door' && !q.open) || Object.values(W.boxes).some(b => b.k === 'crate' && b.on === G.player.deck && Object.keys(b.inv).length && Math.hypot(b.x - G.player.x, b.z - G.player.z) < 2.6) ? '{use} Take what they have, and get home' : 'Locked? Stand back, hook the door and hold {light}', done: () => did.robbed, only: () => G.player.deck != null && G.player.deck !== G.player.plot },
+  { say: () => 'Wrecks hold the good crates. Be home before the sea is', done: () => did.wrecked, only: dry, at: () => nearWreck() },
   { say: () => '{light} Hit a trunk for stalk. Aim at the bright crack', only: dry, done: () => did.hit || have('wood') > 0 || have('fibre') > 0 || have('stone') > 0 },
   { say: () => { const n = need('hatchet'); return n ? `Hatchet: ${n}` : '{bag} Open your bag and make a hatchet'; }, only: dry, done: () => did.hatchet || ['hatchet', 'pick', 'spear', 'cutter', 'maul', 'pipegun', 'rifle'].some(have), k: () => part('hatchet') },
   { say: bagLine, only: dry, done: () => bedded() || up('foundation') || have('scrap') > 0 || have('wood') >= 60, k: () => part('bag') },   // gone the moment you are plainly after a house
@@ -67,7 +68,7 @@ const dry = () => G.tide === 'low'; const have = i => G.player.inv?.[i] || 0, ST
   { say: bagLine, only: dry, done: bedded, k: () => part('bag') },
   { say: () => 'Workbench next. Guns, alloy and charges need one', only: dry, done: () => up('bench') || have('pipegun') || have('rifle') },
   { say: () => `Pipe gun: ${need('pipegun') || 'you can make it now'}`, only: dry, done: () => did.pipegun || have('pipegun') || have('rifle'), k: () => part('pipegun') },
-  { say: () => 'The Grand Hotel has a rail driver. It also has staff', only: dry, done: () => have('rifle') }];
+  { say: () => 'At the third high water the Grand Hotel comes loose. Hook it', only: dry, done: () => did.hotel }];
 // what stands on your plot, and what the rest of one closed room still costs
 let mine = {}; const recount = () => { mine = {}; for (const p of Object.values(W.pieces)) if (p.plot === G.player?.plot) mine[p.k] = (mine[p.k] || 0) + 1; }; for (const e of ['placed', 'pieceGone', 'loaded', 'start']) on(e, () => { recount(); setTimeout(recount, 0); });
 const up = (k, n = 1) => Math.min(n, mine[k] || 0), ROOM = { foundation: 1, doorway: 1, door: 1, wall: 3, roof: 1, box: 1 };
@@ -103,27 +104,27 @@ function tideClock(ph) {
 }
 /** The one thing that outranks everything: where the sea is, where home is. */
 function alarm() {
-  const p = G.player, h = HM?.house?.(p.plot), aboard = p.deck === p.plot; if (aboard) did.home = 1; if (p.deck != null && p.deck !== p.plot) did.boarded = 1; const ph = TD?.phase?.(); if (h) aboard ? mark('home') : mark('home', h.x, (h.y || 0) + 4.4, h.z, 'Home'); if (!ph) return '';
+  const p = G.player, h = HM?.house?.(p.plot), aboard = p.deck === p.plot; if (!did.hotel && G.tide !== 'low' && HT?.aboard?.(p)) did.hotel = 1; if (aboard) did.home = 1; if (p.deck != null && p.deck !== p.plot) did.boarded = 1; const ph = TD?.phase?.(); if (h) aboard ? mark('home') : mark('home', h.x, (h.y || 0) + 4.4, h.z, 'Home'); if (!ph) return '';
   const mineHit = line.linesOn(p.plot).find(l => l.by !== p); if (mineHit) { mark('hook', mineHit.b.x, mineHit.b.y + .6, mineHit.b.z, 'Hook'); if (aboard) return `${mineHit.by.name || 'Somebody'} has a line on your house. {use} Cut it`; } else mark('hook');
   G.eta = TD.eta?.(p.z); tideClock(ph); if (G.eta > .4) hitDone = false; else if (!hitDone && (ph.name === 'wave')) { hitDone = true; emit('waveHit', { actor: p }); wash = 1; fxm.shake?.(1); }
   if (ph.name === 'horn' || ph.name === 'wave') { if (aboard) return ph.name === 'horn' ? 'Hold on' : ''; return G.eta > 0 ? `The sea reaches you in ${Math.ceil(G.eta)} seconds. Run home` : ''; }
   if (p.swim) return p.weapon === 'line' ? '{light} Hook a house, hold to be pulled in' : '{dodge} Climb out beside a deck'; return '';
 }
-on('doorOff', d => { if (d.by === G.player) { did.door = 1; toast('That was their front door', 3); } }); on('lineBit', ({ line: l }) => { if (l.by === G.player && l.to.plot !== undefined) did.hooked = 1; }); on('looted', d => { if (d.actor === G.player && d.box && d.box.plot !== G.player.plot) did.robbed = 1; });
+on('doorOff', d => { if (d.by === G.player) { did.door = 1; toast('That was their front door', 3); } }); on('lineBit', ({ line: l }) => { if (l.by === G.player && l.to.plot !== undefined) did.hooked = 1; }); on('looted', d => { if (d.actor === G.player && d.box && d.box.plot !== G.player.plot) { did.robbed = d.box.plot ? 1 : did.robbed; if (G.tide === 'low' && !d.box.plot) did.wrecked = 1; } }); on('boarded', d => { if (d.actor === G.player && d.plot === 'hotel') did.hotel = 1; });
 let P = {}; import('./base.js').then(m => { P = m.PIECES; }).catch(() => {});
 let R = null; import('./items.js').then(m => { R = m.RECIPES; }).catch(() => {});
 const need = id => { const q = R?.[id]?.need; if (!q) return ''; return Object.keys(q).filter(i => have(i) < q[i]).map(i => `${have(i)} of ${q[i]} ${nameOf(i).toLowerCase()}`).join(', '); }, part = id => { const q = R?.[id]?.need; if (!q) return 0; const k = Object.keys(q); return k.reduce((s, i) => s + Math.min(1, have(i) / q[i]), 0) / k.length; };
 // the fight, taught once, when somebody who means it is close
 let taughtT = 0, rollAt = -99, rollEnd = .36, lastAct = null; function teach(dt) {
   const c = G.player?.act; if (c !== lastAct) { lastAct = c; if (c?.name === 'roll' || c?.name === 'backstep') { rollAt = G.t; rollEnd = c.i1 || .36; if (taughtT > 0) { G.flags.fight = 1; hint(''); } } }
-  if (G.flags.fight || G.mode !== 'play' || !G.player) return; const p = G.player, near = G.enemies.some(e => !e.dead && !e.hidden && !e.passive && e.team !== p.team && e.kind !== 'grazer' && e.role !== 'grazer' && Math.hypot(e.x - p.x, e.z - p.z) < 8);
+  if (G.flags.fight || G.mode !== 'play' || !G.player) return; const p = G.player, near = G.enemies.some(e => !e.dead && !e.hidden && !e.passive && e.team !== p.team && (e.kind !== 'bot' || e.foe === p) && e.kind !== 'grazer' && e.role !== 'grazer' && Math.hypot(e.x - p.x, e.z - p.z) < 8);
   if (near) { taughtT += dt; hint('{lock} locks on, then {dodge} rolls  {heavy} hits hard'); } else hint(''); if ( p.target && taughtT > 4 || taughtT > 14) { G.flags.fight = 1; hint(''); }
 }
 let lt = 0; export function update(dt, real = dt) {
   if (wash > 0) { washOver(wash); wash = Math.max(0, wash - real * .55); if (!wash) washOver(0); }
   if (G.mode === 'title') { lt += real; if (sign) { drawSign(lt); offerSaved(); rich(helpP, input.device === 'touch' ? '' : pad.status === 'ready' ? (input.device === 'pad' ? '{A} Press A' : 'Press Enter, or A on the controller') : 'Press Enter'); } postcard(lt); return; }
   teach(dt); if (G.mode === 'play' && !G.building) { if (consume('menu')) pause(); else if (consume('help')) controls(); }
-  if (G.mode === 'play') { step = STEPS.findIndex(q => !q.done() && (!q.only || q.only())); const s = STEPS[step]; goal(alarm() || (s ? s.say() : ''), s?.k?.() || 0); } else goal('');
+  if (G.mode === 'play') { step = STEPS.findIndex(q => !q.done() && (!q.only || q.only())); const s = STEPS[step], q = s?.at?.(); if (q) mark('wreck', q.x, heightAt(q.x, q.z) + 3.4, q.z, 'Wreck'); else mark('wreck'); goal(alarm() || (s ? s.say() : ''), s?.k?.() || 0); } else goal('');
 }
 const MOVE = { rock: 'rock', hatchet: 'hatchet', pick: 'pick', spear: 'spear', cutter: 'arc cutter', maul: 'maul', boltgun: 'bolt gun', pipegun: 'pipe gun', rifle: 'rail rifle', none: 'bare hands' };
 const NAMES = { crab: 'Shore crab', spitter: 'Spitter crab', stalker: 'Stalker', grazer: 'Grazer', guard: 'Hotel guard', gunner: 'Hotel guard', porter: 'Hotel porter', boss: 'The Night Manager', firsthome: 'The Night Manager' };

@@ -29,7 +29,7 @@ function carry(dx, dy, dz, live = true) {
 /** A house in the way is shoved aside, not driven over */
 function shove(vz) {
   for (const h of houses?.list() || []) { const b = houses.bounds(h), x0 = 33 + O.x, x1 = 77 + O.x, z0 = -164 + O.z, z1 = -97 + O.z, l = b.x1 - x0, r = x1 - b.x0, s = z1 - b.z0, n = b.z1 - z0; if (l <= 0 || r <= 0 || s <= 0 || n <= 0) continue;
-    const m = Math.min(l, r, s, n), nx = m === l ? -1 : m === r ? 1 : 0, nz = nx ? 0 : m === s ? 1 : -1, hit = (h.vx || 0) * nx + (h.vz || 0) * nz; h.x += nx * m; h.z += nz * m; if (nx) h.vx = nx * Math.max(1.4, Math.abs(h.vx) * .5); else h.vz = nz * Math.max(Math.abs(vz) + .5, 1.2); if (nz && !nx) h.vx += (h.x > 55 + O.x ? 1 : -1) * .06;
+    const m = Math.min(l, r, s, n), nx = m === l ? -1 : m === r ? 1 : 0, nz = nx ? 0 : m === s ? 1 : -1, hit = (h.vx || 0) * nx + (h.vz || 0) * nz; h.x += nx * m; h.z += nz * m; if (nx) h.vx = nx * Math.max(1.4, Math.abs(h.vx) * .5); else h.vz = nz * Math.max(Math.abs(vz) + .5, 1.2); if (nz && !nx) h.vx += (h.x > 55 + O.x ? 1 : -1) * .12;   // and they slip off to the sides, not along in front of the door
     if ((h._hotelT ?? -9) < G.t - 3 && hit < -.2) { h._hotelT = G.t; emit('bump', { a: h, b: null, speed: 1.9, x: h.x, z: h.z, hotel: true }); } }
 }
 const flatten = () => { for (const n of Object.values(W.nodes)) if (n.hp > 0 && overHotel(n.x, n.z, 1)) { n.hp = 0; n.hitT = 1; n.back = Date.now() + 1e9; } };

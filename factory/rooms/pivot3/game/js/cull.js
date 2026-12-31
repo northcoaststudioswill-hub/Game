@@ -48,7 +48,7 @@ function run(renderer, scene, camera) {   // called by three just before each fr
 }
 // ---- pace: trades pixels for smoothness by itself. Steps down when the median frame is slow, and takes the step back if it did not help
 // (a phone locked to 30 fps, or short of CPU, gains nothing from a blurrier picture). Climbs one step after a long calm stretch, once per step.
-const TOUCH = [1.75, 1.4, 1.15, .95, .8, .66].map(r => ['low', r]), DESK = [['ultra', 1.5], ['high', 1.25], ['high', 1], ['medium', 1], ['low', 1.4], ['low', .95], ['low', .66]]; let LADDER = TOUCH;
+const TOUCH = [1.75, 1.4, 1.15, .95, .8, .66].map(r => ['low', r]), DESK = [['high', 1.25], ['high', 1], ['medium', 1], ['low', 1.4], ['low', .95], ['low', .66]]; let LADDER = TOUCH;
 export const setLadder = desk => { LADDER = desk ? DESK : TOUCH; };
 export const pace = { step: 0, floor: 0, held: false, log: [], ms: 0, dpr: 1, buf: [], tried: 0, burnt: new Set(), calm: 0 };
 const ratio = i => Math.min(pace.dpr, LADDER[i][1]);

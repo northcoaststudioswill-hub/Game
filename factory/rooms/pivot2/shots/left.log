@@ -1,0 +1,16 @@
+shot /home/user/Game/factory/rooms/pivot2/shots/00-load.png
+ok   it goes without me {"x":3,"y":0.9,"z":-30,"hp":100,"ph":"leaving","gap":1,"night":0.1,"place":"fair","mode":"play","dead":false,"foes":0,"boat":2,"shore":0}
+shot /home/user/Game/factory/rooms/pivot2/shots/l-1gone.png
+ok   wading after it gets me wet, not aboard z -6.9
+shot /home/user/Game/factory/rooms/pivot2/shots/l-2night.png
+ok   the night comes with company standing still I am at 0, foes 3, dead true
+ok   dead or alive, playing again play
+  died there, woke in bay 14
+ok   at sea sea
+ok   shoved over the rail x 16.8 y 2.2
+ok   washed up on the beach we left {"x":-10.7,"y":0.5,"z":-13,"hp":74,"ph":"sea","gap":109,"night":0.1,"place":"caravans","mode":"play","dead":false,"foes":0,"boat":110,"shore":0}
+shot /home/user/Game/factory/rooms/pivot2/shots/l-3washed.png
+sound no error, context running
+7 of 7
+fps (software GPU, expect roughly 1/5 or less of real hardware): 61
+no console problems

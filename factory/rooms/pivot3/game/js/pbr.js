@@ -16,7 +16,8 @@ function inject(s, hint) {
   const surf = hint.hd ? 'float pbR = roughnessFactor, pbM = metalnessFactor, pbB = 0.;' : ground ? 'float pbR = mix(mix(.95, .74, gSalt), .06, clamp(gWet * 1.15, 0., 1.)), pbM = 0., pbB = 1.;'
     : `float pbMx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), pbMn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)), pbS = (pbMx - pbMn) / max(pbMx, .02), pbRust = smoothstep(1.9, 3.4, diffuseColor.r / max(diffuseColor.b, .01)) * smoothstep(.5, .1, diffuseColor.g);
 float pbBare = smoothstep(.26, .1, pbS) * smoothstep(.02, .06, pbMx) * smoothstep(.42, .24, pbMx) ${stat ? '* metal' : ''}; float pbM = ${hint.metal ?? 'pbBare * .8'}, pbR = ${hint.rough ?? `mix(mix(${stat ? 'mix(.93, .62, metal)' : '.56'}, .36, pbBare), .95, pbRust)`}, pbB = ${(hint.bump ?? 1).toFixed(2)};`;
-  s.fragmentShader = F.replace('#include <common>', '#include <common>\n' + (hint.cut ? 'uniform vec4 uCut; ' : '') + 'uniform float pbWet, pbPud; ' + NOISE2).replace(/\* sh;/, '* sh * .25;').replace('#include <lights_physical_fragment>', `{ ${surf}
+  const painted = !hint.hd && F.includes('float aOn') ? ' if (aOn > .5) { pbR = roughnessFactor; pbM = metalnessFactor; pbB = 0.; }' : '';   // Abara's sheet brings its own roughness, metal and relief
+  s.fragmentShader = F.replace('#include <common>', '#include <common>\n' + (hint.cut ? 'uniform vec4 uCut; ' : '') + 'uniform float pbWet, pbPud; ' + NOISE2).replace(/\* sh;/, '* sh * .25;').replace('#include <lights_physical_fragment>', `{ ${surf}${painted}
 vec3 pbP = cameraPosition - transpose(mat3(viewMatrix)) * vViewPosition; ${hint.cut ? CUT('pbP') : ''} float pbD = length(vViewPosition), pbL = dot(diffuseColor.rgb, vec3(.34, .5, .16));
 vec3 pbX = dFdx(-vViewPosition), pbY = dFdy(-vViewPosition), pb1 = cross(pbY, normal), pb2 = cross(normal, pbX); float pbDet = dot(pbX, pb1); vec3 pbG = sign(pbDet) * (dFdx(pbL) * pb1 + dFdy(pbL) * pb2);
 normal = normalize(abs(pbDet) * normal - clamp(pbG * .045 * pbB * (1. - smoothstep(14., 46., pbD)), -abs(pbDet) * .8, abs(pbDet) * .8) + normal * 1e-7);
@@ -29,7 +30,7 @@ function make(m) {
   const p = new THREE.MeshStandardMaterial({ vertexColors: m.vertexColors, map: m.map, transparent: m.transparent, opacity: m.opacity, side: m.side, alphaTest: m.alphaTest, depthWrite: m.depthWrite, depthTest: m.depthTest, polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits, flatShading: m.flatShading });
   p.color = m.color; p.emissive = m.emissive; p.userData = m.userData; p.name = m.name; const hint = m.userData.pbr || {};
   csm.setupMaterial(p); const cascade = p.onBeforeCompile;
-  p.onBeforeCompile = (s, r) => { cascade(s, r); m.onBeforeCompile.call(m, s, r); inject(s, hint); }; p.customProgramCacheKey = () => 'pbr4' + JSON.stringify(hint) + m.customProgramCacheKey();
+  p.onBeforeCompile = (s, r) => { cascade(s, r); m.onBeforeCompile.call(m, s, r); inject(s, hint); }; p.customProgramCacheKey = () => 'pbr5' + JSON.stringify(hint) + m.customProgramCacheKey();
   twin.set(m, p); back.set(p, m); m.addEventListener('dispose', () => { csm?.shaders.delete(p); p.dispose(); }); return p;
 }
 /** called before every frame: anything new and plain becomes physical */

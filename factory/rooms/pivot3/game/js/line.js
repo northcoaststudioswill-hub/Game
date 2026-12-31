@@ -83,7 +83,11 @@ function holding(l, dt) {
     const e = to.actor, s = LINE.yank * (l.hauling ? 1 : .25); e.kx = -dx / f * s; e.kz = -dz / f * s; if (l.hauling && !e.yanked) { e.yanked = true; e.onLine = l; emit('yanked', { actor: e, by: a }); } if (f < 1.7) { e.yanked = false; l.state = 'back'; } return;
   }
   if (A && A.state === 'afloat' && B && B !== A) {                       // two houses: each gives way by its weight
-    const ma = H.mass?.(A) || 1, mb = (B.state === 'afloat' ? H.mass?.(B) : 1e6) || 1, acc = LINE.pull * clamp(over / 2.5) * (l.hauling ? 1 : .45), F = acc * ma * mb / (ma + mb), ux = dx / f, uz = dz / f; H.push(A, ux * F, uz * F); if (B.state === 'afloat') H.push(B, -ux * F, -uz * F); return;
+    const ma = H.mass?.(A) || 1, mb = (B.state === 'afloat' ? H.mass?.(B) : 1e6) || 1, acc = LINE.pull * clamp(over / 2.5) * (l.hauling ? 1 : .45), F = acc * ma * mb / (ma + mb), ux = dx / f, uz = dz / f; H.push(A, ux * F, uz * F); if (B.state === 'afloat') H.push(B, -ux * F, -uz * F);
+    // hulls together and still hauling: the line takes you across
+    const o = H.bounds(A), q = H.bounds(B), gap = Math.hypot(Math.max(0, q.x0 - o.x1, o.x0 - q.x1), Math.max(0, q.z0 - o.z1, o.z0 - q.z1)); l.near = l.hauling && gap < 1.1 ? (l.near || 0) + dt : 0;
+    if (l.near > .45 && !a.act?.type?.startsWith?.('atk')) { if (pullActor(a, l.b.x, Math.max(l.b.y, B.y + 2.1), l.b.z, 8.5, dt) || (H.houseAt(a.x, a.z) === B && Math.hypot(l.b.x - a.x, l.b.z - a.z) < 2.6)) { H.board?.(a, B, l.b); l.state = 'back'; l.hauling = false; emit('lineArrived', { line: l }); } else if (l.near > 3) { H.board?.(a, B, l.b); l.state = 'back'; l.hauling = false; } }
+    return;
   }
   if (A && A.state === 'afloat' && to.fixed) { const F = LINE.pull * clamp(over / 2.5) * (H.mass?.(A) || 1); H.push(A, dx / f * F, dz / f * F); return; }
   if (l.hauling || a.swim) { if (pullActor(a, l.b.x, l.b.y, l.b.z, LINE.manPull * (l.hauling ? 1 : .3), dt)) { if (B && H.board) H.board(a, B, l.b); l.state = 'back'; l.hauling = false; emit('lineArrived', { line: l }); } }

@@ -1,0 +1,7 @@
+shot /home/user/Game/factory/rooms/pivot2/shots/safe/00-load.png
+shot /home/user/Game/factory/rooms/pivot2/shots/safe/g-medium.png
+medium picture {"gfx":"medium","now":"medium","tris":178106,"calls":51,"ms":0,"broken":[]}
+shot /home/user/Game/factory/rooms/pivot2/shots/safe/g-ultra.png
+ultra picture {"gfx":"ultra","now":"ultra","tris":439696,"calls":110,"ms":0,"broken":[]}
+fps (software GPU, expect roughly 1/5 or less of real hardware): 2
+no console problems

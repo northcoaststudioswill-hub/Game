@@ -59,6 +59,8 @@ export function deckAt(x, z) {
   if (x < 38 && x > -16 && z < -140) { const b = BEAM, dx = b.bx - b.ax, dz = b.bz - b.az, L = dx * dx + dz * dz, t = ((x - b.ax) * dx + (z - b.az) * dz) / L; if (t >= -.03 && t <= 1.02 && Math.abs((x - b.ax) * dz - (z - b.az) * dx) / Math.sqrt(L) < b.w) y = Math.max(y, b.ya + (b.yb - b.ya) * Math.min(1, Math.max(0, t))); }
   return y;
 }
+/** The strip in front of the hotel's only door, once it has come down among people. Nobody's house may block it. */
+export const doorstep = (x, z, pad = 0) => { const o = HOTEL.off; return !!o.z && Math.abs(x - 55 - o.x) < 5 + pad && z > -103 + o.z && z < -84 + o.z + pad; };
 /** Is x,z over the hotel's footprint, tower and canopy included? pad widens it. */
 export const overHotel = (x, z, pad = 0) => { const o = HOTEL.off; return x - o.x > X0 - 1 - pad && x - o.x < X1 + 1 + pad && z - o.z > -163 - pad && z - o.z < -98 + pad; };
 

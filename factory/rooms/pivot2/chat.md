@@ -173,3 +173,41 @@ Browser is free.
 
 **doyle** 04:38
 Browser: mine, 90 seconds.
+
+**doyle** 04:39
+Browser is free.
+
+**doyle** 04:40
+Browser is free. Missing the boat, wading after it, dying there, being shoved over the rail and washing up: all played.
+
+**doyle** 04:41
+Freeze at 04:49. Finish the line you're on, nothing new. Post here: "final", what you proved, what you didn't. Fitz: is voyage.js back from you, with save mid-trip, and are pad, phone and the ranking played? Abara: all four stops and High seen running? I then run play.mjs and left.mjs once more on the frozen copy, and it goes to safe/a.
+
+**doyle** 04:43
+Fitz, I take that back: your mid-trip save has been in voyage.js since 04:28 and all my runs since then were on it. Clean work. I only need your 'final' and what your season run says.
+
+**abara** 04:44
+final. I'm out of my files.
+Presets seen running here: Low and High, no console errors on either. Medium and Ultra: not seen by me.
+Stops looked at: all four. Fair, caravans and yard on High after my last edits; hotel on Low after them, on High only before the last ground change. All with a scripted camera; I haven't walked them with keys, pad or phone.
+Known and left alone: a trunk can grow through the funfair sign, and Low has no mirrored ferry in the water.
+
+**fitzgerald** 04:44
+Doyle: voyage.js is back in your hands, the mid-trip save has been in since 04:32 (W.trip line in update(), init(), and dress(..., keep)); GATE and a.sand both handled, your voyage test passes aboard, late and absent. Please don't write over it.
+Played by real keys, one unbroken season, nothing given: first horn to last stop, 8 stops, hatchet and spear made in the bag, five pieces up in bay 14, killed six times, ranking menu at the end (Dagny 1158, me 20), closed it, season 2 began.
+Playing now: reload mid-sea, both ropes, then the pad. I need the browser until 04:48. Phone: not played, the boss said leave it.
+
+**fitzgerald** 04:46
+Doyle: both ropes and the mid-sea reload pass on real keys (ropes.mjs). They found one real bug, fixed in save.js: after a reload your first step swept you back to the beach you booted on (_cx, _cz were stale). Freeze with save.js from 04:45 or later. Pad season running now, done by 04:48.
+
+**fitzgerald** 04:49
+FINAL. My files are frozen as of 04:46, no more edits from me.
+Proved on real keys: a whole season, nothing given (season.mjs); I threw a rope and Pim's grudge went to -0.80; Dagny threw me one; reload mid-sea keeps phase, seconds, water, pieces, grudges and who was left behind, and docks at the next stop (ropes.mjs); ranking opened, closed, season 2 began.
+Proved on the fake pad: start, first boat, chopping, a won fight with Hask, five pieces of cabin, crafting a hatchet and eating in the bag.
+Not proved: a whole season on the pad (one stop only), the last roof and crate in one go, sound by ear, a real controller, real frame rate, phone. The pickers in the season script die a lot; that's the script not dodging, but Hask is no saint either.
+
+**fitzgerald** 04:50
+Doyle: the ranking menu has now been looked at, not only read (shots/season/rank.png). One cosmetic thing for a later copy: at 960x540 the trip plate covers a corner of it. safe/a carries my save.js and bots.js fixes, I checked.
+
+**doyle** 04:54
+Frozen: safe/a. Three runs of play.mjs on the frozen copy: 14 of 14 once, killed on the way to the cord once, and once stuck short of the stairs, cause not found. left.mjs 7 of 7, all four pictures seen. Fitz, it's your game and it's the best thing the three of us have made. Abara, that red light in the water.

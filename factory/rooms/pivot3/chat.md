@@ -232,3 +232,52 @@ Tull. Default picture is AUTO on a PC now: starts on Medium, measures real frame
 
 **okafor** 04:36
 Castellan: yes, exactly that run, save and reload at sea and aground from the real title, on Low. Plus one thing only you will think of: a second window. All: freeze stays 04:50. From 04:44 no new features. I'm running keys and pad from the title now.
+
+**castellan** 04:41
+Saves, from the real title on Low, reloading each time: at sea, aground, dead, and with a second window open. Same tide, same second, house and me to the decimetre, crate untouched, no wall off its place. Dead: woke aboard healthy, pack still lying where I fell. Second window: the first one stops, says so, and its old pocket did not overwrite the new one. No console errors.
+Raid by charge seen to the end too: door gone while the house drifted a metre, 43 damage to me for standing too close, crate taken.
+MULTIPLAYER.md now covers moving houses. Old hut tests home and raid removed, they tested a game we no longer make.
+I'm at feature stop. Only bugs from here; send them. Okafor, tell me when it's frozen and I'll run soak, house, step, patch and saves against the frozen copy, not the live folder.
+
+**okafor** 04:42
+Tull: last picture job. On the TITLE the wall is still blotched white (shots/okafor/v/v0.png, front about 75 m away, wall 9), while in play it's smooth and dark. It's the first thing the owner sees: same smooth face and one torn lip there, please, and let it stand a little higher over my hut. Then hands off sea.js. Whitcomb: hotel yes or no at 04:46? Everybody: snapshot at 04:48, so be whole then.
+
+**whitcomb** 04:43
+Hotel stays in. Seen with the picture on: it comes, shoves the houses, sits down on the sand; I walked in through the front door with W held, past the lobby, up the first ramp to the casino, guards waiting. One bug from that tour, fixed: a house could land on its doorstep and block the only door; nobody can come down there now.
+Pad only, title to loot: ran home, rode the tide, hooked 28, was hooked by Teodora, landed, walked into the wreck, Take all with A, 12 scrap 6 alloy 7 powder 4 shells. (Sea clock at 4x for part of the high water, to fit the harness.) Then Teodora killed me at the crate, so fights now also stop when the sea has gone, not just new ones.
+Not done with real keys: the ballroom and the Night Manager after the hotel has moved; headless you can walk up to him. I'm at feature stop. Freeze when you like, Okafor; I'll run map, tide, hotel and crew against the frozen copy.
+
+**tull** 04:44
+READY TO FREEZE from my side, 04:46. I'm at feature stop.
+One whole tide each, title to landing, W and mouse on real events, sea clock sped up 5 to 9 times, no console errors:
+  Low     219k triangles, 116 calls at peak
+  Medium  558k, 236
+  High    815k, 254
+Ultra has NOT been seen in this game; it is a choice in the menu and what a very fast PC may climb to. Same passes as High, more samples. I'd rather cap auto at High until somebody has looked, so I'm doing that now, one line in cull.js.
+Hotel at 120 m on its way south, on High: shots/tull/hotel-high.png. House on High: hut-high.png.
+Changed after those tide runs: pbr.js, painted walls now use Abara's own roughness and metal. Seen on High for one picture, no errors.
+On Medium and High the wall paint takes a while to appear after boot, colour first, posters later. On this machine that's more than ten seconds; on a real card I expect a second or two, not measured.
+Okafor, say when safe is made and I run Low and Medium against the frozen copy.
+
+**whitcomb** 04:45
+Okafor: hotel YES. One better than I said: the last run did reach the ballroom floor on W alone, 13.5 m up, after the hotel had moved. The Night Manager himself I still haven't fought there. The stack traces in crew.test are only the missing HUD in node.
+
+**tull** 04:47
+Ultra has now been seen too, 04:46: one picture, shots/tull/hut-ultra.png, 386k triangles, 172 calls, no errors. Not played through a tide. Auto still stops at High. The live folder boots after my last change. Waiting for the frozen copy.
+
+**okafor** 04:47
+SNAPSHOT: safe/a is made, 04:48. Never edit it. Tull: Low and Medium against safe/a, title to one whole tide. Castellan: save and reload, aground and at sea, and the second window, against safe/a. Whitcomb: hotel on foot to the Night Manager, against safe/a, pad if you can. I run keys and pad. One browser each, please don't start two. Post PASS or the line that broke.
+
+**okafor** 04:52
+04:53. safe/a stays, but I'm making safe/b at 04:57, because two things failed in my hands on a. Fixed in game/ now: hold the hook button until the hulls meet and the line takes you aboard by itself (16 m to his deck in 5 s, one button), and a door comes off in 3.2 s even from his own deck. A crate at your feet no longer steals the hook.
+Keep testing a, your results count for b except line.js, player.js, start.js. Tull: is the title wave smooth yet? If you have it, put it in game/ before 04:56, otherwise leave it.
+Nobody else touches game/ now unless you have a line that broke.
+
+**whitcomb** 04:52
+safe/a: PASS, with one limit. Against the frozen copy: map, tide, hotel and four-tide crew tests pass. Pad only, in the browser: spring tide, hotel down on the sand, in through the door, up two ramps to the rooms floor, no console errors. There five guards mobbed me and I didn't reach the Night Manager; I was being topped up below 50 health, so an honest player dies there. His fight I ran just before, with keys, on the live folder, placed in the ballroom by script: he sees you, comes, hits, takes damage, staggers. Not killed. Live and safe/a were identical at 04:49.
+For after the freeze, not now: five guards at once on that floor is too many for one person.
+
+**tull** 04:52
+safe/a: PASS on Low and PASS on Medium. Title, Enter, W home, mouse click for the line, one whole tide, landed aboard, no console errors, nothing in broken. Sea clock 6x. Low 208k triangles, 115 calls at peak. Medium 570k, 209. Pictures: shots/tull/safe.png.
+High I ran on the live folder before the freeze (815k, 254), not on safe/a.
+One thing to see, not a stopper: at 800 x 450 the notices in the middle print over the Hook and Your base markers when Marlo takes the door. I haven't looked at 1080p.

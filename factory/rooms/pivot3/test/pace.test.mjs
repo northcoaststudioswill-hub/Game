@@ -11,9 +11,9 @@ for (const [name, dpr, step, hz, cost, want] of [
   console.log(name.padEnd(20), `start ${first.toFixed(0)} ms -> ${(late / n).toFixed(0)} ms, ratio ${r.toFixed(2)}, ${flips} changes, last at ${settle.toFixed(0)} s  [${pace.log.slice(0, 7).join('; ')}]`);
 }
 // a PC on 'auto': starts on Medium with the title up, five seconds later the player presses Enter and nothing may climb after that
-const { G } = await import('../game/js/state.js'); setLadder(true); const D = [['ultra', 1.5], ['high', 1.25], ['high', 1], ['medium', 1], ['low', 1.4], ['low', .95], ['low', .66]], COST = { ultra: 1, high: .62, medium: .38, low: .2 };
+const { G } = await import('../game/js/state.js'); setLadder(true); const D = [['high', 1.25], ['high', 1], ['medium', 1], ['low', 1.4], ['low', .95], ['low', .66]], COST = { ultra: 1, high: .62, medium: .38, low: .2 };
 for (const [name, full, hz] of [['strong PC, 60 Hz', 9, 60], ['mid-range PC, 60 Hz', 21, 60], ['weak laptop, 60 Hz', 55, 60], ['strong PC, 144 Hz', 9, 144]]) {
-  G.mode = 'title'; Object.assign(pace, { step: 3, held: false, log: [], ms: 0, dpr: 1, buf: [], sum: 0, tried: 0, burnt: new Set(), calm: 0, poor: 0, skip: 0, huge: false }); let t = 0, up = 0, was = 3; const seen = [D[3][0]];
+  G.mode = 'title'; Object.assign(pace, { step: 2, held: false, log: [], ms: 0, dpr: 1, buf: [], sum: 0, tried: 0, burnt: new Set(), calm: 0, poor: 0, skip: 0, huge: false }); let t = 0, up = 0, was = 2; const seen = [D[2][0]];
   while (t < 90) { if (t > 20) G.mode = 'play'; const r = Math.min(1, D[pace.step][1]), ms = vs(3 + full * COST[D[pace.step][0]] * r * r, hz); t += ms / 1000; govern(ms); if (pace.step !== was) { if (D[pace.step][0] !== D[was][0]) { pace.skip = 1500; if (pace.step < was && G.mode === 'play') up++; } was = pace.step; seen.push(D[was][0] + ' at ' + t.toFixed(0) + ' s'); } }
   console.log(name.padEnd(20), 'ends on', D[pace.step][0], 'at', vs(3 + full * COST[D[pace.step][0]], hz).toFixed(0), 'ms,', up, 'climbs while playing  [' + seen.join(', ') + ']');
 }

@@ -47,6 +47,7 @@ function wake() {
   const d = kept, p = G.player; if (!d) return;
   Object.assign(p, pick(d.me, SELF)); p.plot = MY_PLOT; p.inv = { rock: 1, ...p.inv }; p.hot = Array.from({ length: 6 }, (_, i) => p.hot?.[i] || null); 
   if (!(ok(d.me.hp, 100) > 0)) { const s = p.bed || POI.shore || { x: 0, z: 140 }; Object.assign(p, { x: s.x, z: s.z, hp: p.maxHp, stam: 100, food: 60, cold: 0 }); }   // closed the tab dead: you wake like anybody else
+  p._cx = p.x; p._cz = p.z; p.y = p.z > 0 ? 2 : p.y;   // or the first step sweeps you back to the beach you booted on
   G.flags = { ...G.flags, ...d.flags };
 }
 /** Then the time in between, once the bots are standing. */

@@ -95,3 +95,5 @@ The three: **NO FIXED ADDRESS** (you are the house), **LAST CALL** (eight rivals
 **31 December, 04:14** First playable of NO FIXED ADDRESS, about fifteen minutes after the choice. A striped hut on crane legs, health drawn as its lit windows, and the Grand Hotel getting up. LAST CALL and HIGH WATER are running in their rooms as well.
 
 **31 December, 04:39** NO FIXED ADDRESS is online. My own test found that pressing E mid-punch to grab the room you had just knocked loose usually did nothing, although the prompt was on screen. One line changed: the press is remembered for a second. Checked again by real key presses: punch, grab, wear.
+
+**31 December, 04:54** LAST CALL is online. My test from the title: seven rivals already running, RUN on screen, 18 seconds on the clock, sound measured, no errors. HIGH WATER waits for one better copy, in which hooking and boarding a house takes a single button.

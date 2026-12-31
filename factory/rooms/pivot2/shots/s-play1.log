@@ -1,0 +1,31 @@
+shot /home/user/Game/factory/rooms/pivot2/shots/safe/00-load.png
+ok   Enter starts it horn 19
+ok   run up the ramp {"x":-0.014812682348065155,"y":2,"z":4.239675995003226,"hp":100,"inv":{"rock":1},"w":"rock
+ok   made the first boat 11.5 s to spare
+ok   it sails with me on it sea
+shot /home/user/Game/factory/rooms/pivot2/shots/safe/p-1sea.png
+ok   next stop docked
+ok   ashore -11.9
+ok   stalk from a trunk 52 stalk
+shot /home/user/Game/factory/rooms/pivot2/shots/safe/p-2shore.png
+  at 9 -23 hp 81 docked 114
+ok   back aboard by the ramp 109 s left
+  GIVEN 260 stalk, 60 scrap, 60 fibre
+ok   B opens building doorway
+ok   something stands in bay 14 doorway
+shot /home/user/Game/factory/rooms/pivot2/shots/safe/p-3build.png
+ok   the Captain minds The Captain,950,fight
+shot /home/user/Game/factory/rooms/pivot2/shots/safe/p-4captain.png
+ok   he went over the side 
+ok   up the stairs ["11.0 2.0 47.0","0.8 2.0 44.5","-0.8 5.2 56.3"] near: 
+  at the cord dead | - | docked | 59 | - |  | 45
+FAIL E pulls the cord docked by nobody
+  (no picture of p-5horn)
+fps (software GPU, expect roughly 1/5 or less of real hardware): -1
+no console problems
+SCRIPT FAILED:
+page.evaluate: Target page, context or browser has been closed
+    at blind (/home/user/Game/factory/rooms/pivot2/play.mjs:3:29)
+    at shot (/home/user/Game/factory/rooms/pivot2/play.mjs:3:217)
+    at async Module.default (/home/user/Game/factory/rooms/pivot2/play.mjs:22:642)
+    at async file:///home/user/Game/factory/infra/playtest.mjs:17:22

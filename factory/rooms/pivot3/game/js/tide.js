@@ -3,7 +3,7 @@
 import { G, W, emit, clamp } from './state.js';
 import { sea, waterAt, level as flat0 } from './seashape.js';
 import { groundAt } from './world-ground.js';
-import { deckAt as hotelAt, VANS, FAIR, WRECKS } from './map.js';
+import { deckAt as hotelAt, overHotel, doorstep, VANS, FAIR, WRECKS } from './map.js';
 import { act } from './links.js';
 let grand = null; import('./hotel.js').then(m => { grand = m; }).catch(e => console.error('hotel.js', e));
 let houses = () => []; import('./house.js').then(m => { houses = m.list; }).catch(() => {});
@@ -39,7 +39,7 @@ const flat = (x, z, r) => { let lo = 1e9, hi = -1e9; for (const a of [-r, 0, r])
 /** Nearest place a house of half-width r can sit down: nearly flat, above the brine, off wrecks, clear of `taken` [{x,z}]. -> {x, z, y} */
 export function land(x, z, taken = [], r = 5) {
   let best = null, bs = 1e9; for (let d = 0; d <= 60 && d < bs; d += 3) for (let i = 0, n = d ? Math.ceil(d * 1.4) : 1; i < n; i++) {
-    const a = i / n * 6.283, X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d; if (Math.abs(X) > 184 || Z > 172 || Z < -176 || hotelAt(X, Z) > -50) continue;
+    const a = i / n * 6.283, X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d; if (Math.abs(X) > 184 || Z > 172 || Z < -176 || hotelAt(X, Z) > -50 || overHotel(X, Z, r + 1) || doorstep(X, Z, r + 1)) continue;
     if (still.some(s => Math.hypot(s.x - X, s.z - Z) < s.r + r + .8) || taken.some(t => Math.abs(t.x - X) < r * 2 + 2.5 && Math.abs(t.z - Z) < r * 2 + 2.5)) continue;
     const f = flat(X, Z, r); if (f.lo < -.5 || f.hi - f.lo > 1.5) continue; const s = d + (f.hi - f.lo) * 5; if (s < bs) { bs = s; best = { x: X, z: Z, y: f.hi }; }
   } return best || { x, z, y: groundAt(x, z) };
