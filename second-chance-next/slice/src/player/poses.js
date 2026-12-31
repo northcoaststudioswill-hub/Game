@@ -8,6 +8,7 @@ const K = {
   mantle_1: { spineX: 0.05, headX: -0.5, sLX: 2.75, sRX: 2.75, eL: 0.25, eR: 0.25, sLZ: 0.12, sRZ: 0.12, tL: 0.7, kL: 1.1, tR: 0.05, kR: 0.5 },
   mantle_2: { spineX: 0.45, headX: -0.2, sLX: 1.35, sRX: 1.35, eL: 1.75, eR: 1.75, sLZ: 0.45, sRZ: 0.45, tL: 1.5, kL: 2, tR: 0.05, kR: 0.45 },
   mantle_3: { spineX: 0.95, headX: -0.35, sLX: 0.9, sRX: 0.8, eL: 0.2, eR: 0.25, sLZ: 0.2, sRZ: 0.2, tL: 1.75, kL: 2.1, tR: 0.25, kR: 0.7, hipY: -0.3 },
+  leap: { spineX: 0.3, headX: 0.05, tL: 1.25, kL: 0.75, tR: -0.75, kR: 0.55, sLX: -0.7, eL: 0.9, sLZ: 0.35, sRX: 1.3, eR: 0.7, sRZ: 0.3, hipY: 0 },
   hang: { headX: -0.45, spineX: -0.04, sLX: 2.98, sRX: 2.98, eL: 0.1, eR: 0.1, sLZ: 0.1, sRZ: 0.1, tL: 0.22, kL: 0.4, tR: 0.05, kR: 0.65 },
   lower_1: { spineX: 0.9, headX: 0.1, sLX: 0.9, sRX: 0.9, eL: 0.2, eR: 0.2, sLZ: 0.2, sRZ: 0.2, tL: 1.4, kL: 2, tR: 0.7, kR: 1.9, hipY: -0.42 },
   lower_2: { spineX: 0.5, sLX: 1.9, sRX: 1.9, eL: 1.2, eR: 1.2, sLZ: 0.3, sRZ: 0.3, tL: 0.8, kL: 1.4, tR: 0.2, kR: 0.8 },
@@ -34,7 +35,7 @@ export function makePoses(people) {
     watch(f) { const inner = f.pose; now = 'idle'; left = 0; f.pose = (n, o) => { inner(n, o); if (!ours) { now = n; left = o && o.hold || 0; next = o && o.then || 'idle'; } }; },
     /* once a step: may the legs choose? */
     free(dt) { if (left > 0 && (left -= dt) <= 0) now = next; return mine.has(now); },
-    strike(f, name, over = 0.1, k = 0) { f.k = k; let n = name; const q = theirs[name] ? null : KEYS[name]; if (q) { n = q[0]; for (let i = 1; i < q.length; i += 2) if (k >= q[i]) n = q[i + 1]; } if (n === 'sprint' && !theirs.sprint) n = 'run'; if (now !== n) { opt.over = over; ours = true; f.pose(n, opt); ours = false; now = n; left = 0; } },
+    strike(f, name, over = 0.1, k = 0) { let n = name; const q = theirs[name] ? null : KEYS[name]; if (theirs[name] && f.k !== k) f.k = k; if (q) { n = q[0]; for (let i = 1; i < q.length; i += 2) if (k >= q[i]) n = q[i + 1]; } if (n === 'sprint' && !theirs.sprint) n = 'run'; if (now !== n) { opt.over = over; ours = true; f.pose(n, opt); ours = false; now = n; left = 0; } },
     get now() { return now; }
   };
 }

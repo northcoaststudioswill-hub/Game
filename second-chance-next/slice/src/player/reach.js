@@ -14,7 +14,7 @@ export function makeReach(game, P, C) {
       return d - 0.55 * face - 0.7 * eye + (t.weight || 0) - (t === now ? STICK : 0);
     },
     reach: t => t.r, now: () => now,
-    use() { const t = since < LATE && was && was !== act.best && R.score(was) < 1e8 ? was : act.best; if (!t) return false; if (t !== act.best) act.best = t; return act.use(); }
+    use() { const t = since < LATE && was && was !== act.best && R.score(was) < 1e8 ? was : act.best; if (!t) return false; if (t === act.best) return act.use(); bus.emit('act.use', t.id); if (t.run) t.run(t); else rules.run(t.effects); return true; }
   };
   /* core does the choosing for places that notice you, and tells the interface; it is shown only the one thing we mean. (Asked for: act.choose) */
   const inner = act.fixed; act.fixed = step => {
