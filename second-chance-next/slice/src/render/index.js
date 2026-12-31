@@ -44,8 +44,8 @@ export const KEEP = { scarf: 1, mark: 1, neon: 1, blood: 1, coat: 1 };
 /* what each tier draws with, beside what core/quality.js already says */
 const TIER = {
   phone:    { tex: 512,  tile: 352,  dyn: 448,  people: 1, air: 0, steps: 0,  wide: 9,  disc: true,  defs: { TAPS: 3,  MTAPS: 4,  RINGS: 1 } },
-  standard: { tex: 1024, tile: 640,  dyn: 768,  people: 2, air: 3, steps: 6,  wide: 10, disc: false, defs: { TAPS: 5,  MTAPS: 8,  RINGS: 2 } },
-  high:     { tex: 1024, tile: 1024, dyn: 1024, people: 4, air: 2, steps: 12, wide: 16, disc: false, defs: { TAPS: 10, MTAPS: 13, RINGS: 2 } }
+  standard: { tex: 1024, tile: 448,  dyn: 512,  people: 2, air: 4, steps: 6,  wide: 10, disc: false, defs: { TAPS: 5,  MTAPS: 8,  RINGS: 2 } },
+  high:     { tex: 1024, tile: 896,  dyn: 896,  people: 4, air: 3, steps: 12, wide: 16, disc: false, defs: { TAPS: 10, MTAPS: 13, RINGS: 2 } }
 };
 /* sky: baked light of the night sky. haze: colour of far away, and how thick. air: light in it. flat: a floor of light where nothing was baked */
 const LOOKS = {
@@ -109,7 +109,7 @@ export function install(game) {
     for (let i = 0; i < 4; i++) { const e = edges[i], q = U.uRim.value[i]; if (e && e.fig.root) q.set(e.fig.root.position.x, e.fig.root.position.y + 0.9, e.fig.root.position.z, e.k * 0.5); else q.w = 0; }
     /* the key: a third of the way round from the lens, high, on whichever side the nearest lamp already is. It crosses over, it does not jump */
     const dez = game.player && game.player.figure, fig = keyOn || talkOn || dez, dt = Math.min(0.1, Math.max(0, game.t - lastT)); lastT = game.t; if (dez) focus.copy(dez.root.position); if (fig !== who) { kw -= dt * 5; if (kw <= 0 || !who || dt === 0) { who = fig; kw = 0; } } else kw = Math.min(1, dt === 0 ? 1 : kw + dt * 3); if (!who || !who.root) { U.uKey.value.w = 0; return; }
-    const p = who.root.position; U.uKey.value.set(p.x, p.y + 0.95, p.z, kw * keyK * L.key * (who === dez ? 0.36 : 0.8)); let sx = 0, sum = 0; v.set(eye.position.x - p.x, 0, eye.position.z - p.z).normalize(); const rx = v.z, rz = -v.x; for (let i = 0; i < set.n; i++) { const q = set.P[i], c = set.C[i], dx = q.x - p.x, dz = q.z - p.z, d2 = dx * dx + dz * dz + 4; if (d2 > q.w * q.w * 1.5) continue; const m = c.y / d2; sx += (dx * rx + dz * rz) / Math.sqrt(d2) * m; sum += m; }
+    const p = who.root.position; U.uKey.value.set(p.x, p.y + 0.95, p.z, kw * keyK * L.key * (who === dez ? 0.36 : 0.55)); let sx = 0, sum = 0; v.set(eye.position.x - p.x, 0, eye.position.z - p.z).normalize(); const rx = v.z, rz = -v.x; for (let i = 0; i < set.n; i++) { const q = set.P[i], c = set.C[i], dx = q.x - p.x, dz = q.z - p.z, d2 = dx * dx + dz * dz + 4; if (d2 > q.w * q.w * 1.5) continue; const m = c.y / d2; sx += (dx * rx + dz * rz) / Math.sqrt(d2) * m; sum += m; }
     const s = sx > 0.02 * sum ? 1 : sx < -0.02 * sum ? -1 : side; side += (s - side) * Math.min(1, dt * 2 || 1); at.set(v.x * 0.55 + rx * side * 0.95, 0.85, v.z * 0.55 + rz * side * 0.95).normalize(); U.uKeyL.value.set(at.x, at.y, at.z, Math.min(1, 0.30 + sum * 0.10) / (1 + sum * 0.45));
   }
 
