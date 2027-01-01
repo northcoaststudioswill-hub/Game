@@ -1,0 +1,30 @@
+/* 10. THE COLD TUB. Marcus and Derek have built a hot tub by the van. It is a cold tub. A MAGMOSS is a warm boulder: you BOND, you are the hot rock. Then they both get in, one on each side, and you cannot leave.
+   Afterwards the tub stands by the van. Every evening the two of them are in it with a MAGMOSS in the middle, a wet cloth on its head, looking straight ahead. */
+import {THREE,damp,lerp} from '../core/kit.js';import {PLACES} from './life-days.js';
+export const TUB=[262.8,58.2,-2.24],RIM=.8,WET=.62,SIT=.36;const sin=Math.sin,cos=Math.cos,side=(a,b=0)=>[TUB[0]+cos(TUB[2])*a+sin(TUB[2])*b,TUB[1]-sin(TUB[2])*a+cos(TUB[2])*b];
+/* where the two of them sit: hips under water, arms over the rim. life-days.js knows them as tub0 (Derek) and tub1 (Marcus) */
+for(const[k,s]of[['tub0',1],['tub1',-1]]){const p=side(s*.62,-.12),q=side(s*2,.5);PLACES[k]=[p[0],p[1],TUB[2]-s*.16,{h:.3,set:1,near:q}]}
+const water=K=>{const m=new THREE.Mesh(new THREE.CircleGeometry(1.03,26).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#4a9ad8',transparent:true,opacity:.78,depthWrite:false}));K.add(m,TUB[0],TUB[1],{up:WET});return m};
+const steam=(K,k=()=>1)=>{let t=0;K.every(dt=>{if(!K.near(TUB,50)||(t-=dt*k())>0||k()<.05)return;t=.13;const a=K.rnd(0,6.28),r=K.rnd(.45,.95);K.fx('burst','puff',new THREE.Vector3(TUB[0]+sin(a)*r,K.W.heightAt(TUB[0],TUB[1])+WET+.1,TUB[1]+cos(a)*r),{n:1,size:.2+Math.random()*.22,color:'#f4f8ff'})})};
+const COLD=new THREE.Color('#4a9ad8'),HOT=new THREE.Color('#8fdcd0');
+const lay=K=>{const m=K.prop('tub',TUB[0],TUB[1],{yaw:TUB[2]});K.clear(TUB[0],TUB[1],2);return m};
+const wall=K=>K.solid({x:TUB[0],z:TUB[1],r:1.3,top:K.W.heightAt(TUB[0],TUB[1])+RIM});
+export default {id:'tub',who:'MARCUS',name:'The cold tub',when:c=>c.bond&&c.n>=2&&c.q>=10,
+ open:["Bro. Hot tub's done. One problem: it's a cold tub.",'You can turn into a hot rock, right? Get in.'],yes:['I can be a rock','Not now'],todo:'Be a hot rock in a cold tub',
+ steps:[{do:'calm',sp:'MAGMOSS',at:[299,-20],text:'Light a MAGMOSS, the warm boulder. Ember Wastes',also:K=>{lay(K);water(K);wall(K)}},
+ {do:'hour',hour:[17,2],at:TUB,r:36,text:"The tub by Derek's van, in the evening",also:K=>{lay(K);water(K);wall(K)}},
+ {do:'play',hour:[17,2],at:TUB,r:36,leash:60,text:'Get in as MAGMOSS',run:async K=>{const y=K.W.heightAt(TUB[0],TUB[1]),w=water(K);lay(K);let heat=0,inn=false;steam(K,()=>heat*1.1);K.every(dt=>{w.position.y=y+WET+sin(K.G.time*1.7)*.012;w.material.color.copy(COLD).lerp(HOT,heat)});
+  await K.claim('MARCUS','DEREK');const M=K.npc('MARCUS'),D=K.npc('DEREK'),beside=(id,s)=>{const n=K.npc(id),p=PLACES[s?'tub1':'tub0'][3].near;const q=[p[0],p[1],Math.atan2(TUB[0]-p[0],TUB[1]-p[1])];if(n.hidden||K.far(n.pos)>45||!K.G.life.seen(n.pos.x,n.pos.z)&&!K.G.life.seen(p[0],p[1]))K.put(id,q,{face:q[2],act:s?'point':''});else K.send(id,p,{speed:2.4,face:{x:TUB[0],z:TUB[1]},act:s?'point':''}).catch(()=>{})};beside('MARCUS',1);beside('DEREK',0);
+  const B=()=>K.P.bonded&&K.P.bonded.sp==='MAGMOSS';K.use({pos:()=>new THREE.Vector3(TUB[0],K.P.pos.y,TUB[1]),r:3.6,label:'Get in as MAGMOSS',when:()=>!inn&&!B()&&!!K.has('MAGMOSS'),fn:()=>{K.bond('MAGMOSS')}});K.point(()=>inn?null:new THREE.Vector3(TUB[0],y+1.1,TUB[1]));
+  await K.until(()=>B()&&K.far(TUB)<3.7&&K.P.grounded);await K.wait(.5);await K.until(()=>B()&&K.P.grounded);inn=true;K.scene(1);const P=K.P;P.vel.set(0,0,0);K.light();
+  /* one hop, and in */const x0=P.pos.x,z0=P.pos.z,y0=P.pos.y;await K.during(.5,k=>{P.pos.set(lerp(x0,TUB[0],k),lerp(y0,y+SIT,k)+sin(k*3.14)*1.1,lerp(z0,TUB[1],k));P.yaw=TUB[2]});K.every(()=>{P.pos.set(TUB[0],y+SIT,TUB[1]);P.yaw=TUB[2];P.vel.set(0,0,0)});splash(K,1);
+  const F=K.tall?5.9:3.9,c=side(.3,F);K.cam({pos:[c[0],y+(K.tall?1.9:1.55),c[1]],look:[TUB[0],y+(K.tall?1.05:.95),TUB[1]],fov:K.tall?46:36,t:.8});await K.during(1.7,k=>{heat=k});K.snd('burn',P.pos,{vol:.6});K.once('MARCUS','cheer');await K.wait(.9);
+  K.put('MARCUS','tub1',{});M.pos.y=y;splash(K,-1);K.snd('splash',P.pos);await K.wait(.9);K.put('DEREK','tub0',{});splash(K,1);K.snd('splash',P.pos,{rate:.85});P.bondModel&&P.bondModel.play('notice');await K.wait(1.7);
+  /* there is no room. A while */const c2=side(-.2,F*.84);K.cam({pos:[c2[0],y+(K.tall?1.7:1.4),c2[1]],look:[TUB[0],y+(K.tall?1.02:.95),TUB[1]],fov:K.tall?46:38,t:2.6});await K.wait(2.3);
+  /* bubbles */const[bx,bz]=side(.5,.5);let n=0;const blub=async(s,m)=>{for(let i=0;i<m;i++){K.fx('burst','water',new THREE.Vector3(bx+K.rnd(-.25,.25),y+WET+.05,bz+K.rnd(-.25,.25)),{n:3,size:.7,color:'#e8fbff'});K.snd('pour',P.pos,{vol:.5,rate:.55+n++*.03});await K.wait(s)}};await blub(.17,3);await K.wait(.9);await blub(.09,14);K.mood('DEREK','pain');
+  await K.say([['MARCUS',"Bro! It's got JETS!",{act:'cheer',face:'joy',wait:1.1}],['DEREK','...Sorry.',{wait:.7}]],{bonded:1});P.bondModel&&P.bondModel.play('hurt');K.fx('burst','puff',new THREE.Vector3(bx,y+1,bz),{n:7,size:.42,color:'#d8e8a0'});await K.wait(1.5);
+  K.scene(0);P.unbond();const o=side(0,2.5);P.teleport(o[0],o[1],TUB[2]+Math.PI);K.cam(null)}}],
+ /* the tub stands there now, and they are in it */
+ keep(K){lay(K);const w=water(K);wall(K);let b=null,cl=null,t=0,k=0;const y=K.W.heightAt(TUB[0],TUB[1]);steam(K,()=>b?.55:0);K.every(dt=>{w.position.y=y+WET+sin(K.G.time*1.7)*.012;k=damp(k,b?1:0,.8,dt);w.material.color.copy(COLD).lerp(HOT,k);if((t-=dt)>0)return;t=.5;const n=K.npc('DEREK'),m=K.npc('MARCUS'),in_=q=>q&&!q.hidden&&/^tub/.test(q.L.key)&&q.L.st==='at',on=(in_(n)||in_(m))&&K.near(TUB,80);
+   if(on&&!b){b=K.body('MAGMOSS',TUB[0],TUB[1],{yaw:TUB[2],ghost:1});b.up=SIT;b.base=y;cl=K.prop('cloth');b.after=()=>{cl.position.set(TUB[0]+sin(TUB[2])*.22,y+SIT+b.model.height*.7,TUB[1]+cos(TUB[2])*.22);cl.rotation.x=.25;cl.rotation.y=TUB[2]+.2;cl.visible=b.model.root.visible};b.veil=()=>{cl.visible=false};cl._on=1}else if(!on&&b){b.gone();K.drop(cl);b=null}})}};
+function splash(K,s){const y=K.W.heightAt(TUB[0],TUB[1])+WET,p=side(s*.55);K.fx('burst','water',new THREE.Vector3(p[0],y,p[1]),{n:22,size:1.1});K.fx('burst','water',new THREE.Vector3(TUB[0],y,TUB[1]),{n:12});K.snd('splash',new THREE.Vector3(TUB[0],y,TUB[1]))}

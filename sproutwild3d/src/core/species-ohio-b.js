@@ -1,0 +1,7 @@
+/* The Northeast Ohio round, second table. Names and lines are first passes for Will to change BEFORE the first build that has them:
+   ids live in saves. LUCKNUT grows into NUTSACKER, CODPIECE into DUNKLUMP, TOADHOLE into ABYSMAL once those have bodies. */
+export const MOVES_B={nutshot:{n:'NUT SHOT',t:5,p:50,acc:95,crit:1,d:'Low. Fast. Unforgivable.'},underbite:{n:'UNDERBITE',t:1,p:60,acc:95,d:'The lid comes down.'},mindthegap:{n:'MIND THE GAP',t:1,p:55,acc:95,d:'There was a road there a second ago.'}};
+export const OHIO_B=[
+ {id:'LUCKNUT',t:[5,4],hp:32,atk:10,def:13,spd:10,catch:.45,work:{},learn:[[1,'tackle'],[1,'vinelash'],[5,'fortunefang'],[8,'nutshot'],[11,'shellup'],[14,'luckystar'],[17,'headbutt']],d:'Rub it for luck. Do not lick it. It is poisonous, and it is looking at you.',pal:{g:'#7a3a18'},temper:'curious',bond:'GLOW',h:.8,fav:'head'},
+ {id:'CODPIECE',t:[1,2],hp:36,atk:13,def:15,spd:6,catch:.4,work:{},learn:[[1,'tackle'],[1,'rocktoss'],[5,'bubblesnap'],[8,'underbite'],[11,'shellup'],[14,'tideslam'],[17,'boulderbash']],d:'All armor, with something small and shy behind it. Give it time. It has only been 360 million years.',pal:{g:'#8a7f78'},temper:'fierce',bond:'SWIM',h:.9,fav:'chin'},
+ {id:'TOADHOLE',t:[1],hp:40,atk:12,def:14,spd:4,catch:.45,work:{},learn:[[1,'tackle'],[1,'rocktoss'],[6,'sporepuff'],[8,'mindthegap'],[11,'shellup'],[14,'headbutt'],[17,'boulderbash']],d:'They filled it in on Tuesday. It was back by Thursday, with a friend.',pal:{g:'#4a4c54'},temper:'calm',bond:'DIG',h:.7,fav:'back'}];

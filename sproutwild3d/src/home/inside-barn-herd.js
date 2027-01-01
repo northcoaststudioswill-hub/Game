@@ -1,0 +1,83 @@
+/* Who is in the barn: every buddy you own that is not at work this hour, each in its own bed, in the order they came. The bodies are the real ones for the nearest few; further off a bed holds the same shape,
+   asleep or sitting, baked into one mesh for all of them (one draw call). Nobody is ever "in storage".
+     createHerd(G,K,B) -> {enter() · leave() · dress() beds, boards and shapes again · update(dt) · late() · L live bodies · beds [{n,b,where:'box'|'party'|'lead',pi,bi,out}] · near() the one in front of Will, or null
+       call(b,from) somebody comes trotting in by the door · thump(x,z,k) something heavy landed: heads up, small ones off the ground · feed(max) they come to the trough · busy(a) · go(a,'mud'|'dive'|'hay'|'home') } */
+import {THREE,MAT,GLOWMAT,merge,clamp,damp,angDiff} from '../core/kit.js';import {sp} from '../core/data.js';import {thin,far,createBlobs} from './home-crew-far.js';import {nestBag,chuteAt} from './inside-barn-look.js';
+const PI=Math.PI,{sin,cos,hypot,atan2,min,max,random:R,abs}=Math,SEE=10.5;
+export function createHerd(G,K,B){
+ const L=[],shapes={},v=new THREE.Vector3(),eye=new THREE.Vector3(),MAX=G.phone?7:10,P=()=>G.player,D=()=>G.save.d,H={L,beds:[]};let stat=null,still=null,glow=null,blobs=null,pickT=0,actT=5,nearA=null,sig='',snoreT=3,feedT=0;
+ const room=()=>B.room,pl=()=>B.plan,night=()=>{const h=G.sky.hour;return h>21.4||h<6.2},wx=x=>room().x+x,wz=z=>room().z+z;
+ const working=b=>{const h=G.sky.hour;if(!(h>=7&&h<11.8||h>=13.6&&h<18))return'';const i=G.home.placeOf?G.home.placeOf(b.uid):-1,r=i>=0&&G.home.list[i];return r&&!r.con&&!B.called[b.uid]?r.b.k:''};
+ /* ---- beds ---- */
+ function assign(){const S=B.S(),at=S.at,own=[...D().party.map((b,i)=>({b,where:i===(D().lead|0)?'lead':'party',pi:i})),...D().box.map((b,i)=>({b,where:'box',bi:i}))],have=new Set(own.map(o=>o.b.uid));for(const u in at)if(!have.has(u))delete at[u];const used=new Set(Object.values(at));let k=0;for(const o of own)if(at[o.b.uid]===undefined){while(used.has(k))k++;at[o.b.uid]=k;used.add(k)}
+  /* one bed too few: they sleep round the hay, and on the loft, and then between the beds. Nobody lies in somebody else, in the mud or in the small heaps */const p=pl(),N=p.nests.length,h=p.heap,r1=h.r+.75,HAY=[[-.15,r1],[.32,r1],[.9,h.r*1.52+.55],[1.5,r1],[2.05,r1],[-.8,h.r*1.4+.65]],FL=p.nests.filter(n=>!n.tier),UP=p.nests.filter(n=>n.tier),F=FL.length,over=i=>{if(i<6){const[a,r]=HAY[i];return{x:h.x+sin(a)*r,z:h.z+cos(a)*r,y:0,yaw:a,free:1}}if(i<8)return{x:i<7?-3.7:2.3,z:p.z0+2.2,y:0,yaw:i<7?.3:-.3,free:1};if(i<14)return{x:-7.4+(i-8)*1.05,z:p.loft.z-1.5-(i%2)*.9,y:p.loft.y,yaw:.3-(i%3)*.3,free:1};
+   let q=i-14;const n=q<F?FL[q]:(q-=F)<F?UP[q]:(q-=F)<F?FL[q]:p.nests[(q-=F)%N],s=n.x<0?-1:1,at=(x,z)=>({x:s*x,z:n.z+z,y:n.y,yaw:n.yaw,free:1,bed:1});return i-14<F?at(4.3,-1.5):i-14<F*2?at(7.75,1.5):i-14<F*3?at(1.95,.1):at(abs(n.x)+.5,(q/N|0)?-.5:.5)};
+  return own.map(o=>{const i=at[o.b.uid];return Object.assign(o,{i,n:i<N?p.nests[i]:over(i-N),out:o.where==='box'?working(o.b):''})})}
+ const name=b=>(b.nick||b.sp).toUpperCase().slice(0,12);
+ /* a body asleep or sitting, held still: from a real one, posed once */
+ function shape(id,pose){const k=id+pose;if(shapes[k])return shapes[k];const m=G.creatures.make(id,{dark:0}),a={m};thin(a);m.play(pose);for(let i=0;i<40;i++)m.update(.05);if(m.clip!==pose){m.play(pose);m.update(.05)}m.root.position.set(0,0,0);m.root.updateMatrixWorld(true);const g=m.mesh.geometry,I=g.index.array,t=a.tris,s=t?t.n:0,n=t&&t.low?t.low:I.length,c=g.attributes.color,F=g.attributes.aFace,map=new Map(),pos=[],col=[],idx=[];
+  for(let i=0;i<n;i++){const q=I[s+i];let j=map.get(q);if(j===undefined){j=map.size;map.set(q,j);m.mesh.getVertexPosition(q,v);v.applyMatrix4(m.mesh.matrixWorld);pos.push(v.x,v.y,v.z);const eyeV=F&&F.getZ(q)>.5?.55:1;col.push(c.getX(q)*eyeV,c.getY(q)*eyeV,c.getZ(q)*eyeV)}idx.push(j)}
+  const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));o.setAttribute('color',new THREE.Float32BufferAttribute(col,3));o.setIndex(idx);o.computeVertexNormals();m.dispose();return shapes[k]=o}
+ /* making the shape of a kind takes a moment, on a phone up to a tenth of a second. So: outside, one now and then while he stands still or reads (idle); as many as fit into half a second under the black;
+    the rest while he is in here, and they are in their beds when they are ready, the nearest first */
+ const pose=()=>night()?'sleep':'sit',todo=ps=>{const o=H.beds.filter(o=>!o.out&&o.where!=='lead'&&!shapes[o.b.sp+ps]);if(o.length>1)o.sort((a,b)=>dist(a)-dist(b));return o};let calmT=0,lateT=0,fresh=0;
+ H.idle=dt=>{const still=G.mode==='menu'||G.playing&&hypot(P().vel.x,P().vel.z)<.1&&!(G.battle&&G.battle.active)&&hypot(P().pos.x,P().pos.z+40)<70;if(!still){calmT=1.2;return}if((calmT-=dt)>0)return;calmT=.7;const ps=pose(),b=D().box.concat(D().party).find(b=>!shapes[b.sp+ps]);if(b)shape(b.sp,ps)};
+ const some=ms=>{const t=performance.now(),ps=pose();for(const o of todo(ps)){if(shapes[o.b.sp+ps])continue;shape(o.b.sp,ps);if(performance.now()-t>ms)break}},rest=dt=>{if((lateT-=dt)>0)return;lateT=.22;const ps=pose(),o=todo(ps);if(o.length){shape(o[0].b.sp,ps);fresh++}if(fresh&&(fresh>3||o.length<2)){fresh=0;sig=''}};
+ const kill=m=>{if(!m)return;m.parent&&m.parent.remove(m);m.geometry.dispose()};
+ H.dress=()=>{const r=room();if(!r||!r.built)return;const next=assign(),nt=night(),p=pl(),s=p.lv+(nt?'n':'d')+next.map(o=>o.b.uid+o.i+o.b.sp+o.out+o.where+(o.b.nick||'')).join();if(s===sig)return;sig=s;H.beds=next;for(const a of L)a.o=next.find(e=>e.b===a.b)||a.o;for(const o of L.slice())if(o.sp!==o.b.sp||!H.beds.some(e=>e.b===o.b&&!e.out&&e.where!=='lead'))drop(o);
+  kill(stat);kill(glow);kill(still);stat=glow=still=null;const b=K.bag(17);p.nests.forEach((n,i)=>{const o=H.beds.find(e=>e.i===i);nestBag(b,n,o?sp(o.b.sp).t[0]:-1,o?name(o.b):'',o?o.out?'AT WORK':'':'')});const q=K.put(r.root,b);stat=q.m;glow=q.w;stat.castShadow=!G.phone;
+  /* everybody in one mesh. Whoever gets a body of his own is folded away in there */const gs=[];let at=0;const M=new THREE.Matrix4();for(const o of H.beds){o.at=null;if(o.out||o.where==='lead'||!shapes[o.b.sp+(nt?'sleep':'sit')])continue;const g=shape(o.b.sp,nt?'sleep':'sit').clone();M.makeRotationY(o.n.yaw).setPosition(o.n.x,o.n.y+(o.n.free?0:.08),o.n.z);g.applyMatrix4(M);o.at=[at,g.attributes.position.count];at+=o.at[1];gs.push(g)}
+  if(gs.length){still=new THREE.Mesh(merge(gs),MAT);still.name='everybody';still.receiveShadow=true;r.root.add(still);still.keep=still.geometry.attributes.position.array.slice();for(const a of L)fold(a.b,true)}};
+ function fold(b,on){const o=H.beds.find(e=>e.b===b);if(!still||!o||!o.at||o.up===on&&!on)return;const p=still.geometry.attributes.position,[s,n]=o.at;if(on)p.array.fill(0,s*3,(s+n)*3);else p.array.set(still.keep.subarray(s*3,(s+n)*3),s*3);p.addUpdateRange&&p.addUpdateRange(s*3,n*3);p.needsUpdate=true;o.up=on}
+ /* ---- bodies ---- */
+ function wake(o,at){const m=G.creatures.make(o.b.sp,{dark:0}),n=o.n,a={b:o.b,o,m,sp:o.b.sp,rad:max(.28,m.radius),pos:new THREE.Vector3(at?at[0]:wx(n.x),0,at?at[1]:wz(n.z)),yaw:at?at[2]:n.yaw,v:0,st:'bed',t:3+R()*6,act:R()*3,path:[],up:0,vy:0,seen:0,lift:0};a.pos.y=at?G.world.groundAt(at[0],at[1],room().y+(at[3]||.3)):room().y+n.y+(n.free?0:.08);m.root.position.copy(a.pos);m.root.rotation.y=a.yaw;thin(a);m.play(night()&&!at?'sleep':'sit');m.update(.02);L.push(a);fold(o.b,true);return a}
+ function drop(a){const i=L.indexOf(a);if(i<0)return;L.splice(i,1);if(nearA===a)nearA=null;a.m.dispose();fold(a.b,false)}
+ const dist=o=>hypot(P().pos.x-wx(o.n.x),P().pos.z-wz(o.n.z));
+ function pick(){const c=H.beds.filter(o=>o.at).map(o=>[dist(o)-(L.some(a=>a.b===o.b)?1.4:0),o]).sort((a,b)=>a[0]-b[0]),busy=L.filter(a=>a.st!=='bed'),/* by the hay he has an audience */see=P().pos.z-room().z<pl().heap.z+4?16:SEE;let free=MAX-busy.length;const want=new Set(busy.map(a=>a.b));for(const[d,o]of c){if(want.has(o.b))continue;if(free<=0||d>see)break;want.add(o.b);free--}
+  for(const a of L.slice())if(!want.has(a.b))drop(a);let n=0;for(const[,o]of c)if(want.has(o.b)&&!L.some(a=>a.b===o.b)){wake(o);if(++n>1)break}}
+ const kindly=b=>sp(b.sp).temper||'calm';
+ /* ways through the room, waypoints in room metres */
+ const aisle=(z,s)=>[s*(.7+R()*.7),z],W=L0=>L0.map(q=>[wx(q[0]),wz(q[1])]),side=a=>a.pos.x-room().x<0?-1:1;
+ H.go=(a,what,done)=>{const p=pl(),s=side(a),z=a.pos.z-room().z,x=a.pos.x-room().x;let Q=[];a.done=done;a.act=0;a.run=0;const bed=z>p.heap.z+p.heap.r+1.6;if(bed)Q.push(aisle(z,s));if(a.m.clip&&/sleep|sit|curl/.test(a.m.clip))a.m.play('stretch');a.ph=0;
+  if(what==='mud'){const h=p.heap;Q.push([-2.2,h.z+h.r+1.1],[p.pool.x+p.pool.rx+.7,p.pool.z+.9],[p.pool.x+(R()-.5)*p.pool.rx,p.pool.z+(R()-.3)*p.pool.rz]);a.st='mud';a.t=16+R()*12}
+  else if(what==='hay'){const h=p.heap,q=R()*2-1;Q.push([h.x+sin(q)*(h.r+1.2),h.z+cos(q)*(h.r+1.2)],[h.x+sin(q)*h.r*.5,h.z+cos(q)*h.r*.5]);a.st='hay';a.t=16+R()*14}
+  else if(what==='dive'){const t=p.stair;Q.push([2.6,p.heap.z+p.heap.r+1.2],[t.x,t.z0+.9],[t.x,t.z1+.75],[p.loft.x1-.3,p.z0+.9],[p.heap.x,p.loft.z-1.2]);a.st='dive';a.run=1;a.t=99}
+  else if(what==='eat'){const t=p.trough,k=L.filter(o=>o.st==='eat').length;Q.push([4.4,t.z+1.1+k*.2],[t.x-1.1-(k%2)*.5,t.z-1.2+(k%4)*.8]);a.st='eat';a.run=1;a.t=8+R()*3}
+  else if(what==='watch'){const h=p.heap,k=L.filter(o=>o!==a&&o.st==='watch').length,q=[-.35,.45,-1,1.1][k%4];Q.length=0;Q.push([h.x+sin(q)*(h.r+1.5),h.z+cos(q)*(h.r+1.5)]);a.st='watch';a.run=1;a.t=10}
+  else{a.st='home';a.t=99;if(z<p.heap.z+p.heap.r+1&&x<-3)Q.push([-2.4,p.heap.z+p.heap.r+1.1]);if(z<p.heap.z+p.heap.r+1&&x>3)Q.push([3,p.heap.z+p.heap.r+1.2]);if(!a.o.n.free||a.o.n.bed)Q.push(aisle(a.o.n.z,a.o.n.x<0?-1:1));Q.push([a.o.n.x,a.o.n.z])}
+  a.path=W(Q);return a};
+ H.call=(b,from)=>{const o=H.beds.find(e=>e.b===b);if(!o)return null;let a=L.find(q=>q.b===b);if(a)return a;const p=pl();a=wake(o,from||[wx(0),wz(p.z1-.6),PI]);a.run=1;H.go(a,'home');return a};
+ H.feed=n=>{let k=0;for(const a of L.slice().sort((a,b)=>a.pos.distanceTo(P().pos)-b.pos.distanceTo(P().pos))){if(k>=n)break;if(a.st==='dive'||a.st==='held')continue;H.go(a,'eat');k++}return k};
+ /* somebody is up on the loft. Three of them have to see that */H.crowd=()=>{const W0=L.filter(a=>a.st==='watch');for(const a of W0)a.t=6;if(W0.length>2||night())return;const p=pl(),c=H.beds.filter(o=>o.at&&!L.some(a=>a.b===o.b&&a.st!=='bed')).sort((a,b)=>a.n.z-b.n.z)[0];if(!c)return;let a=L.find(q=>q.b===c.b);if(!a)a=wake(c,c.n.z>p.heap.z+9?[wx((c.n.x<0?-1:1)*1.2),wz(p.heap.z+9),PI]:undefined);H.go(a,'watch')};
+ H.thump=(x,z,k=1)=>{for(const a of L){const d=hypot(a.pos.x-wx(x),a.pos.z-wz(z));if(d>6*k)continue;if(a.m.clip!=='notice')a.m.play('notice');if(a.lift<=0&&d<3.4*k){a.up=(3.2-d*.5)*min(1.2,.7/a.rad)*k;a.lift=.01}}};
+ const hay=(x,y,z,n=26,k=1)=>{K.fx('burst','leaf',v.set(x,y,z),{color:'#ecc862',n,size:k});K.fx('burst','leaf',v,{color:'#c89a3c',n:n>>1,size:k*.8})};H.hay=hay;
+ /* its own jump from the loft */
+ function dive(a,dt){const p=pl(),h=p.heap;if(!a.ph&&!a.path.length){a.ph=1;a.act=.7;a.yaw=0;a.m.play('windup')}if(a.ph===1){a.yaw=0;if((a.act-=dt)<=0){a.ph=2;a.vy=5;a.v=3.2;a.spin=0;a.m.play('happy');K.snd('jump',{pos:a.pos})}}
+  else if(a.ph===2){a.vy-=15*dt;a.pos.y+=a.vy*dt;const dx=wx(h.x)-a.pos.x,dz=wz(h.z)-a.pos.z;a.pos.x+=dx*2.2*dt;a.pos.z+=dz*2.2*dt;a.spin+=dt*(a.rad>.8?3.4:8.5);const y0=room().y+h.h*.75;if(a.pos.y<=y0){a.pos.y=y0;a.ph=3;a.act=1.5;a.spin=0;a.v=0;const k=clamp(a.rad*1.5,.6,1.9);hay(a.pos.x,a.pos.y+.2,a.pos.z,18+k*18|0,.8+k*.35);K.snd('land',{pos:a.pos,vol:.4+.3*k,rate:1.2-.25*k});K.snd('puff',{pos:a.pos,rate:1.1/k});if(k>1.05){K.fx('shake',.12*k);H.thump(h.x,h.z,k);K.snd('boom',{pos:a.pos,vol:.25*k})}B.dove&&B.dove(a)}}
+  else if(a.ph===3){a.hide=max(0,a.act-1)*1.4;if((a.act-=dt)<=0){a.hide=0;a.m.play('shakeoff');hay(a.pos.x,a.pos.y+.3,a.pos.z,8,.7);a.ph=4;a.act=1.1}}else if(a.ph===4&&(a.act-=dt)<=0){const d=a.done;H.go(a,'home');d&&d()}}
+ function live(a,dt){const p=pl(),r=room(),pd=hypot(P().pos.x-a.pos.x,P().pos.z-a.pos.z),nt=night(),y0=()=>{const g=G.world.groundAt(a.pos.x,a.pos.z,a.pos.y+.3);return g};
+  if(a.st==='held'){a.v=0;return}
+  if(a.path.length){K.walkTo(a,dt,(a.run?3.6:1.7)*(a.rad>.9?.8:1));if(a.st==='mud'&&hypot(a.pos.x-wx(p.pool.x),a.pos.z-wz(p.pool.z))<p.pool.rx*.8)a.path.length=0;if(a.path.length)return}
+  a.v=damp(a.v,0,9,dt);
+  if(a.st==='dive'){dive(a,dt);return}
+  if(a.st==='mud'){a.sink=damp(a.sink||0,.12+.1*a.rad,3,dt);if((a.act-=dt)<=0){a.act=1.8+R()*2;a.m.play(['dig','hopspin','sleep','shakeoff','happy'][(R()*5)|0])||a.m.play('happy');K.fx('burst','water',v.set(a.pos.x,r.y+.35,a.pos.z),{color:'#7a5230',n:9,size:.8});if(pd<14)K.snd('splash',{pos:a.pos,vol:.22,rate:.7});a.yaw+=(R()-.5)*1.4}if((a.t-=dt)<=0){a.sink=0;a.m.play('shakeoff');K.fx('burst','water',v,{color:'#7a5230',n:16});H.go(a,'home')}return}
+  if(a.st==='watch'){a.yaw+=angDiff(a.yaw,atan2(P().pos.x-a.pos.x,P().pos.z-a.pos.z))*(1-Math.exp(-6*dt));if((a.act-=dt)<=0){a.act=2+R()*2;a.m.play(['look','tilt','happy'][(R()*3)|0])}if((a.t-=dt)<=0)H.go(a,'home');return}
+  if(a.st==='hay'){a.pos.y=damp(a.pos.y,y0()-.1,6,dt);if((a.act-=dt)<=0){a.act=3.5+R()*3;a.m.play(['sleep','happy','sleep','dig'][(R()*4)|0]);if(R()<.4)hay(a.pos.x,a.pos.y+.3,a.pos.z,5,.6)}if((a.t-=dt)<=0)H.go(a,'home');return}
+  if(a.st==='eat'){a.yaw+=angDiff(a.yaw,PI/2)*(1-Math.exp(-8*dt));if((a.act-=dt)<=0){a.act=1.6;a.m.play('eat');if(pd<16)K.snd('eat',{pos:a.pos,vol:.25})}if((a.t-=dt)<=0){a.m.play('happy');H.go(a,'home')}return}
+  if(a.st==='home'){a.st='bed';a.run=0;a.t=8+R()*10;a.act=.2;const d=a.done;a.done=null;d&&d()}
+  /* in bed. It looks up when you come, one after the other down the row */
+  const n=a.o.n;a.pos.x=damp(a.pos.x,wx(n.x),6,dt);a.pos.z=damp(a.pos.z,wz(n.z),6,dt);a.pos.y=damp(a.pos.y,r.y+n.y+(n.free?0:.08),9,dt);
+  const close=pd<(nt?2.2:5.2);if(close&&!a.seen){a.seen=1;a.act=2;a.m.play(nt?'stretch':'notice');if(pd<4&&!nt)try{G.audio.voice&&G.audio.voice(a.sp,'idle',{pos:a.pos,vol:.5})}catch(e){}}else if(!close&&pd>7)a.seen=0;
+  const to=close?atan2(P().pos.x-a.pos.x,P().pos.z-a.pos.z):n.yaw;a.yaw+=angDiff(a.yaw,to)*(1-Math.exp(-(close?4:2)*dt));
+  if((a.act-=dt)<=0){if(nt&&!close){a.act=3;if(a.m.clip!=='sleep')a.m.play('sleep')}else{a.act=4+R()*5;const q=R();a.m.play(close?q<.45?'happy':q<.75?'tilt':'look':q<.5?'sit':q<.7?'look':q<.85?'stretch':'sleep')}}}
+ function act(dt){if((actT-=dt)>0||L.length<2)return;const nt=night();actT=(nt?16:6.5)+R()*7;const p=pl();if(L.filter(a=>a.st!=='bed').length>=(G.phone?2:3)||B.crowd)return;const c=L.filter(a=>a.st==='bed'&&!a.seen&&a!==nearA);if(!c.length)return;const a=c[R()*c.length|0],w=nt?(R()<.5?'hay':''):R()<.42?'dive':R()<.6?'mud':'hay';if(w==='mud'&&L.some(o=>o.st==='mud')&&p.lv<2)return;if(w)H.go(a,w)}
+ H.near=()=>nearA;H.busy=a=>a.st==='dive'||a.st==='held';
+ H.enter=()=>{if(!blobs)blobs=createBlobs(G,MAX+10);sig='';H.beds=assign();some(500);H.dress();pickT=0;pick();pick();pick();actT=night()?9:2.6};
+ H.leave=()=>{while(L.length){const a=L.pop();a.m.dispose();}nearA=null;kill(still);still=null;sig='';if(blobs){blobs.begin();blobs.end()}};
+ H.update=dt=>{rest(dt);if((pickT-=dt)<=0){pickT=.22;H.dress();pick()}act(dt);const me=P().pos,cam=G.camera.position;let b=null,bd=9;blobs.begin();
+  for(const a of L){if(G.mode==='play'||G.mode==='talk')live(a,dt);if(a.lift>0){a.up-=14*dt;a.lift+=a.up*dt;if(a.lift<=0)a.lift=0}const r=a.m.root;r.position.set(a.pos.x,a.pos.y+a.lift-(a.st==='mud'?a.sink||0:0)-(a.hide||0),a.pos.z);r.rotation.set(0,a.yaw,0);if(a.ph===2&&a.st==='dive'){const h=a.m.height*.5;r.rotation.x=a.spin;r.position.y+=h-h*cos(a.spin);r.position.x-=h*sin(a.spin)*sin(a.yaw);r.position.z-=h*sin(a.spin)*cos(a.yaw)}
+   a.m.setMove(a.path.length?a.v:0,a.ph===2&&a.st==='dive'?{air:true}:undefined);const d=hypot(a.pos.x-me.x,a.pos.z-me.z);if(d<6&&a.st!=='held'){eye.copy(me).y+=1.3;a.m.lookAt(eye);a.lk=1}else if(a.lk&&a.st!=='held'){a.lk=0;a.m.lookAt(null)}a.m.update(dt);if(far(a,cam.distanceTo(a.pos),d*.8))blobs.put(a.pos.x,a.pos.y,a.pos.z,a.rad*1.5);
+   const dq=d-a.rad,w=dq-.55*(sin(P().yaw)*(a.pos.x-me.x)+cos(P().yaw)*(a.pos.z-me.z))/(d||1);if(dq<1.55&&w<bd&&abs(a.pos.y-me.y)<1.6&&!H.busy(a)){bd=w;b=a}}
+  nearA=b;blobs.end();
+  if(night()&&(snoreT-=dt)<=0){snoreT=2.2+R()*2;const o=H.beds[(R()*H.beds.length)|0];if(o&&!o.out&&o.where!=='lead'&&dist(o)<13){K.fx('burst','puff',v.set(wx(o.n.x),room().y+o.n.y+sp(o.b.sp).h*.8,wz(o.n.z)),{n:1,size:.5});K.snd('relay_snore',{pos:v,vol:.22,rate:1.5-sp(o.b.sp).h*.35})}}};
+ H.reset=()=>{H.leave();H.beds=[]};return H}

@@ -1,0 +1,28 @@
+/* 1. WHAT THE PEBBLITS KNOW. Scout studies them, and they go quiet when Scout walks up. You sit down with them as one of them, and after a while they shuffle off behind a flat stone. It is covered in drawings.
+   All of them are Scout. Afterwards the stone leans on Scout's tent, and wherever Scout lies watching them, one lies opposite, watching Scout. */
+import {THREE,angDiff,damp} from '../core/kit.js';
+const RING=[32.5,160.2],STONE=[41,165.4],FACE=Math.atan2(STONE[0]-RING[0],STONE[1]-RING[1]),sin=Math.sin,cos=Math.cos,at=(a,b)=>[STONE[0]+cos(FACE)*a+sin(FACE)*b,STONE[1]-sin(FACE)*a+cos(FACE)*b];
+const N=4,home=i=>[RING[0]+sin(i*1.571+.4)*1.7,RING[1]+cos(i*1.571+.4)*1.7],show=i=>at([-1.5,-.6,.75,1.65][i],[1.5,2.0,2.1,1.35][i]);
+const stone=K=>{K.clear(...at(0,.2),1.7);K.clear(...at(.2,1.9),2);return K.prop('stone',STONE[0],STONE[1],{yaw:FACE,up:-.06})};
+export default {id:'pebblits',who:'SCOUT',name:'What the PEBBLITs know',when:c=>c.bond&&c.q>=6&&!!c.flags.bonded,
+ open:['The PEBBLITs go quiet when I walk up.','Go in as one. Find out what they say about me.'],yes:['I can be a rock','Not now'],todo:'Find out what the PEBBLITs say about Scout',
+ steps:[{do:'calm',sp:'PEBBLIT',at:[34,168],text:'Light a PEBBLIT, here in the Meadow'},
+ {do:'play',at:RING,r:34,leash:62,text:'BOND with a PEBBLIT and sit down with the others. Slowly',run:async K=>{const S=stone(K),P=K.P,L=[];for(let i=0;i<N;i++){const[x,z]=home(i),b=K.body('PEBBLIT',x,z,{yaw:Math.atan2(RING[0]-x,RING[1]-z),scale:[1,.86,1.1,.78][i]});b.t=K.rnd(1,4);L.push(b)}
+  let t=0,hush=false,off=false,shy=0;const one=()=>P.bonded&&P.bonded.sp==='PEBBLIT',v=new THREE.Vector3();
+  K.use({pos:()=>new THREE.Vector3(RING[0],P.pos.y,RING[1]),r:11,label:'Be a PEBBLIT',when:()=>!off&&!one()&&!P.bonded&&!!K.has('PEBBLIT'),fn:()=>K.bond('PEBBLIT')});K.light();
+  K.point(()=>off||one()&&K.far(RING)<3.4?null:v.set(RING[0],K.floor(...RING)+.9,RING[1]));
+  K.every(dt=>{if(off)return;const d=K.far(RING),sp=Math.hypot(P.vel.x,P.vel.z);/* a person: not a sound. All four look at you until you go */const h=!one()&&d<9;if(h!==hush){hush=h;for(const b of L){b.play(h?'notice':null);b.look(null)}if(h)K.snd('tick',L[0].pos)}
+   if(one()&&d<9&&sp>4.4&&shy<=0){shy=2.6;t=0;for(const b of L){b.play('notice');K.fx('number',b.pos.clone().setY(b.pos.y+1.2),'?','#ffe27a')}K.snd('notice',L[0].pos)}shy-=dt;
+   for(const b of L){const to=hush||shy>0?P.pos:{x:RING[0],z:RING[1]};b.yaw+=angDiff(b.yaw,Math.atan2(to.x-b.pos.x,to.z-b.pos.z))*Math.min(1,dt*5);b.look(hush||shy>0?v.copy(P.pos).setY(P.pos.y+1.2).clone():null);if(!hush&&shy<=0&&(b.t-=dt)<0){b.t=K.rnd(1.4,4.4);b.play(Math.random()<.5?'happy':'eat');if(d<26)K.snd('mumble',b.pos,{vol:.35,rate:1.9})}}
+   t=one()&&d<4.2&&sp<.8&&shy<=0?t+dt:Math.max(0,t-dt)});
+  await K.until(()=>t>3.6);off=true;/* they look at each other. Then they go, one behind the other, and one waves you along */
+  for(const b of L)b.look(null);L[0].play('happy');K.snd('giggle',L[0].pos,{vol:.5,rate:1.4});await K.wait(1);const w=[at(-2.6,-1.2),at(-2.7,.6)];for(let i=0;i<N;i++){const b=L[i];b.ghost=1;(async()=>{await K.wait(i*.55);for(const q of[w[0],w[1],show(i)])await b.go(q[0],q[1],2.1);b.there=1;b.yaw=Math.atan2(STONE[0]-b.pos.x,STONE[1]-b.pos.z)})().catch(()=>{})}
+  K.point(()=>v.set(STONE[0],S.position.y+2,STONE[1]));const front=()=>{const x=P.pos.x-STONE[0],z=P.pos.z-STONE[1];return x*sin(FACE)+z*cos(FACE)>.25&&Math.hypot(x,z)<5};let told=0;K.every(dt=>{if(front()||(told-=dt)>0)return;told=3.2;const b=L.find(b=>b.there);if(b)b.play('happy')});
+  await K.until(()=>front()&&L.filter(b=>b.there).length>2);K.scene(1);const y=S.position.y,see=(a,b,h,la,lh,f,t)=>{const p=at(a,b),q=at(la,0);K.cam({pos:[p[0],y+h,p[1]],look:[q[0],y+lh,q[1]],fov:f,t})},T=K.tall;
+  /* all of it, over their backs; then the nose; then the day by the bush, with the angle */
+  see(.5,T?4.9:3.9,1.7,0,.78,T?44:40,.9);await K.wait(2.4);see(-.35,T?2.3:1.9,1.15,-.34,.98,T?40:34,.8);await K.wait(1);L[1].play('happy');K.snd('giggle',L[1].pos,{rate:1.5});await K.wait(1.6);see(.42,T?2.3:1.9,1,.36,.62,T?40:34,.8);await K.wait(1.1);for(const b of L)b.play('happy');K.snd('giggle',L[2].pos,{rate:1.2});K.snd('giggle',L[3].pos,{rate:1.7});await K.wait(1.9);
+  see(1.2,T?4.4:3.6,1.5,0,.7,T?46:42,.8);for(const b of L)b.yaw=Math.atan2(P.pos.x-b.pos.x,P.pos.z-b.pos.z);await K.wait(1.2);K.scene(0);if(one())P.unbond()}},
+ {do:'back',text:'Tell Scout. All of it',r:2.2}],
+ end:[['SCOUT','I wrote forty degrees.',{act:'write',wait:.3}],['SCOUT',"They've got forty-two.",{wait:.8}],['SCOUT',"...Shit. They're right.",{face:'sad'}]],
+ keep(K){/* leaning on the tent */const A=-.84,x=19+cos(A)*1.75+sin(A)*.3,z=157-sin(A)*1.75+cos(A)*.3,m=(K.clear(x,z,1.3),K.prop('stone',x,z,{yaw:A+Math.PI/2+.12,up:-.08,s:.86}));m.rotation.order='YXZ';m.rotation.x=-.17;K.solid({x,z,r:.6,top:K.floor(x,z)+1.2});
+  let b=null,t=0;K.every(dt=>{if((t-=dt)>0)return;t=.4;const n=K.npc('SCOUT'),L=n&&n.L,on=!!L&&!n.hidden&&L.st==='at'&&L.key==='notes'&&K.near(n.pos,60);if(on&&!b){/* right in front, or a little to one side of whatever is in the way */let p=null;for(let i=0;i<15&&!p;i++){const a=n.face+(i%2?1:-1)*(i>>1)*.3,q=[n.pos.x+sin(a)*2.3,n.pos.z+cos(a)*2.3];if(K.W.free(q[0],q[1],.25)&&K.W.waterAt(q[0],q[1])===null)p=q}if(!p)return;b=K.body('PEBBLIT',p[0],p[1],{ghost:1});b.yaw=Math.atan2(n.pos.x-p[0],n.pos.z-p[1]);b.look(new THREE.Vector3(n.pos.x,n.pos.y+.4,n.pos.z));b.up=-.08}else if(!on&&b){if(!K.G.life.seen(b.pos.x,b.pos.z,.8)||!K.near(b.pos,60)){b.gone();b=null}else if(!b.to){b.go(b.pos.x+K.rnd(-9,9),b.pos.z+K.rnd(-9,9),2.4)}}else if(b&&Math.random()<.06)b.play('happy')})}};

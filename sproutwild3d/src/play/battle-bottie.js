@@ -1,0 +1,30 @@
+/* BOTTIE at his tower. 1: stolen-light shield, missiles and lasers. 2: drones feed him, glitched buddies come. 3: he overloads on the beat; the Lantern's light ends it. */
+import {clamp} from '../core/kit.js';import {createDrones} from './battle-drones.js';
+const sin=Math.sin,cos=Math.cos,TAU=Math.PI*2,BEAT=.56;
+export function createBottie(G,C,B,X,b){const T=C.T,P=G.player,K=X.K,W=()=>b.w,{lead,yawTo,mv,tele,circ,boom,nearP,face,shock,rnd}=K;
+ Object.assign(b,{title:'BOTTIE',sub:'bzzt. CLANK.',say1:'Stolen light shields him. Throw, and dodge!',say2:'Break the drones first, then hit him.',say3:'He is overloading! Give your sprouts everything!',range:9,walk:2.4,fast2:1.12,fast3:1.18,names:['missiles','laser','clank','beat']});
+ let droneT=0,minT=0,waves=0;
+ /* drones, beam and glitched buddies: battle-drones.js. While a drone flies, blows glance off him */
+ const D=createDrones(G,C,{w:W,y:()=>b.y0,lock:()=>b.on?W():null,mv:k=>mv(b,k),may:()=>!b.busyScene,last:()=>{if(b.on&&!b.over&&W().phase===2)b.hint('No more drones. Now, hit him!')}}),{drones,minions,drone,minion,gone,beamMesh,dropMinions}=D;
+ /* one straight beam from him. hold: seconds it burns */
+ const fire=(s,m)=>{C.strike(b.w,s,m);const x=s.x+sin(s.yaw)*s.len,z=s.z+cos(s.yaw)*s.len;C.fx('beam',C.v(s.x,b.y0+1.1,s.z),C.v2(x,b.y0+1.1,z),{color:'#ff5040',t:.24});C.fx('beam',C.v(s.x,b.y0+1.1,s.z),C.v2(x,b.y0+1.1,z),{color:'#ffffff',t:.13})};
+ b.pats=[
+  function*missiles(){const w=W(),n=w.phase===1?6:8,t=lead(b,1.15);yield*face(b,.3);b.play('point');C.snd('bottie_clank',w.pos);for(let i=0;i<n;i++){const[x,z]=i%2?nearP(b,rnd(2.6,6)):[P.pos.x+P.vel.x*.3,P.pos.z+P.vel.z*.3],s=circ(x,z,2.3);tele(b,s,t);C.run(K.fall(b,s,t,'missile',1.5,1,'#ff8040'),w);C.snd('shoot_ember',w.pos,.5);yield .27/b.sp}yield t+.2},
+  /* LASER: it warms up on three beats and then sweeps once from side to side. Dodge through it */
+  function*laser(){const w=W();yield*face(b,.3);const R=b.g.r*1.05,a=1.15,t=Math.max(BEAT*2,lead(b,BEAT*3)),yaw=w.yaw,dir=Math.random()<.5?1:-1,s={kind:'cone',x:w.pos.x,z:w.pos.z,yaw,r:R,a};b.play('talk');tele(b,s,t,{color:'hot'});s.safe=true;for(let i=0;i<3;i++){C.snd('beat',w.pos);C.fx('ring',C.v(w.pos.x,b.y0+w.height*.8,w.pos.z),{color:'#ff5050',r:1.5+i,t:.3});yield t/3}
+   const seen=[],m=mv(b,1.15),beam={kind:'line',x:s.x,z:s.z,yaw:0,len:R,w:1.1},body=beamMesh();body.visible=true;let k=0;const time=1.7/b.sp;C.snd('laser',w.pos);while(k<1){k=Math.min(1,k+(yield 0)/time);beam.yaw=yaw+dir*(-a+2*a*k);w.yaw=beam.yaw;C.strike(w,beam,m,{seen});body.position.set(s.x,b.y0+1.1,s.z);body.rotation.y=beam.yaw;body.scale.set(1+.2*sin(k*90),1+.2*sin(k*90),R);if(Math.random()<.5){const q=rnd(3,R);C.fx('burst','spark',C.v(s.x+sin(beam.yaw)*q,b.y0+.3,s.z+cos(beam.yaw)*q),{color:'#ff7050',n:3})}}body.visible=false;yield .4},
+  function*clank(){const w=W(),n=w.phase===1?1:2;for(let q=0;q<n;q++){const d=Math.hypot(P.pos.x-w.pos.x,P.pos.z-w.pos.z)||1,k=clamp((d-2.5)/d,0,9/d),x=w.pos.x+(P.pos.x-w.pos.x)*k,z=w.pos.z+(P.pos.z-w.pos.z)*k,s=circ(x,z,4.4),t=lead(b,1.15);b.play('cheer');tele(b,s,t);yield*face(b,t-.45);yield*K.leap(b,x,z,.45,5);C.strike(w,s,mv(b,1.2));boom(b,x,z,'spark',5,'#ff9060',1);C.snd('bottie_clank',w.pos);C.fx('number',C.v(x,b.y0+w.height+1,z),'CLANK!','#ffb090');C.run(shock(b,x,z,4.6,b.g.r,11,'hot'),w);yield 1.15}},
+  /* BEAT: four beams, one step round on every beat */
+  function*beat(){const w=W(),n=w.phase===1?4:6,a0=yawTo(b)+rnd(-.2,.2),dir=Math.random()<.5?1:-1,R=b.g.r*1.05,B2=Math.max(.62,BEAT*1.25/Math.sqrt(b.sp));b.play('cheer');let old=null;for(let i=0;i<=n;i++){C.snd('beat',w.pos);if(old){const m=mv(b,.95),seen=[];for(const s of old){fire(s,m)}C.fx('shake',.18)}old=null;if(i<n){old=[];for(let q=0;q<4;q++){const s={kind:'line',x:w.pos.x,z:w.pos.z,yaw:a0+q*TAU/4+dir*i*.36,len:R,w:1.9};tele(b,s,B2,{color:'hot'});old.push(s)}w.yaw+=dir*.36}yield B2}yield .3}];
+ b.guard=()=>W().phase===2&&drones.length>0;
+ b.reset3=()=>{D.hide();if(!b.on||b.over||W().phase===3){for(const d of[...drones])gone(d,b.over||W()&&W().phase===3);dropMinions()}if(W()&&W().phase===2){droneT=1.5;minT=9;waves=0}};
+ b.extraDrop=()=>{for(const d of[...drones])gone(d);dropMinions();D.hide()};
+ b.tick=(dt,sd)=>{if(!b.on)return;const w=W();if(w.phase===2&&!b.busyScene&&!b.over){if(!drones.length&&(droneT-=sd)<=0&&waves<3){waves++;droneT=16;for(let i=0;i<(waves>1?2:3);i++)drone(i);b.hint(b.say2);if(waves===1)b.hint('BOTTIE: Drones. Feed me. bzzt.',3.5)}
+    if(!minions.length&&(minT-=sd)<=0){minT=26;const L=['ZIPWIG','CLOVERIMP','CINDERCAP','PEBBLIT','FERNFANG'],a=rnd(0,TAU);minion(L[Math.random()*5|0],a);minion(L[Math.random()*5|0],a+2.4);b.hint('BOTTIE: Buddies, glitch mode. CLANK.',3.5)}}
+  D.tick(dt,sd)};
+ /* ---- the end: every sprout gives its light to the Lantern, and the Lantern answers ---- */
+ b.finale=function*(){const w=W(),p=w.pos,Y=b.y0+15;K.shot(b,13,1.5);G.emit('guardianLight',{g:b.g});b.hint('The sprouts are shining. All of them.');yield .7;const L=(G.sprouts.list||[]).filter(s=>s&&(s.pos||s.root)).slice(0,14),src=L.length?L.map(s=>s.pos||s.root.position):[P.pos];
+  for(let r=0;r<3;r++)for(let i=0;i<src.length;i++){const q=src[i];C.fx('beam',C.v(q.x,q.y+.4,q.z),C.v2(p.x,Y,p.z),{color:'#ffe98a',t:.7});C.fx('burst','light',C.v(q.x,q.y+.5,q.z),{color:'#ffe98a',n:5});if(!(i%3))C.snd('shine',q,.5);yield .05}
+  const orb=T.prop('orb',1);let k=0;while(k<1){k=Math.min(1,k+(yield 0)/.9);orb.x=p.x;orb.z=p.z;orb.y=Y;orb.sx=orb.sy=orb.sz=1+k*9;orb.put()}C.snd('lantern',p);C.fx('shake',1);
+  k=0;while(k<1){k=Math.min(1,k+(yield 0)/1.5);orb.sx=orb.sy=orb.sz=10-k*6;orb.y=Y;orb.put();for(let i=0;i<2;i++)C.fx('beam',C.v(p.x+rnd(-.5,.5),Y,p.z+rnd(-.5,.5)),C.v2(p.x+rnd(-1,1),b.y0,p.z+rnd(-1,1)),{color:i?'#ffffff':'#ffe070',t:.14});if(Math.random()<.4)C.fx('burst','light',C.v(p.x,b.y0+rnd(0,w.height),p.z),{color:'#fff0a0',n:12,size:1.4})}orb.end();
+  C.fx('flash','#ffffff',.9);C.fx('burst','light',C.v(p.x,b.y0+3,p.z),{color:'#ffe98a',n:120,size:2.4});C.fx('ring',C.v(p.x,b.y0+.3,p.z),{color:'#ffe98a',r:b.g.r,t:1.6});b.play('sit');C.snd('guardian_lit',p);b.done();yield 3.2;X.finish(b);C.toast('BOTTIE: ...beep.')}}

@@ -1,0 +1,15 @@
+/* FLOW PROS: a buddy rolled up into a ball. Whatever it is, it has to fit: long ones get short, wide ones get round. createBall(G,species,keep,parent) -> {group,body,c,spin(dx,dy,dt),face(k,dt),update(dt),radius}. Also for the title. */
+import {THREE,clamp,damp} from '../../../core/kit.js';import {sp} from '../../../core/data.js';const V3=THREE.Vector3;
+export function createBall(G,species,keep,parent,rad=.52,B0=null){const c=B0||G.creatures.make(species,{parent}),group=new THREE.Group(),body=new THREE.Group(),h=c.height,bones={};parent.add(group);group.add(body);body.add(c.root);for(const b of c.mesh.skeleton.bones)bones[b.name]=b;
+ /* how much room it takes when it stands there; then squeeze that into the ball */
+ const g=c.mesh.geometry.attributes.position,n=g.count,ax=[];const q=f=>{for(let i=0;i<n;i+=3)ax.push(f(i));ax.sort((a,b)=>a-b);const r=[ax[ax.length*.03|0],ax[ax.length*.97|0]];ax.length=0;return r},[x0,x1]=q(i=>g.getX(i)),[y0,y1]=q(i=>g.getY(i)),[z0,z1]=q(i=>g.getZ(i)),D=rad*2.12,avg=Math.max(y1-y0,(x1-x0)*.8),lim=(w,m)=>clamp(D/((w)*h),.45*D/(avg*h),m*D/(avg*h)),sx=lim(x1-x0,1.5),sy=D/((y1-y0)*h),sz=lim(z1-z0,1.5);c.root.scale.set(sx,sy,sz);c.root.position.set(0,-(y0+y1)/2*h*sy,-(z0+z1)/2*h*sz);
+ const shell=new THREE.Mesh(keep(new THREE.SphereGeometry(rad*1.08,28,20)),keep(new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{k:{value:1}},vertexShader:'varying vec3 n,v;void main(){n=normalize(normalMatrix*normal);vec4 m=modelViewMatrix*vec4(position,1.);v=m.xyz;gl_Position=projectionMatrix*m;}',fragmentShader:'varying vec3 n,v;uniform float k;void main(){vec3 N=normalize(n),V=normalize(-v);float f=1.-max(0.,dot(N,V));vec3 h=normalize(vec3(-.35,.75,.55));float s=pow(max(0.,dot(N,h)),42.);float s2=pow(max(0.,dot(N,normalize(vec3(.7,-.3,.4)))),20.)*.3;gl_FragColor=vec4(mix(vec3(1.,.55,.80),vec3(1.),s),clamp(pow(f,2.6)*.95+s*.95+s2,0.,1.)*k);}'})));shell.renderOrder=5;group.add(shell);
+ const Q=new THREE.Quaternion(),A=new V3(),HOME=new THREE.Quaternion();const X={c,group,body,shell,bones,rad,t:0,sq:0,sv:0,sa:0,dizzy:0,
+  /* it rolls, slower than a real ball would, or nobody could see the face */
+  spin(vx,vy,dt){const v=Math.hypot(vx,vy);if(v<.05)return;const w=Math.min(15,v/rad*.42);A.set(-vy/v,0,-vx/v);Q.setFromAxisAngle(A,w*dt);body.quaternion.premultiply(Q)},
+  /* and when it has a moment it looks at you */
+  face(tilt,k,dt){HOME.setFromEuler(new THREE.Euler(tilt,0,0));body.quaternion.slerp(HOME,1-Math.exp(-k*dt))},
+  hit(k,a=0){X.sv-=k;X.sa=a},
+  update(dt,air=1){X.t+=dt;X.sv+=(-420*X.sq-15*X.sv)*dt;X.sq=clamp(X.sq+X.sv*dt,-.42,.35);c.setMove(0,air?{air:1}:undefined);c.update(dt);for(const n in bones){const b=bones[n];if(/^(arm|leg)[LRFB]/.test(n)){const l=n.endsWith('L')?1:-1;b.rotation.x+=(n.startsWith('leg')?-1.5:.0)+.22*Math.sin(X.t*21+l);if(n.startsWith('arm'))b.rotation.z+=l*(.55+.3*Math.sin(X.t*17+l))}else if(/^(shin|fore)/.test(n))b.rotation.x+=1.2}
+   const s=1+X.sq,w=1/Math.sqrt(s);group.scale.set(w,w,w);group.rotation.set(0,X.sa,0);group.scale.z=s;shell.scale.set(1,1,1);body.rotation.order='XYZ'}};
+ return X}
