@@ -12,7 +12,7 @@ export const ROWS=[
  {id:'D32',when:'lick',t:"NOT the charging port!|...Okay. A LITTLE the charging port.",w:"Get a room."},
  {id:'D42',when:'lick',t:"That's not a LOLLIPOP!|That's not a lollipop EITHER!",w:"She swiped right."},
  /* BILLBOARD, what hangs up there */
- {id:'D12',when:'louie',t:"There's a DOG on my tower.|He's PISSING on my tower. In 4K.",w:"It's on his route."},
+ {id:'D12',when:'louie',t:"There's a DOG on my tower.|He's DROOLING on my tower. In 4K.",w:"That's how you know he likes it."},
  {id:'D13',when:'buddy',t:"Your little freak got nine million likes.|I got a COUPON.",w:"For what?",w2:"...A hat."},
  {id:'D14',when:'flip',t:"I've been upside down for a DAY.|My numbers DOUBLED. I'm furious.",w:"That was a feature, not a bug."},
  /* BLAME: you woke the one he forgot */
@@ -24,7 +24,7 @@ export const ROWS=[
  /* what he did back */
  {id:'D20',when:'faces',t:"Your babies wore my FACE.|They CHOSE me.",w:"One of them ate it."},
  {id:'D37',when:'tube',t:"You popped my statue? That was LIFE size!",w:"It was full of air.",w2:"I SAID life size."},
- {id:'D38',when:'sky',t:"The whole valley knows how you pee now.",w:"It's about comfort.",w2:"...Me too. Delete that."},
+ {id:'D38',when:'sky',t:"The whole valley knows you snore in the bath.",w:"It's about comfort.",w2:"...Me too. Delete that."},
  {id:'D22',when:'asleep',t:"Eleven thousand people know you drool.",w:"That's my best angle."},
  /* the longer it goes on */
  {id:'D39',when:'medal',t:"These aren't wounds. These are MEDALS.|I EARNED every one of them.",w:"That one's my underwear."},

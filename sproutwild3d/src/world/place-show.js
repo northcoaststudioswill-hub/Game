@@ -89,7 +89,7 @@ function hands(extra){const G=()=>{const g=new THREE.Group();extra.add(g);return
    if(k===2){ears[0].rotation.z=-.20+.10*sin(t*3.1)+(t%2.3<.2?.25:0);ears[1].rotation.z=.16+.08*sin(t*3.1+1);ears[0].scale.y=ears[1].scale.y=1;ears[1].position.x=-.38}
    if(k===3){/* one ear goes home */const a=max(0,min(1,(t-.35)/.35)),e=a*a*(3-2*a);ears[0].scale.y=1-.92*e;ears[1].rotation.z=.16*(1-e);ears[1].scale.y=1+.22*e;ears[1].position.x=-.38+.48*e;bun.position.y=max(0,sin(max(0,t-.7)*9))*.35*(t<1.8?1:0)}}}}
 /* the poses: name, seen from the side, rude. The rest is what the wall needs besides him */
-const POSE=[['stretch',0,0],['guitar',0,0],['dog',1,1],['engine',1,2],['pee',1,3],['dab',1,0]];
+const POSE=[['stretch',0,0],['guitar',0,0],['dog',1,1],['engine',1,2],['dab',1,0]];
 function play(o){const{G,W,K,H,shadow,U,BU,cars,moth,cup,near,crate,lampG,lamp,lampY,wallY}=o,V=()=>new THREE.Vector3(),v0=V(),v1=V(),roots=[],tails=[],puffs=[],world=new THREE.Group(),fan=hands(shadow.extra),[fx0,fz0]=at(LU,0);
  let on=true,flick=0,acc=0,t=0,inT=0,outT=9,still=0,snapT=0,pose=null,poseN=0,cheerT=0,duck=0,horn=0,horns=[],bk=1,big=0,eye=lampG,lg=null,wg=null,sprouts=null,seat=null,lx=0,lz=0,dog=null,cat=null,cu={s:0,t:4},hz=null,looked=0,wasAir=false;
  for(let i=0;i<3;i++){const g=cone(.24,2.2,9);g.rotateX(-PI/2);g.translate(0,0,-1.05);const m=new THREE.Mesh(g);m.visible=false;m.rotation.order='YXZ';world.add(m);tails.push({m,id:-1,p:V()})}for(let i=0;i<6;i++){const m=new THREE.Mesh(ball(.13,1));m.visible=false;world.add(m);puffs.push({m,t:9})}

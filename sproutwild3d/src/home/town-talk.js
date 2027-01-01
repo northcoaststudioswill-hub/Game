@@ -28,11 +28,11 @@ export const TALK={
  LOUIE:['*sniff sniff*','Woof.','(tail wag)','(found a stick)','Arf! Arf!']};
 /* instead of the lines above, once the dome is down. The resort is his own line (See One, Send One, the super of King Bibi), and Will likes it */
 export const AFTER={GUARD:["BEAUTIFUL. WE'LL BUILD A RESORT.",'The dome fell down. I told it to. After.','I ate a whole pie on duty. Nobody stole the pie. That is guarding.','Did I do great? You can say it. Slower.'],
- GVIR:['WE ARE IN CHARGE HERE.','Nobody goes through this gate! ...Stop going AROUND it!',"WE'RE THE LANDLORDS HERE. REMEMBER THAT.",'I yelled so hard I pissed myself. That was also an order.']};
+ GVIR:['WE ARE IN CHARGE HERE.','Nobody goes through this gate! ...Stop going AROUND it!',"WE'RE THE LANDLORDS HERE. REMEMBER THAT.",'I yelled so hard I fainted. That was also an order.']};
 /* said first when true, once per visit. n(G): Sigils */
 const lampDark=G=>{const L=G.things&&G.things.lamps;return L&&L.length?L.some(l=>l.tier>n(G)):n(G)<2};
 /* what he thinks of what he is looking at */
-const VIEW=[[84,103,"It's wet. That's the whole lake."],[-180.6,96.7,'It pisses all day and they call it a fountain.'],[-371,-68,'Sand got in places. The places, one star.'],[1,247,'No roof. No bar. The ghost was rude.'],[12,40,'Smells like wet dog and good intentions.'],[301,22,"Big rock. ...It's a nice rock. Two stars."]];
+const VIEW=[[84,103,"It's wet. That's the whole lake."],[-180.6,96.7,'It leaks all day and they call it a fountain.'],[-371,-68,'Sand got in places. The places, one star.'],[1,247,'No roof. No bar. The ghost was rude.'],[12,40,'Smells like wet dog and good intentions.'],[301,22,"Big rock. ...It's a nice rock. Two stars."]];
 export const viewOf=(x,z)=>{for(const[a,b,t]of VIEW)if(Math.hypot(a-x,b-z)<26)return t;return null};
 /* the King's Servant while he stands at the open gate, not behind the throne */
 const atGate=G=>{const g=G.town&&G.town.npcs.GUARD,p=G.player.pos,d=G.world.dome;return g&&!g.hidden&&d&&d.gatesOpen&&!G.save.d.flags.dome&&!d.inner(g.pos)&&Math.hypot(g.pos.x-p.x,g.pos.z-p.z)<6};

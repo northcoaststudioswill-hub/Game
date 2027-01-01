@@ -51,7 +51,7 @@ export const ROWS=[
  {id:'tinybench',keys:['y45'],deed:c=>c.met('HATS'),late:c=>c.n>=2,who:'HATS',how:'thing',say:'So their feet can dangle. LOOK at it. I am going to cry on you.'},
  /* ---- signs, statues ---- */
  {id:'arrow',keys:['y47'],deed:c=>c.f.sign,late:c=>c.n>=1},
- {id:'nopissing',keys:['y52'],deed:c=>c.did('parsley'),late:c=>c.n>=2,who:'ERIN',how:'thing',say:'I made a sign. Marcus, it says NO. ...Marcus.'},
+ {id:'nopissing',keys:['y52'],deed:c=>c.did('parsley'),late:c=>c.n>=2,who:'ERIN',how:'thing',say:'I made a sign. Marcus, it says KEEP OFF. ...Marcus.'},
  {id:'sock',keys:['y55'],deed:c=>c.lit('PYTHORN'),late:c=>c.lit('PYTHORN')||c.n>=2,who:'BUDDY',fit:'CLIMB',how:'dirt'},
  {id:'heroic',keys:['y60'],deed:c=>c.n>=3,late:c=>c.n>=4,who:'MARCUS',how:'thing',small:.42,say:"It's you, bro. From memory. The jaw's a guess. The other thing's also a guess."},
  /* ---- light and play ---- */
@@ -68,7 +68,7 @@ export const ROWS=[
  /* ---- Marcus's living room, outdoors ---- */
  {id:'sesh',keys:['y82','y83','y84'],deed:c=>c.dab,late:c=>c.dab&&(c.lv>=3||c.n>=1)||c.n>=3,who:'MARCUS',how:'thing',say:"My living room, bro, but outside. There's a dip in the couch. The dip's mine.",as:"MARCUS'S COUCH"}];
 /* somebody drew it in the dirt with a foot. NAME is what it is */
-export const DIRT=["It's drawing something. That's either a NAME or a cow.","With its foot. In the dirt. ...A NAME? With a dick? No. That's the handle.",'It drew a NAME. It is very bad and I love it.','That is a NAME. It pissed on it to sign it.'];
+export const DIRT=["It's drawing something. That's either a NAME or a cow.","With its foot. In the dirt. ...A NAME? With a dick? No. That's the handle.",'It drew a NAME. It is very bad and I love it.','That is a NAME. It sat on it to sign it.'];
 /* what anything nobody wrote a row for goes by: things others bring along with a `by` of their own */
 export const by=s=>{if(!s)return{free:1};const[a,b]=String(s).split(':'),late=c=>c.lv>=2||c.n>=1;if(a==='lit')return{deed:c=>/^[A-Z]+$/.test(b)&&(c.lit(b)||c.bond(b)),late};if(a==='home')return{deed:c=>c.lv>=+b,late:c=>c.lv>=+b};if(a==='ask')return{deed:c=>c.did(b),late:c=>c.did(b)||c.n>=2};if(a==='walk')return{deed:c=>c.been(b),late};if(a==='sigil')return{deed:c=>c.n>=+b,late:c=>c.n>=+b};return{deed:late,late}};
 /* what each of them calls out on the way over to you. The two who do it all the time have more than one (ours) */

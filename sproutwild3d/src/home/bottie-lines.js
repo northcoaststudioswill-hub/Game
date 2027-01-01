@@ -19,7 +19,6 @@ export const BOTTIE_LINES=[
  {id:'B15',when:'alone',t:"No buddies today? Say they're on tour.|That's what I say."},
  {id:'B16',when:'rain',t:"Rain? Please. I'm fully waterproof.|bzzt. ...Mom?"},
  {id:'B17',when:'bond',t:"Are you INSIDE that animal?|...Does it know?"},
- {id:'B18',when:'louie',t:"Your dog just pissed on my leg.|Finally, some feedback."},
  {id:'B19',when:'sigil',t:"Another rock. You collect ROCKS.|My grandma was a forklift and even she had a life."},
  {id:'B20',when:'hats',t:"THEY get hats? I've got a head.|...I'm just saying."},
  {id:'B21',when:'ignored1',t:"Hey! HEY! I fell out of the fucking SKY for this!"},

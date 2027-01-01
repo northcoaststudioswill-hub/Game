@@ -13,7 +13,7 @@ export const LINES={
   L("I made two coffees. One's for you. The other one's also for me.",'SO',c=>c.h>=5&&c.h<9.5&&!c.rain,2),
   L("Good morning. You look great. You look great. You... we'll talk later.",'SO',c=>c.h>=7&&c.h<11.5&&!c.rain,1.5,'happy'),
   L("The garden's so happy. Listen to it.",'SO',rain,2,'joy'),
-  L('Somebody pissed on the parsley. It was Louie or Marcus, and Louie looked sorry.','NEW',c=>c.h>=9.2&&c.h<17&&!c.rain,1.6),
+  L('Somebody sat on the parsley. It was Louie or Marcus, and Louie looked sorry.','NEW',c=>c.h>=9.2&&c.h<17&&!c.rain,1.6),
   L('We had a seating chart, Will. Marcus was next to the toilets. It was perfect.','NEW',c=>!c.rain&&c.h>=11,.6),
   L("I'm not bossy. I'm right, loudly.",'NEW'),L('Three of them copy everything. One copied my sigh.','NEW',c=>!c.rain&&!c.night&&/bedg|avenueg/.test(c.key),1.4),L('They wiped their foreheads. They have no foreheads.','NEW',c=>!c.rain&&c.act==='wipe',2),
   L('Every flower is a plant with its junk out. I water junk for a living.','NEW',c=>!c.rain&&at(c,/tend|water|bed/),.9)]},
@@ -25,7 +25,6 @@ export const LINES={
   L("Bro. It's wet. Everything's wet. The dogs are VERY wet.",'SO',rain,2),
   L("Bro, it's late. Why are you awake. ...Why am I awake.",'SO',c=>c.h<5||c.h>=22.4,2.4),
   L('I push SPIRITUALLY, bro.','SO',c=>c.h>=13&&c.h<17.2&&!c.rain,1.5),
-  L("Bro. I'm watering.",'NEW',c=>c.act==='pee',4),
   L('Six dogs, bro. One bag. Do the math.','NEW',c=>at(c,/leash|dogs/),3),
   L("No lying down. It's a WALK. It's in the name.",'NEW',c=>at(c,/leash|dogs/),2.4),L('Diesel. Bro. Keep up.','SO',c=>at(c,/leash|dogs/),2.8),L('Prince. Heel. ...He never heels.','SO',c=>at(c,/leash|dogs/),2.6),
   L("Beatrice needs eye contact to shit, bro. It's a trust thing.",'NEW',c=>at(c,/leash|dogs/)||c.h>=18.5&&c.h<23.5&&!c.rain,2.2),
@@ -48,7 +47,7 @@ export const LINES={
   L('Forty-one. Forty-two. ...Some little shit moved one.','NEW',c=>c.act==='count'||c.h>=9&&c.h<12,2.5),
   L('And the dragon said: I am not a dragon, I am your uncle.','NEW',c=>c.near('PIP',5)&&c.h>=14&&c.h<17.2,3),
   L('Who farted? It was me. I just like to ask.','NEW',c=>at(c,/table/),2.6),
-  L('I remember when all this was darkness and nobody pissed in the fountain.','NEW',c=>c.n>0,.6)]},
+  L('I remember when all this was darkness. It was quieter.','NEW',c=>c.n>0,.6)]},
  PIP:{over:[
   L('I am drawing you! You have six legs in it. You look great.','OC',c=>!sup(c),.5,'happy'),L("The Elder says I can't say ass until I'm taller. ...Ass.",'NEW',c=>!c.near('ELDER',3),1.2),
   L('Buy something or stop breathing on it.','NEW',c=>at(c,/serve|stall|counter|shop/)||c.h>=6.5&&c.h<14,1),
@@ -67,7 +66,7 @@ export const LINES={
   L('Something in this bag is alive. I am not checking.','NEW',c=>!c.rain&&!sup(c),.3)]},
  RUBY:{over:[L('MINE!','SO',null,1,'angry'),L('NO NAP!','SO',null,0,'angry')]},
  SCOUT:{over:[
-  L('Science marches on!','OC',c=>!c.rain,.2,'happy'),L('Bugs love the dusk.','SP',c=>c.h>=17.5&&c.h<21.5,2),L('A PEBBLIT pissed on me. I wrote down the angle.','NEW',c=>!c.night,1.2),
+  L('Science marches on!','OC',c=>!c.rain,.2,'happy'),L('Bugs love the dusk.','SP',c=>c.h>=17.5&&c.h<21.5,2),L('A PEBBLIT sneezed on me. I wrote down the angle.','NEW',c=>!c.night,1.2),
   L('Page nine is where they poop. Page ten is why.','NEW',null,.8),L('Do not step there. ...That was a good poop.','NEW',c=>!c.night&&!c.rain,.6)]},
  THORN:{over:[
   L('...Oh. Hello, small one.','MD',null,9),L('...I am awake, you know. Go again.','SP',c=>c.on&&c.still>4,4),L('The roots remember.','RB',c=>!c.on),L('...Ow.','RB',c=>c.on,3),

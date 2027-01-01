@@ -185,8 +185,7 @@ export function createUse(G,H,Y){
   const n=G.sky?G.sky.night||(G.sky.isNight?1:0):0;spots.visible=true;spots.material.opacity=.22+.4*n;const[x,,z]=to(b,[0,0,0]);for(let i=0;i<DOTS;i++){const a=G.time*.45+i*2.399,r=1.2+((i*.618)%1)*5.2,X=x+sin(a)*r,Z=z+cos(a)*r,s=.7+r*.16;SM.makeRotationY(a).scale(SV.set(s*.8,1,s*1.5)).setPosition(X,W.heightAt(X,Z)+.075,Z);spots.setMatrixAt(i,SM)}spots.instanceMatrix.needsUpdate=true}
  function own(dt){const h=hour();disco(dt);
   if((leakT-=dt)<=0){leakT=.16;for(const t of Y.things){if(!usable(t))continue;const k=t.def.k;
-    if(k==='louiebush'&&G.sky&&G.sky.wet>.3&&near(t.x,t.z,22)){const a=to(t,[-.75,-.42,.85]),b=to(t,[-2,-.42,0]);stream(a[0],a[1],a[2],b[0],b[2],'#a8dcf4')}
-    else if(k==='gnome'&&near(t.x,t.z,26)&&D().lively(t)){const p=P().pos,want=atan2(p.x-t.x,p.z-t.z),c=G.camera,mw=c.matrixWorld.elements,dx=t.x-c.position.x,dz=t.z-c.position.z,f=-(dx*mw[8]+dz*mw[10])/(hypot(dx,dz)||1);if(f<.45&&abs(angDiff(t.turn===undefined?t.yaw:t.turn,want))>.25){t.turn=want;pose(m(t))}}
+    if(k==='gnome'&&near(t.x,t.z,26)&&D().lively(t)){const p=P().pos,want=atan2(p.x-t.x,p.z-t.z),c=G.camera,mw=c.matrixWorld.elements,dx=t.x-c.position.x,dz=t.z-c.position.z,f=-(dx*mw[8]+dz*mw[10])/(hypot(dx,dz)||1);if(f<.45&&abs(angDiff(t.turn===undefined?t.yaw:t.turn,want))>.25){t.turn=want;pose(m(t))}}
     else if(k==='firebowl'&&near(t.x,t.z,20)){if(R()<.4)fx('spark',...to(t,[(R()-.5)*.3,(R()-.5)*.3,.9]),{color:'#ffb040',n:1,size:.45})}
     else if(k==='arch'&&near(t.x,t.z,.9)&&!(t.pt>G.time)){t.pt=G.time+6;fx('petal',...to(t,[0,0,2.6]),{color:'#ff9ab8',n:18})}
     else if(k==='boards'&&near(t.x,t.z,.8)){if(!(t.pt>G.time)&&P().vel&&hypot(P().vel.x,P().vel.z)>1){t.pt=G.time+2.5;if(R()<.25)snd('step_wood',t,{vol:.7,rate:.5})}}

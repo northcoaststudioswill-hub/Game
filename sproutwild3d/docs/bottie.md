@@ -261,7 +261,7 @@ For `home/bottie-lines.js`, ids from D1. `|` is a breath. All OURS. Will's answe
 | D9 | FORK, he is being drunk from | "Stop SUCKING! I'm the one who SUCKS!\|...Don't post that." | "Shipped it." |
 | D10 | the defector, tower fight | "That one's MINE!\|...That one WAS mine." | "I gave him weekends." |
 | D11 | BLAME, you woke one | "You UNGLITCHED it? That was ART!" | "I reverted your art." |
-| D12 | BILLBOARD, Louie | "There's a DOG on my tower.\|He's PISSING on my tower. In 4K." | "It's on his route." |
+| D12 | BILLBOARD, Louie | "There's a DOG on my tower.\|He's DROOLING on my tower. In 4K." | "That's how you know he likes it." |
 | D13 | BILLBOARD, your buddy | "Your little freak got nine million likes.\|I got a COUPON." | "For what?" (Bottie, small: "...A hat.") |
 | D14 | BILLBOARD, upside down | "I've been upside down for a DAY.\|My engagement DOUBLED. I'm furious." | "That was a feature, not a bug." |
 | D15 | patch 1.1 small | "Why is everything so TALL?\|Why is my VOICE so-" | "You're actual size now." |

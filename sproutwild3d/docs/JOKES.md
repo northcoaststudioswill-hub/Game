@@ -7,6 +7,8 @@ Do not like one? Change the right side and run `node tools/jokes.mjs`, or just s
 
 17, 47 and 53 are back to the words that stood there before, as Will asked (Jan 1, 2027).
 
+Jan 1, 2027: Will had almost every pee joke taken out. Left on purpose: the parsley favor, Louie being a dog, the PEBBLITs' drawing of Scout and the little stone fountain.
+
 ## Story
 
 | nr | file | before | after |
@@ -134,7 +136,7 @@ The people's page (PEOPLE) is new from top to bottom, so it is shown here only a
 Lines that replace nothing: written for the people of this round. Everything else they say is quoted from your own games. They live in `src/home/life-lines.js` (said out loud as you go past) and `src/home/town-talk.js` (said in the box). To change one, change it there, or say who and which.
 
 **Erin**
-- Somebody pissed on the parsley. It was Louie or Marcus, and Louie looked sorry.
+- Somebody sat on the parsley. It was Louie or Marcus, and Louie looked sorry.
 - We had a seating chart, Will. Marcus was next to the toilets. It was perfect.
 - I'm not bossy. I'm right, loudly.
 - Every flower is a plant with its junk out. I water junk for a living.
@@ -158,7 +160,7 @@ Lines that replace nothing: written for the people of this round. Everything els
 - Forty-one. Forty-two. ...Some little shit moved one.
 - And the dragon said: I am not a dragon, I am your uncle.
 - Who farted? It was me. I just like to ask.
-- I remember when all this was darkness and nobody pissed in the fountain.
+- I remember when all this was darkness. It was quieter.
 
 **Pip**
 - The Elder says I can't say ass until I'm taller. ...Ass.
@@ -177,7 +179,7 @@ Lines that replace nothing: written for the people of this round. Everything els
 - They bring me shells again. Eleven today. One was a crab. It was in my bra.
 
 **Scout**
-- A PEBBLIT pissed on me. I wrote down the angle.
+- A PEBBLIT sneezed on me. I wrote down the angle.
 - Page nine is where they poop. Page ten is why.
 - Do not step there. ...That was a good poop.
 
@@ -233,7 +235,7 @@ Lines that replace nothing: written for the people of this round. Everything els
 - You walk loud. One star.
 - Rain. Zero stars. It got in the chair.
 - It's wet. That's the whole lake.
-- It pisses all day and they call it a fountain.
+- It leaks all day and they call it a fountain.
 - Sand got in places. The places, one star.
 - No roof. No bar. The ghost was rude.
 - Smells like wet dog and good intentions.

@@ -23,7 +23,7 @@ export const ROWS={
  /* being an animal */
  fish:['MARCUS','u rode a FISH? without ME?','NEW'],inside:['MARCUS','saw u inside the {s} again. is it nice in there','NEW',{next:['bug',.4]}],wipe:['ERIN','Wipe your feet when you come out of an animal.','NEW',{next:['bug',.4]}],bug:['WILL','That was a feature, not a bug.','3D'],
  /* where you are, what time it is */
- hydrate:['SAV','Hydrate.','SO sav.js'],bush:['SAV','Just saw you talk to a bush for a minute. You good? For real?','NEW, end SO'],lamps:['LAMPER','Eight lamps on. Zero thank yous.','NEW'],leg:['GYM','leg day. every day. i only have the two','NEW'],lap:['GYM','A sprout just lapped me. It was CARRYING something.','NEW'],beds:['ERIN','Water the beds before noon pls','SO phone.js'],parsley:['ERIN','Somebody watered the parsley. The parsley is DEAD.','NEW',{next:['parsley2',.3]}],parsley2:['MARCUS','what parsley','NEW'],
+ hydrate:['SAV','Hydrate.','SO sav.js'],bush:['SAV','Just saw you talk to a bush for a minute. You good? For real?','NEW, end SO'],lamps:['LAMPER','Eight lamps on. Zero thank yous.','NEW'],leg:['GYM','leg day. every day. i only have the two','NEW'],lap:['GYM','A sprout just lapped me. It was CARRYING something.','NEW'],beds:['ERIN','Water the beds before noon pls','SO phone.js'],parsley:['ERIN','Somebody sat on the parsley. The parsley is DEAD.','NEW',{next:['parsley2',.3]}],parsley2:['MARCUS','what parsley','NEW'],
  supper:['ERIN','Supper. Bring a clean shirt. Any shirt. A shirt.','NEW'],supper2:['BIBI','Supper is late. I have dissolved supper. New suppers in ninety days.','NEW'],
  pies:['BAKER','One pie is missing. I know the dog. I know the TEETH.','NEW'],stall:['PIP','you owe me one petal for looking','NEW'],
  /* after a call */

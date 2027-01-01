@@ -117,5 +117,5 @@ out, same words. The two starters you did not pick will come back one day; how i
 
 ## For whoever works on it next
 
-`npm i`, then `node tools/build.mjs`. Read [`docs/CONTRACT.md`](docs/CONTRACT.md) first: what each file owns and how the parts talk.
+`npm i`, then `node tools/build.mjs`. `npm run open` opens the built file like a player, `npm test` runs every test (`npx playwright install chromium` once before). Read [`docs/CONTRACT.md`](docs/CONTRACT.md) first: what each file owns and how the parts talk.
 Tests: `node tests/story.mjs early|mid|late`, `node tests/bosses.mjs 2 0 FAIR` (boss 0 to 4), `node tests/extras.mjs`, `node tests/next-guardian.mjs [name|core|rules]`, `node tests/next-dome.mjs`, `node tests/r5-*.mjs`, and the other `node tests/next-*.mjs` (`WAV=folder node tests/next-voices.mjs` saves the buddy calls to listen to). `original-2d/` is the 2D source, for reference.

@@ -17,10 +17,10 @@ export const ADS={
  22:['ERIN','ROUND BUSH, SLIGHTLY OCCUPIED',['GASGUY',2,'It looked back.'],['MARCUS',5,'very private. nobody use it before thursday'],['RANGER',5,'Bush.']],
  23:['RANGER','KNEE HIGH. HONEST',['ERIN',3,'Keeps nobody out. I checked. Marcus is in here.'],['DEREK',5,'fell over it at night. stayed there. good night, good hedge']],
  24:['HATS','POINTY FRIEND, COLD HEAD',['MAMA',5,'stands there. says nothing. needs nothing. perfect'],['GASGUY',2,'Grew a hat overnight. I ordered a bush.']],
- 25:['PIP','LOUIE BUT A BUSH BUT LOUIE',['LOUIE',5,'(he answered it. for a while)'],['ERIN',4,'The leg is up. It is always up. I cut around it for one hour, Will.'],['GASGUY',2,'It pissed on me in the rain. The real one does not wait for rain.']],
+ 25:['PIP','LOUIE BUT A BUSH BUT LOUIE',['LOUIE',5,'(he barked at it. for a while)'],['ERIN',4,'The leg is up. It is always up. I cut around it for one hour, Will.'],['GASGUY',2,'I told it to sit. It did not. The real one does not either.']],
  26:['LAMPER','WALK THROUGH. PRETEND',['KISS',5,'Can I get a kiss?'],['ERIN',5,'Nobody type the word wedding. I can hear you all typing.'],['BIBI',5,'I walked through it. History did too, behind me.']],
  /* what grows */
- 9:['ERIN','TREE (BABY)',['MARCUS',5,'came for the shade. stayed for the bathroom'],['RANGER',5,'That one will be all right.'],['GASGUY',2,'Slow.']],
+ 9:['ERIN','TREE (BABY)',['MARCUS',5,'came for the shade. stayed for the nap'],['RANGER',5,'That one will be all right.'],['GASGUY',2,'Slow.']],
  10:['ERIN','TREE WITH SNACKS',['PIP',5,'i shook it and a GUY fell out'],['GASGUY',2,'Lunch hit me on the head. Fresh, though.']],
  11:['ERIN','PINK. CRIES EVERY MORNING',['MARCUS',4,'i held it in. for THIS tree. thats love'],['HATS',5,'I stood under it and wept, dear. It wept back.'],['GASGUY',2,'Sneezed eleven times. It started it.']],
  13:['PIP','BERRIES (SOME LEFT)',['BAKER',3,'It is berry. It is not raisin. I checked with a knife.'],['GASGUY',2,'Sweet. Then somebody small bit me.']],
@@ -44,7 +44,7 @@ export const ADS={
  /* signs and cloth */
  47:['RANGER','THAT WAY',['GASGUY',2,'Followed it. It was here.'],['ELDER',1,'IT POINTED AT ME. I WENT THERE. I WAS ALREADY THERE'],['SCOUT',5,'it points at a SECRET. i dug. it was more ground. thats what they WANT']],
  48:['LAMPER','SIGN. TALKS FIRST',['MARCUS',5,'read it twice. thats my book for the year'],['BIBI',3,'I have seen many signs. This one is not about me. That can be fixed.'],['GASGUY',2,'I read it out loud. Nobody clapped.']],
- 52:['ERIN','BARELY USED. NEVER OBEYED'/* D */,['LOUIE',5,'(a paw. then the other thing)'],['MARCUS',5,'very clear letters. great thing to aim at'],['GASGUY',2,'Read it too late.']],
+ 52:['ERIN','BARELY USED. NEVER OBEYED'/* D */,['LOUIE',5,'(a paw)'],['MARCUS',5,'very clear letters. great thing to lean on'],['GASGUY',2,'Read it too late.']],
  53:['DEREK','POLE (COMES WITH A FLAG)',['GVIR',5,'THIS FLAG IS IN CHARGE HERE.'],['GASGUY',2,'It waved. I did not wave back.'],['LOUIE',5,'(he has read it with his leg)']],
  55:['HATS','ONE SOCK. HE HAS NO FEET',['MARCUS',5,'when the wind picks up it gets BIG. i had to go sit down'],['ERIN',3,'Grown men stand in front of it and go quiet. It is a SOCK.'],['GASGUY',2,'Where is the other one.']],
  101:['SAV','ONE OWNER. GREAT BONES. SITS FOUR SEASONS'/* D */,['MARCUS',5,'did not know about the flowers. five stars'/* D */],['ERIN',4,'It is a PLANTER. That is not fertilizer, Marcus.'],['GASGUY',2,'No door. No paper. Nice tulips.']],
@@ -71,7 +71,7 @@ export const ADS={
  /* wet */
  27:['DEREK','SHE SUCKS. WATER',['MARCUS',5,'you gotta talk to her first bro. ask about her day'],['GASGUY',2,'Wet hand. Tried the other hand. Wet.']],
  28:['MARCUS','SPINS. SPITS. NO MANNERS',['ERIN',4,'The beds love it. So does Marcus. In his socks. With soap.'],['GASGUY',2,'It got me twice. It came back round for the second one.']],
- 32:['ELDER','ART (HE IS PEEING)',['LOUIE',5,'(a nod between professionals)'],['LAMPER',4,'He has been going for nine days. Is anybody going to ask if he is all right?'],['BIBI',5,'A monument to staying power. I sat for it, in spirit.']],
+ 32:['ELDER','ART (HE IS LEAKING)',['LOUIE',5,'(a nod between professionals)'],['LAMPER',4,'He has been going for nine days. Is anybody going to ask if he is all right?'],['BIBI',5,'A monument to staying power. I sat for it, in spirit.']],
  33:['GYM','COLD. OUTSIDE. YOU',['MARCUS',3,'it has one wall. everybody was on the other side'],['GASGUY',2,'Saw the gym goer. That was not in the listing.'],['MAMA',5,'eleven minutes. ALONE. i do not care who saw']],
  34:['MARCUS','SOUP FOR FOUR PEOPLE',['ERIN',3,'I counted nine feet.'],['DEREK',5,'there were bubbles. its not a bubble tub. sorry'],['MAMA',5,'fell asleep and drank some. do NOT tell me what was in it']],
  115:['RANGER','ONE ROOM. NO QUESTIONS',['GASGUY',2,'Number one, fine. Number two, two stars.'],['SAV',4,'Cozy. Private. I have it listed as a studio.'],['MARCUS',5,'wrote my name on the wall. then my whole life. theres time in there']]};
