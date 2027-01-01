@@ -40,7 +40,7 @@ export const NOW={ERIN:G=>G.sky.isNight?'Night already. The fire is lit if you w
  GUARD:G=>G.save.d.flags.dome?"At ease. Nobody's yelled at me all day. I took my pants off. It felt wrong.":atGate(G)?'He is right up the road. Do not say I let you through.':null,
  GVIR:G=>G.save.d.flags.dome?'The dome came down because I LET it! I was yelling NO at the time.':G.world.dome&&G.world.dome.gatesOpen?'I OPENED THIS GATE! PERSONALLY! ...It opened. I was standing next to it.':null,
  RANGER:G=>n(G)>=1?"The castle shut up. First night I've slept since spring.":null,
- ELDER:G=>n(G)>=4?'Brightest street in the valley. Now I can see how ugly it is.':n(G)>=1?"The fountain's running again. Wonderful. Now I have to piss all day.":null,
+ ELDER:G=>n(G)>=4?'Brightest street in the valley. Now I can see how ugly it is.':n(G)>=1?"The fountain is running. I had forgotten the sound of it.":null,
  DEREK:G=>/* SP */G.water&&G.water.leak?"...It's been running since Tuesday.":n(G)>=3?"First thing I ever built that's meant to stay where it is.":null,
  MAMA:G=>n(G)>=1?'They bring me shells again. Eleven today. One was a crab. It was in my bra.':null,
  LAMPER:G=>lampDark(G)?"That one's out till its Guardian's lit. Don't look at me.":null,

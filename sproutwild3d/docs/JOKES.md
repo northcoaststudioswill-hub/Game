@@ -5,6 +5,8 @@ Do not like one? Change the right side and run `node tools/jokes.mjs`, or just s
 
 `tools/jokes.mjs` reads the tables below and puts every line in its file. A row it cannot find exactly once is reported and left alone. Running it twice does nothing.
 
+17, 47 and 53 are back to the words that stood there before, as Will asked (Jan 1, 2027).
+
 ## Story
 
 | nr | file | before | after |
@@ -30,7 +32,7 @@ Do not like one? Change the right side and run `node tools/jokes.mjs`, or just s
 
 | nr | file | before | after |
 |---|---|---|---|
-| 17 | src/home/town-talk.js | The fountain is running. I had forgotten the sound of it. | The fountain's running again. Wonderful. Now I have to piss all day. |
+| 17 | src/home/town-talk.js | The fountain is running. I had forgotten the sound of it. | The fountain is running. I had forgotten the sound of it. |
 | 18 | src/home/town-talk.js | Look at the street. Look at it! We were the brightest once, and here we are again. | Brightest street in the valley. Now I can see how ugly it is. |
 | 19 | src/home/town-talk.js | The castle is calm. I heard it from here. Well done, keeper. | The castle shut up. First night I've slept since spring. |
 | 20 | src/home/town-talk.js | At ease, keeper. We are all at ease. It is very strange. | At ease. Nobody's yelled at me all day. I took my pants off. It felt wrong. |
@@ -75,7 +77,7 @@ Do not like one? Change the right side and run `node tools/jokes.mjs`, or just s
 | 44 | src/home/town.js | The basin is dry. At the bottom, a few old petals, and a coin nobody took. | The basin is dry. At the bottom, a few old petals, one coin, and something Louie did. |
 | 45 | src/home/home.js | SUNKEEP is as grand as it has ever been. -- the first keeper would cry | SUNKEEP is as grand as it has ever been. -- the first keeper would shit |
 | 46 | src/home/home.js | A cottage would be nice. Then you could sleep in it. | Sleep where, the parsley? Build a cottage first. |
-| 47 | src/home/home-crew.js | is very happy here. | is very happy here. It has peed on everything you own. |
+| 47 | src/home/home-crew.js | is very happy here. | is very happy here. |
 | 48 | src/home/home-crew.js | leans on your leg. | leans on your leg. A little longer than it should. |
 | 49 | src/home/home-crew.js | shows you a nice pebble. | shows you a nice pebble. It is not a pebble. |
 | 50 | src/home/home-crew.js | hums a little. You feel it in your boots. | hums a little. No. That was a fart. You feel it in your boots. |
@@ -86,7 +88,7 @@ Do not like one? Change the right side and run `node tools/jokes.mjs`, or just s
 | nr | file | before | after |
 |---|---|---|---|
 | 52 | src/ui/ui-hud.js | Home. The Great Lantern stands here. | Home. Wipe your feet. Nobody else does. |
-| 53 | src/ui/ui-hud.js | Tall grass and shy buddies. | Tall grass. Something in it just watched you pee. |
+| 53 | src/ui/ui-hud.js | Tall grass and shy buddies. | Tall grass and shy buddies. |
 | 54 | src/ui/ui-hud.js | Once the brightest street in the valley. | Once the brightest street in the valley. Now it is a street. |
 | 55 | src/ui/ui-hud.js | An old castle sleeps in the trees. | Half a castle, and one man who wants a kiss. |
 | 56 | src/ui/ui-hud.js | Easy to get lost. Hard to be alone. | Easy to get lost. Hard to be alone. Do not squat. |
