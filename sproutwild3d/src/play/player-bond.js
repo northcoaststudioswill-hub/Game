@@ -85,7 +85,7 @@ export function createPlayerBond(G,P,I){
   /* a body slam should soften a wild buddy, never finish it */
   if(!w.guardian&&w.hp-n<1)n=Math.max(0,Math.floor(w.hp-1));if(n>0)G.wild.hit(w,{dmg:n,from:P.pos,type:t,by:'bond'});v.copy(w.pos).y+=.6;fx('burst','spark',v,{color:TYPES[t].l,n:12})}
  function hitAround(r,power,seen){let hit=0;for(const w of G.wild.list||[]){if(!w.pos||w.hp<=0||w.state==='calm'||seen&&seen.has(w))continue;const d=Math.hypot(w.pos.x-P.pos.x,w.pos.z-P.pos.z);if(d<r+(w.model&&w.model.radius||.5)&&Math.abs(w.pos.y-P.pos.y)<3){seen&&seen.add(w);strike(w,power);hit++}}return hit}
- function breakNodes(r){let n=0;const N=G.flora.nodes||[],fxx=Math.sin(P.yaw),fz=Math.cos(P.yaw);for(let i=0;i<N.length;i++){const o=N[i];if(o.alive===false||!o.pos)continue;const dx=o.pos.x-P.pos.x,dz=o.pos.z-P.pos.z,d=dx*dx+dz*dz;if(d<r*r&&(d<.5||dx*fxx+dz*fz>-.3)){G.flora.hitNode(o,99,'bond');n++}}return n}
+ function breakNodes(r){let n=0;const N=G.flora.nodes||[],fxx=Math.sin(P.yaw),fz=Math.cos(P.yaw);for(let i=0;i<N.length;i++){const o=N[i];if(o.alive===false||!o.pos)continue;const dx=o.pos.x-P.pos.x,dz=o.pos.z-P.pos.z,d=dx*dx+dz*dz,q=o.big?r+o.r:r;if(d<q*q&&(d<.5||dx*fxx+dz*fz>-.3)){if(G.gather.smash(o,buddy.sp)||!o.big)n++}}return n}
  /* a charge cracks the cracked rocks; the other gates say which sprout they want */
  function ramGate(){const g=G.sprouts.gateNear&&G.sprouts.gateNear(P.pos,P.radius+.9);if(!g||g.shake>0)return false;if(g.kind!=='boulder'){G.sprouts.hitGate(g,{type:-1});return false}for(let i=0;i<3&&g.alive;i++)G.sprouts.hitGate(g,{type:1,stage:2});return true}
  B.use=()=>{if(cd>0||!P.bonded)return;const k=P.bondKind;cd=B.spec.cd;

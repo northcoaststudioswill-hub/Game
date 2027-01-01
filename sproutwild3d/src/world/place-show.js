@@ -27,6 +27,7 @@ export const createShow=(G,W,K)=>{const H=heightAt,M=K.mark('show'),m4=new THREE
   return{x,z,y,yaw,at:(a,b,h)=>new THREE.Vector3(b,h,a).applyMatrix4(P.T)}}
  const pink='#e08a94',teal='#58a8a0',must='#e0b048',cream='#e8dcc0',plum='#8a5a90',blue='#6a8cc0';
  const L=car(LU-2.32,-.62,0,'#d8683c','#8a3a2c',{lamp:1,nose:.03,up:-.09,moss:[[-.5,-1.9,1.05]]});
+ /* the lamp that still works has a housing too, right behind the round light */{const[x,z]=at(LU-.08,0);put(x,lampY,z,YW)(cyl(.27,.2,.34,12),two('#e8e4d0','#cfcabc'),{r:[PI/2,0,0]})}
  const cars=[car(-6.4,4.1,-.10,teal,'#2f6a6c',{bent:.1}),car(-6.0,-4.4,.12,pink,'#94485c',{open:1}),car(1.0,5.6,-.14,must,'#94682c',{open:1,roll:.03}),car(.4,-5.8,.15,cream,'#94806a',{moss:[[.35,1.5,.98]]}),car(6.7,8.2,-.26,plum,'#4c2c5c',{nose:.05}),car(6.2,-7.9,.22,blue,'#38507c',{open:1,bent:-.12})];
  /* the speakers on their little posts, one lying down */
  for(const[u,v,r]of[[-6.2,2.5,.05],[-6.4,-2.9,-.08],[-1.9,6.9,0],[-2.4,-7.0,.1],[3.4,-8.9,-.05]]){const[x,z]=at(u,v),P=put(x,H(x,z),z,YW,0,r);P(cyl(.05,.07,1.3,5),'#6a5668',{p:[0,.6,0]});P(box(.3,.36,.2),two('#c8c4d0','#9a96aa'),{p:[0,1.3,0]});P(box(.2,.22,.04),'#3a3448',{p:[0,1.3,-.11]});K.solid({x,z,r:.12})}
@@ -102,8 +103,8 @@ function play(o){const{G,W,K,H,shadow,U,BU,cars,moth,cup,near,crate,lampG,lamp,l
  function kick(){const p=P();p.yaw=Math.atan2(cars0.x-p.pos.x,cars0.z-p.pos.z);p.model.play('kickit');setTimeout0(.40,()=>{snd('clang',[cars0.x,cars0.z],{vol:.7});K.fx('burst','dust',V().copy(p.pos).setY(p.pos.y+.6),{n:7});toggle()})}
  const cars0=o.L;K.use({pos:()=>v0.copy(cars0.at(-.6,-1.35,0)),r:2.1,label:'KICK IT',fn:kick});
  /* ---- those who watch ---- */
- const seats=[2,5,1].map(i=>{const c=cars[i],q=c.at(i===1?-.34:-.36,i===1?.05:0,.50);return[q.x,q.z,q.y]});
- const hares=K.guest({id:'hares',sp:'VOLTHARE',lv:[14,16],at:seats,yaw:i=>{const[x,z]=seats[i],[a,b]=at(SU,0);return Math.atan2(a-x,b-z)},stays:1,act:(w,dt,i)=>{w.post.y=seats[i][2]-(duck>0?.82:0)}});
+ const seats=[2,5,1].map(i=>{const c=cars[i],q=c.at(i===1?-.34:-.36,i===1?.05:0,.84);return[q.x,q.z,q.y]});
+ const hares=K.guest({id:'hares',sp:'VOLTHARE',lv:[14,16],at:seats,yaw:i=>{const[x,z]=seats[i],[a,b]=at(SU,0);return Math.atan2(a-x,b-z)},stays:1,act:(w,dt,i)=>{w.post.y=seats[i][2]-(duck>0?1.16:0)}});
  const roof=cars[3].at(-.42,.22,1.60),cat1=K.guest({id:'cat',sp:'SOURPUFF',lv:[14,15],at:[[roof.x,roof.z,roof.y]],yaw:YW-.5,stays:1});
  const cupAt=cars[3].at(.10,.34,1.74);
  const WAIT=at(-3.0,9.4),STAGE=at(-3.0,.5),SIDE=YW-PI/2,horse=K.guest({id:'horse',sp:'NEIGHSAYER',lv:[14,18],at:[WAIT],yaw:SIDE,hour:[21,5],stays:1,born(w){let q=null;w.show={s:0,t:0,stay:null};Object.defineProperty(w.model,'stay',{configurable:true,get:()=>w.show.stay||q,set:a=>{q=a}})}});
@@ -127,7 +128,7 @@ function play(o){const{G,W,K,H,shadow,U,BU,cars,moth,cup,near,crate,lampG,lamp,l
  const camHands=t=>{const a=at(LU-(t?5.2:4.4),t?1.2:2.3),b=at(SU,0),f=t?.40:.30,g=H(a[0],a[1]);return{pos:new THREE.Vector3(a[0],max(g+3.4,lampG+(t?4.3:3.3)),a[1]),look:new THREE.Vector3(a[0]+(b[0]-a[0])*f,lampG+(t?2.9:2.6),a[1]+(b[1]-a[1])*f),fov:t?72:50}};
  const nextHand=n=>{fan.set(n);still=0;snd('dodge',lamp,{vol:.25});if(n===0)setTimeout0(.38,()=>{snd('bark',lamp,{vol:.7});hide(1.6)});if(n===1)setTimeout0(.3,()=>{snd('flap',lamp,{vol:.6});cheer(1)});if(n===2)setTimeout0(.4,()=>{cheer(2);for(const w of hares.live)K.fx('burst','heart',V().copy(w.pos).setY(w.pos.y+1.5),{n:4})});if(n===3)setTimeout0(.75,()=>{honk(6);push()})};
  seat=K.sit({at:[crate[0],crate[1],crate[2]],yaw:YW-PI/2,h:.53,label:'HANDS',r:1.9,cam:camHands,when:()=>lit()&&K.d<30,out:()=>at(LU+1.4,1.9),on(){stopPose();shadow.extra.visible=true;nextHand(0);P().model.play('knead')},off(){shadow.extra.visible=false}});
- K.ready(()=>{lg=G.sky.addGlow(lamp.clone(),{color:'#ffdc98',r:5.5,k:1.1,flicker:.03});const w=at(SU+1.3,0);/* behind the wall, so its halo does not wash the shadow out */wg=G.sky.addGlow(new THREE.Vector3(w[0],wallY+2.6,w[1]),{color:'#ffe9c0',r:12,k:.75,flicker:.03});G.sprouts.mark({pos:lamp.clone(),r:.5,quiet:()=>true,when:()=>K.d<40&&!K.busy(),hit(){toggle();return'back'}});
+ K.ready(()=>{lg=G.sky.addGlow(lamp.clone(),{color:'#ffdc98',r:5.5,k:1.1,flicker:.03});const w=at(SU+1.3,0);/* behind the wall, so its halo does not wash the shadow out */wg=G.sky.addGlow(new THREE.Vector3(w[0],wallY+2.6,w[1]),{color:'#ffe9c0',r:12,k:.75,flicker:.03,halo:0});G.sprouts.mark({pos:lamp.clone(),r:.5,quiet:()=>true,when:()=>K.d<40&&!K.busy(),hit(){toggle();return'back'}});
   G.interact.add({pos:()=>P().pos,r:2,label:()=>fan.k===2?'AGAIN':'ANOTHER',when:()=>seat.on&&seat.t>.6&&!K.busy(),fn:()=>nextHand((fan.k+1)%4)});G.on('throw',()=>{if(lit()&&K.d<24&&inside(P().pos))cheer(1)})});
  K.fresh(()=>{shadow.drop();bk=shadow.show(K.mem().pose||'')?1:0;U.uBk.value=bk;pose=null;on=true;flick=0;light(1);duck=0;horns=[];later.length=0;inT=0;outT=9;poseN=0;if(dog)dog.visible=false;shadow.extra.visible=false;cu.s=0;cu.t=0});
  /* ---- the horse: every night, two seconds ---- */

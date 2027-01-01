@@ -159,7 +159,7 @@ const chop=(S,b,c,p,q,f,o)=>S._p(b,c,m=>{const X=m?-1:1;return{lo:p.map((v,i)=>(
 
 export const OHIO_ART_E={
 FLAMINGONE(S){const pk='#ff6fa8',lt='#ffb0d0',ln='#e05088',cr='#fff0e0',bk='#2a2028',mt='#8a9098',wh='#ffffff',tl='#2aa8a0',BK=col(bk),CR=col(cr);
- base(S,.47,{rig:'biped',iris:'#7fd0dc',step:.40,noBlink:1,oneEye:1,cross:0,habits:['look','tilt','look','hush'],move:flamingone});
+ base(S,.47,{rig:'biped',lay:.04,iris:'#7fd0dc',step:.40,noBlink:1,oneEye:1,cross:0,habits:['look','tilt','look','hush'],move:flamingone});
  S.bone('n1','body',[0,.565,.145]).bone('n2','n1',[0,.640,.245]).bone('n3','n2',[0,.745,.250]).bone('n4','n3',[0,.850,.160]).bone('n5','n4',[0,.955,.115]).bone('head','n5',[0,1.045,.160]).bone('bill','head',[0,1.030,.285]).bone('armL','body',[.135,.590,.075]).leg('legL','body',[.070,.43,0],[.085,.045,0],[.075,.235,-.040]);
  S.bone('footL','base',[.085,.045,0]);
  const sk=(x,y,z)=>mix(mix(pk,lt,cl((y-.55)*3.2)*.8),ln,cl((.47-y)*7)*.55);

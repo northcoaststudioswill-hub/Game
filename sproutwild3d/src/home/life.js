@@ -196,5 +196,5 @@ export function createLife(G,T){
  L.mayMake=(n,d)=>age>6||d<34||G.mode!=='play';
  const HB=createHabits(G,T,L,{R,H,secs,since,place,begin,think,go,arrive,cycle,hide,setPos,vis,seen,near,line,still,PLACES,LAMPT,door,want,list,settle});L.habits=HB;
  const FIN=createFinale(G,T,L);L.finale=FIN.finale;
- G.on('waited',all);G.on('slept',all);G.on('built',()=>{R.clear();for(const k of['toTea','toCamp2','toLodge','homeRun'])delete TR[k]});G.on('quest',()=>{sig=''});
+ G.on('waited',all);G.on('slept',all);const reway=()=>{R.clear();for(const k of['toTea','toCamp2','toLodge','homeRun'])delete TR[k]};G.on('built',reway);G.on('yard',reway);G.on('quest',()=>{sig=''});
  G.moments=createMoments(G);G.tales=createTales(G);G.van=createVan(G,T,L);return L}

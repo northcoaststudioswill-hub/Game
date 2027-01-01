@@ -13,6 +13,7 @@ export const createHill=(G,W,K)=>{const H=K.H,V=K.V,HX=-3.4,HZ=-170,LX=1,LZ=-167
  /* the jetty, and spare tubs, upside down in each other */
  const JY=[H(LX,-171.2)+.02,H(LX,-171.2)+.06,H(LX,-171.2)-.12],J=[LX,-168.9,2.1,4.6];raw.push(place(ramp(J[2],J[3],JY.map(y=>y-JY[0])),{p:[J[0],JY[0],J[1]]}));K.solid({x:J[0],z:J[1],w:J[2],d:J[3],yaw:0,ys:JY,y1:max(...JY)});
  for(const x of[-.53,.53]){const z=-167.2,y=JY[2]-.12,g=H(LX+x,z);for(let k=0;k*.6<y-g+.2;k++)raw.push(...bale({w:1.02,h:.6,d:1,p:[LX+x+(k%2-.5)*.07,y-.31-k*.6,z-(k%2)*.06],r:[0,(k*3+(x>0?2:0))%3*.05-.05,0],seed:k+(x>0?9:1)}))}
+ /* and one under the corner that hangs over the slope */raw.push(...bale({w:1.02,h:.6,d:1,p:[LX+.5,JY[0]-.42,-170.66],r:[0,.05,0],seed:5}));
  K.solid({x:LX,z:-167.2,w:2.1,d:1.1,yaw:0,y0:-99,y1:JY[2]-.3});
  {const x=3.9,z=-172.6,y=H(x,z);for(const k of[0,.17])raw.push(place(tub(0),{p:[x+k*.3,y+.62+k,z],r:[PI+.04,k*4,.05-k*.3]}));K.solid({x,z,r:.8,top:y+.75})}
  {const x=-1.35,z=-167.2;raw.push(place(sign('NO ROLLING'),{p:[x,H(x,z),z],r:[-.04,PI,.05]}),pumpkin({p:[x,H(x,z)+1.86,z],s:.33,r:[.3,1,.2]}));K.solid({x,z,r:.16,top:H(x,z)+1.6})}

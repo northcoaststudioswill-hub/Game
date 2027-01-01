@@ -4,7 +4,7 @@ Will's Sproutwild as its own standalone 3D game: a third-person creature adventu
 game, make this standalone, research Aniimo and Arceus, and then make the game 3D like those games". What was taken from that research (how
 they play, not what is in them) is in [`docs/RESEARCH.md`](docs/RESEARCH.md).
 
-**Play:** open [`games/sproutwild3d.html`](games/sproutwild3d.html). One file, 5.5 MB, works offline. The 2D game is untouched in `alt/`.
+**Play:** open [`games/sproutwild3d.html`](games/sproutwild3d.html). One file, 6 MB, works offline. [`release/sproutwild3d.zip`](release/sproutwild3d.zip) has the game with a player guide, all buddies, tech notes and known issues. The 2D game is untouched in `alt/`.
 
 ![The valley](docs/look.png)
 
@@ -19,6 +19,9 @@ they play, not what is in them) is in [`docs/RESEARCH.md`](docs/RESEARCH.md).
 | Dodge / sneak | DODGE / SNEAK | V / C | shown on screen |
 | Become your buddy | BOND | R | shown on screen |
 | Buddy moves | the four buttons: tap quick, hold strong. They show in a fight, near a gate your buddy can open, and behind a buddy that has not seen you | 1 2 3 4 | shown on screen |
+| Will's phone move (once he has one) | USE, in a fight | Z | LB. While you aim a throw, LB changes the sprout |
+| Send your buddy at a tree, rock or vein | USE, up to 18 m away | E | X |
+| Will's phone | the small phone on the screen | N | D-pad up |
 | Throw a berry | tap the sprout button until it shows a berry | T | shown on screen |
 | Stroke your buddy | stand still near it, tap Stroke, drag | E, then the mouse | shown on screen |
 | Build | BUILD at Sunkeep | B | in the pause menu |
@@ -30,6 +33,15 @@ to build (nine buildings, jobs, crafting, three home levels); Lantern Town; four
 the ending; day and night, weather, 15 generated tunes.
 
 ![Growing](docs/growing.png)
+
+New in this release:
+
+- **Buddies take down the big things,** trees, boulders and ore, each kind as well as it does its job at home. Send yours from up to 18 m away; sprouts carry what falls. Ten really big ones stand about the valley.
+- **Sunkeep is whole.** Call Flow Pros for a job and watch the pipe go in; Erin runs the garden and HR; buildings are learned one by one; after big moments the grown-ups take a dab.
+- **Lantern Bay** on Will's phone: order things, and somebody brings them. **The barn, the outhouse and Derek's van** can be walked into.
+- **The war with Bottie** grows all game long. **Send a buddy you are close to into a little game alone.**
+- **The Flow Pros van** drives whole days now. **Will's phone move** has a button of its own (LB, Z).
+- A last polish over the whole valley: phones in hands, people on their seats, roofs, lamps, doors, tails and mouths.
 
 New in the sixth build, a working version of everything at once (plans: `docs/COMPUTER.md`, `docs/SUNKEEP.md`, `docs/WORLD.md`, `docs/OHIO.md`, `docs/phone.md`, `docs/LITTLEGAMES.md`):
 
@@ -78,13 +90,13 @@ New in the third build (the plan was [`docs/NEXT.md`](docs/NEXT.md)):
 
 ![Round two](docs/round-two.jpg)
 
-## Status: sixth build, a working version, not the finished one
+## Status: released, and not yet played by a person from start to finish
 
-- Everything above was joined on Dec 31 and checked piece by piece by script. **Nobody has played it as a whole yet.** Expect rough edges.
-- Start a NEW GAME. Older saves open, but nothing was done to carry them through the new beginning.
-- Not in yet: calling Flow Pros for pipe jobs, Erin's garden and her file, learning buildings one by one, celebratory dabs, Lantern Bay, the barn from inside, the rest of the war with Bottie, buddies going into the games alone. Parts of the first four are already visible.
-- Not tried on a real phone or with a real gamepad; nobody on the team has listened to any sound.
-- The deck of the ship and the salt hill cost a little more than planned; everything else is within its limits.
+- Checked piece by piece by script and by looking at pictures. Not tried by the team on a real phone or with a real gamepad; nobody has listened to any sound.
+- Start a NEW GAME if your save is older than this release.
+- By script no Guardian is a wall and AURICORN is easy. Busy players end up with more berries than they can spend; if you hardly touch Sunkeep it goes quiet after some days.
+- A fight can go on through a castle wall if a wild buddy ends up on the other side. Walk away and it ends.
+- Ordinary trees and rocks come back when you load; the ten big ones take three days.
 - Heaviest views on phone settings: upright up to about 340k triangles. Sideways up to about 385k in Squire's Woods near the castle, over the target of 350k. The game lowers its quality by itself.
 - On the smallest old iPhone size (320x568) SNEAK and the sprout counter touch the stick.
 - In Crooked Hollow one giant root can fill much of an upright picture.
@@ -102,8 +114,6 @@ The Iron Dome really keeps you out of the Gloom: its gates open at three Sigils,
 out, same words. The two starters you did not pick will come back one day; how is still to be decided.
 
 **Waiting for Will:** how the other two starters come back.
-
-**Being built now:** the list under "Not in yet".
 
 ## For whoever works on it next
 

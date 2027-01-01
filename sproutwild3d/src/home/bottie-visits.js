@@ -7,7 +7,7 @@
    call() he comes today, outside the south gate, as soon as Will walks out there (save.d.visits.called, until he has spoken) · meeting: this visit is such a one
    A dark post still rests, saves and travels: only its light is gone, until dawn or until you press USE on it. Needs G.town.dim(id,k), k = how much of its light is left, 1..0. */
 import {THREE,part,merge,mesh,ball,box,GLOWMAT,MAT,clamp,damp,angDiff,dist2} from '../core/kit.js';import {WILDS,GUARDIANS,BOTTIE} from '../core/data.js';import {REGIONS,regionAt,roadDist} from '../core/height.js';
-import {createDrones} from '../play/battle-drones.js';import {BOTTIE_LINES,clockWords} from './bottie-lines.js';
+import {createDrones} from '../play/battle-drones.js';import {BOTTIE_LINES,clockWords} from './bottie-lines.js';import {grab} from '../ui/phone-hold.js';
 const sin=Math.sin,cos=Math.cos,PI=Math.PI,TAU=PI*2,ORDER=['insult','drones','glitch'],QUESTS=['sigils','king','free'];
 const FROM=8,TO=20,ROAD=30,POST=55,STAND={insult:25,drones:60,glitch:45},LEASH=45,YELL=26,PAY={petal:10,ore:1},HEARTS=2,SOFT=5.5*.4;
 const ease=k=>k*k*(3-2*k),hash=n=>{let t=Math.imul(n^n>>>15,1|n)+0x6D2B79F5|0;t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296};
@@ -29,7 +29,7 @@ export function createVisits(G){const P=G.player,W=G.world,C=G.battle.C,R=Math.r
  function shadow(){if(!mark){mark=new THREE.Mesh(new THREE.CircleGeometry(1,28).rotateX(-PI/2),new THREE.MeshBasicMaterial({color:'#0c0716',transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));mark.renderOrder=2;mark.visible=false;G.scene.add(mark)}return mark}
  function hole(){if(!pit){const a=[part(ball(1,2),'#33231a',{s:[1.02,.1,1.02]})],q=n=>hash(n*77+5);for(let i=0;i<15;i++){const e=i/15*TAU+q(i)*.3,r=1.02+q(i+40)*.42,s=.17+q(i+80)*.2;a.push(part(new THREE.DodecahedronGeometry(s,0),i%3?(i%2?'#8a5f3c':'#6d4a30'):'#a87a4e',{p:[sin(e)*r,s*.35,cos(e)*r],r:[q(i)*3,q(i+9)*3,0],s:[1.15,.85,1]}))}pit=mesh(a);pit.castShadow=false;pit.visible=false;pit.k=0;G.scene.add(pit)}return pit}
  const lay=(o,x,z,up)=>{o.position.set(x,W.heightAt(x,z)+up,z);if(W.normalAt)o.quaternion.setFromUnitVectors(UP,u.copy(W.normalAt(x,z)))};
- function pose3(on){if(on&&!phone){phone=new THREE.Group();phone.add(mesh([part(box(.13,.23,.025),'#1a1626'),part(box(.03,.03,.01),'#58c8ff',{p:[.03,.075,-.017]})]),new THREE.Mesh(part(box(.108,.195,.006),'#a8ecff',{p:[0,0,.014]}),GLOWMAT))}if(phone&&b){if(on&&phone.parent!==b.m.hand)b.m.hand.add(phone);phone.visible=!!on}}
+ function pose3(on){if(on&&!phone){phone=new THREE.Group();phone.add(mesh([part(box(.13,.23,.025),'#1a1626'),part(box(.03,.03,.01),'#58c8ff',{p:[.03,.075,-.017]})]),new THREE.Mesh(part(box(.108,.195,.006),'#a8ecff',{p:[0,0,.014]}),GLOWMAT))}if(phone&&b){if(on)grab(phone,b.m,'R',{a:.3,up:.07,k:1.24,o:.012});phone.visible=!!on}}
  /* ---------- his voice. Every line goes over his head and nowhere else ---------- */
  const has=when=>BOTTIE_LINES.filter(l=>l.when===when);
  /* a bag: nothing comes back before the rest of it was said */
@@ -89,7 +89,7 @@ export function createVisits(G){const P=G.player,W=G.world,C=G.battle.C,R=Math.r
  /* ---------- showing off ---------- */
  /* where he plants himself: five metres from Will, out to one side of him as you see it, so Will is never in front */
  function stage(){const p=P.pos,w=b.w,c=P.camYaw,fxx=-sin(c),fz=-cos(c),dx=w.pos.x-p.x,dz=w.pos.z-p.z,ahead=dx*fxx+dz*fz>0;if(!ahead){const d=Math.hypot(dx,dz)||1;return[p.x+dx/d*5,p.z+dz/d*5]}const rx=-fz,rz=fxx,s=dx*rx+dz*rz>=0?1:-1;const tall=G.camera.aspect<1,a=tall?1.5:2.3,f=Math.sqrt(25-a*a);return[p.x+fxx*f+rx*a*s,p.z+fz*f+rz*a*s]}
- const filming=(q,at0)=>{const J=b.J,e=sin(G.time*2.2);arm('R',-1.62+e*.05,.62,.28,.1,q);J.handR.rotation.set(.2,-.5,0);if(at0)arm('L',-.5,.75,1.9,-.3,q);else arm('L',-2.35,.62,1.5+sin(G.time*8)*.12,-.2,q);J.head.rotation.set(-.12,-.42+e*.1,.2+e*.12);J.chest.rotation.y=-.22;J.hips.rotation.z=.08*e};
+ const filming=(q,at0)=>{const J=b.J,e=sin(G.time*2.2);arm('R',-1.62+e*.05,.62,.28,.1,q);J.handR.rotation.set(.66,-.43,.99)/* the glass to his face */;if(at0)arm('L',-.5,.75,1.9,-.3,q);else arm('L',-2.35,.62,1.5+sin(G.time*8)*.12,-.2,q);J.head.rotation.set(-.12,-.42+e*.1,.2+e*.12);J.chest.rotation.y=-.22;J.hips.rotation.z=.08*e};
  const flash=()=>{if(!phone)return;v.setFromMatrixPosition(phone.matrixWorld);fx('burst','star',v,{n:3,color:'#ffffff',size:.7});snd('tick',b.w.pos,{vol:.8})};
  function*film(s){/* himself, of course. Will may be in it too, at the back */pose3(true);let k=0,fl=.7;b.m.play(null);b.m.setExpression('happy');b.pose=()=>filming(Math.min(1,k*5,(s-k)*6));while(k<s){const dt=yield 0;k+=dt;turn(P.pos.x,P.pos.z,dt);if(k>fl){fl+=.95;flash()}}b.pose=null;pose3(false);b.m.setExpression('neutral')}
  function*flex(s){const J=b.J;let k=0;b.m.setExpression('angry');b.pose=()=>{const q=Math.min(1,k*6,(s-k)*6),f=Math.floor(k*1.7)%2,e=sin(k*22)*.04;arm('L',f?-.4:-1.35,f?.9:1.45,f?1.9:2.1+e,0,q);arm('R',f?-1.35:-.4,f?1.45:.9,f?2.1+e:1.9,0,q);J.chest.rotation.y=(f?-1:1)*.3*q;J.head.rotation.y=(f?-1:1)*.75*q;J.head.rotation.x=.1};while(k<s){const dt=yield 0;k+=dt;turn(P.pos.x,P.pos.z,dt)}b.pose=null;b.m.setExpression('neutral')}

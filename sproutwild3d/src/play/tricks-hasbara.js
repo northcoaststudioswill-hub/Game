@@ -4,12 +4,12 @@
 import {pose} from './tricks-pose.js';import {elbow,H} from '../actors/chars-poses.js';import {NX,NZ,CX,CY} from '../actors/chars-rig.js';
 export const HASBARA={r:14,t:5,up:.35,talk:1.1};
 /* phone up high like a candle, the other hand explaining */
-pose('preach',(P,c,t)=>{const e=Math.sin(t*5.2),f=Math.sin(t*3.1);P[CX]-=.07;P[NX]-=.06;P[NZ]+=.05*e;P[CY]+=.08*f;H(c,1,0,-(c.ax+.02),c.sy+.3,c.F+.16,-.4,.1,-.1);elbow(c,1,-.9,-.8,-.1);H(c,0,0,c.ax+.1+.05*f,c.sy-.16+.05*e,c.F+.24,-.5,-.5,1.35);elbow(c,0,1,-.8,-.2)});
+pose('preach',(P,c,t)=>{const e=Math.sin(t*5.2),f=Math.sin(t*3.1);P[CX]-=.07;P[NX]-=.06;P[NZ]+=.05*e;P[CY]+=.08*f;H(c,1,0,-(c.ax+.02),c.sy+.3,c.F+.16,-1.139,-1.79,0.24);elbow(c,1,-.9,-.8,-.1);H(c,0,0,c.ax+.1+.05*f,c.sy-.16+.05*e,c.F+.24,-.5,-.5,1.35);elbow(c,0,1,-.8,-.2)});
 /* what they say. All ours, none longer than a breath */
 const SAY=['MY IDEA.','I WAS DONE.','FAIR POINT.','WE AGREE.','SO TRUE.','ALWAYS SAID SO.','LET\'S TALK.','I STARTED IT?'];
 export function createHasbara(K){const {G,P,C}=K,sat=[],a=new K.THREE.Vector3();let row=null,say=0;
- function*talk(f){let t=0,done=false,ph,ring=0,n=0;const yaw0=f?K.aim():P.yaw;try{ph=K.phone(1,{x:-.3,y:1.5,z:.35,rx:.1,ry:0,s:1.45});K.words(P.pos,2.45,'HASBARA','#ffe9a8',1.2);K.snd('hasbara');
-   while(t<HASBARA.up+HASBARA.talk){const dt=yield 0;t+=dt;ring-=dt;K.pose('preach');if(f)K.face(yaw0);if(P.model.playing==='preach')K.grip(ph,'R',0,.13,.02);
+ function*talk(f){let t=0,done=false,ph,ring=0,n=0;const yaw0=f?K.aim():P.yaw;try{ph=K.phone(1,{a:1.15,up:.1,s:1.45});K.words(P.pos,2.45,'HASBARA','#ffe9a8',1.2);K.snd('hasbara');
+   while(t<HASBARA.up+HASBARA.talk){const dt=yield 0;t+=dt;ring-=dt;K.pose('preach');if(f)K.face(yaw0);
     if(ring<=0){ring=.3;K.fx('ring',C.v(P.pos.x,P.pos.y+.14,P.pos.z),{color:'#ffe9a8',r:f?HASBARA.r:6,t:1.1})}
     if(!done&&t>=HASBARA.up){done=true;K.lens(a,.08);K.fx('burst','light',a,{color:'#ffe9a8',n:16});if(!f){muster();n=0}else for(const w of K.foes()){if(K.far(w)>HASBARA.r)continue;n++;K.fx('column',C.v(w.pos.x,w.pos.y,w.pos.z),{color:'#ffe9a8',h:6,t:1.5,r:C.rad(w)+.5,k:.8});K.fx('swirl',w.pos,{color:'#ffe9a8',r:C.rad(w)+.35,h:K.top(w)+.4,t:1.1,w:.12});if(K.boss(w)){K.hold(w);K.words(w.pos,K.top(w)*.75,'NOT NOW.','#ffe9a8');continue}
        if(w.drone){C.cancel(w);w.t=Math.max(w.t||0,0)+HASBARA.t;continue}sit(w)}K.tell('hasbara',n)}}}finally{K.phone(0);if(P.model.playing==='preach')P.model.play(null)}}

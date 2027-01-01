@@ -1,10 +1,10 @@
 /* What you SEE of the garden. Pictures only: garden.js has already counted it and never waits for anybody here.
    The six sprouts of Erin's lesson at eight, and the three who follow her all day and copy everything (they have no foreheads). DEW and LEAF buddies on their round, best when both are at the same bed. What is picked, felled,
-   shaken and carried off. A sprout that sits on a stump until the tree is back, or until it is bored. The slide on the greenhouse. The fruit on the trees and the baskets by her stand (one draw call for both).
+   shaken and carried off. A sprout that sits on a stump until the tree is back, or until it is bored. The slide on the greenhouse. The baskets by her stand (one draw call).
      ripe(p) somebody walks over · harvest(p,k,n) it is had · cut(p) Will did it · pop(p) it has grown a step · morning([[p,n]]) the petals come in · out(p,n) from under the glass · stands(t) the greenhouse is up
      turn(t,dt) sunflowers look at Will · house(t,dt) mist and the slide · shaken(p,n) · smell(t) · reset() · bodies() sprouts drawn · lesson() now, for tests */
 import {THREE,MAT,part,dist2,clamp,damp,angDiff} from '../core/kit.js';import {blob} from './home-kit.js';import {walker,go,stand,face,show,load,drop} from '../play/sprouts-walk.js';import {workOf} from '../core/species-work.js';import {SUN,GX} from './garden-things.js';import {CLASS,PRAISE,FLOWERS} from './staff-lines.js';
-const PI=Math.PI,{sin,cos,hypot,atan2,min,max,random:R}=Math,HAY=[-15,-16.4],MOST=150,FIT={wood:['SMASH'],berry:['PLANTING','CLIMB'],fiber:['GLIDE','PLANTING']},STAND=[[9.15,-37.7],[9.75,-37.9],[10.35,-37.8],[10.95,-37.95],[11.55,-37.8],[12.15,-37.95],[12.75,-37.8]];
+const PI=Math.PI,{sin,cos,hypot,atan2,min,max,random:R}=Math,HAY=[-15,-16.4],MOST=60,FIT={wood:['SMASH'],berry:['PLANTING','CLIMB'],fiber:['GLIDE','PLANTING']},STAND=[[9.15,-37.7],[9.75,-37.9],[10.35,-37.8],[10.95,-37.95],[11.55,-37.8],[12.15,-37.95],[12.75,-37.8]];
 export function createLook(G,H,V){const W=G.world,F=G.flora,v=new THREE.Vector3(),L=[],U={},later=[];let solo=null,classT=0,lesson=null,lessonDay=-1,round=null,roundT=4,turn=0,said=0,mode='',bits=null,bitT=0,col=new THREE.Color();const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),P=new THREE.Vector3(),S=new THREE.Vector3(),E=new THREE.Euler();
  const fx=(k,x,y,z,o)=>{if(G.fx.burst)G.fx.burst(k,v.set(x,y,z),o)},snd=(n,p,vol=.35,rate)=>{try{G.audio.play(n,{pos:p,vol,rate})}catch(e){}},me=()=>G.player.pos,far=(x,z)=>hypot(me().x-x,me().z-z),ground=(x,z)=>W.groundAt(x,z,W.heightAt(x,z)+.6),after=(t,f)=>later.push({t,f}),
   live=(p,r=46)=>G.mode!=='title'&&!!(H.crew&&H.crew.near)&&far(p.t.x,p.t.z)<r,erin=()=>{const n=G.town&&G.town.npcs.ERIN;return n&&!n.hidden&&!n.none&&!n.off?n:null},seen=(x,z)=>!!(G.life&&G.life.seen&&G.life.seen(x,z,.6)),calls=()=>G.sprouts&&G.sprouts.loads;
@@ -27,8 +27,8 @@ export function createLook(G,H,V){const W=G.world,F=G.flora,v=new THREE.Vector3(
  /* 8:00. She shows it once */
  const over=(id,t,o)=>G.voice&&G.voice.over?G.voice.over(id,t,Object.assign({now:1,far:14},o)):false;
  function*teach(n){const c=lesson,bed=c.yaw,back=bed+PI;c.eyes=1;for(let t=0;t<9&&L.filter(w=>w.on).length<6;t+=yield);
-  n.face=back;G.life.act('ERIN','',null);yield*wait(.7);over('ERIN',CLASS[0]);G.life.act('ERIN','point',null);yield*wait(2.6);n.face=bed;c.eyes=0;G.life.act('ERIN','tend',null);yield*wait(3.4);c.copy=1;yield*wait(4.6);
-  /* one of them has a question */c.copy=0;const w=L[4];if(w)w.hand=6.5;c.eyes=1;yield*wait(1.3);n.face=back;G.life.act('ERIN','point',null);over('ERIN',CLASS[1]);yield*wait(3.3);G.life.act('ERIN','',null);over('ERIN',CLASS[2]);yield*wait(2.8);if(w)w.hand=0;G.life.act('ERIN','laugh',null);for(const q of L)q.m.play('cheer');yield*wait(1.6)}
+  /* never the same lesson twice running */const D=G.save.d.home,q0=(D.cls|0)%(CLASS.length/3)*3;D.cls=(D.cls|0)+1;n.face=back;G.life.act('ERIN','',null);yield*wait(.7);over('ERIN',CLASS[q0]);G.life.act('ERIN','point',null);yield*wait(2.6);n.face=bed;c.eyes=0;G.life.act('ERIN','tend',null);yield*wait(3.4);c.copy=1;yield*wait(4.6);
+  /* one of them has a question */c.copy=0;const w=L[4];if(w)w.hand=6.5;c.eyes=1;yield*wait(1.3);n.face=back;G.life.act('ERIN','point',null);over('ERIN',CLASS[q0+1]);yield*wait(3.3);G.life.act('ERIN','',null);over('ERIN',CLASS[q0+2]);yield*wait(2.8);if(w)w.hand=0;G.life.act('ERIN','laugh',null);for(const q of L)q.m.play('cheer');yield*wait(1.6)}
  function*wait(t){while(t>0)t-=yield}
  function classes(dt){const n=erin(),h=G.sky.hour;if(lesson){const c=lesson;c.t+=dt;if(!n||n.by!=='garden'||c.t>34||far(n.pos.x,n.pos.z)>40||!(quiet()||G.mode==='menu'||G.mode==='talk')){end();return}if(G.mode==='menu')return;const r=c.g.next(dt);if(r.done)end();return}
   if(!n||h<7.9||h>9.2||lessonDay===G.sky.day||n.by||!/^bedg/.test(n.L.key)||n.L.st!=='at'||far(n.pos.x,n.pos.z)>20||!quiet()||G.life.calm()<2)return;U.lesson()}
@@ -60,7 +60,7 @@ export function createLook(G,H,V){const W=G.world,F=G.flora,v=new THREE.Vector3(
  /* the greenhouse gives them one by one; they are carried by fours */
  U.out=(p,n)=>{p.out=(p.out||0)+n;if(p.out<4)return;p.out-=4;if(!live(p,44))return;const t=p.t,s=sin(t.yaw),c=cos(t.yaw),f=2.5;carry({k:'berry',from:[t.x+GX*c+f*s,t.z-GX*s+f*c],to:spot(),n:2})};
  U.shaken=(p,n)=>{const t=p.t,y=W.heightAt(t.x,t.z);if(G.player.model.play)G.player.model.play('pluck');for(const o of p.nodes)F.hitNode(o,0,{crew:1});if(n){fx('leaf',t.x,y+2.6,t.z,{n:16});snd('collect',t);for(let i=0;i<n;i++)fly('berry',{x:t.x+sin(i*1.6),y:y+2.6,z:t.z+cos(i*1.6)},{x:me().x,y:me().y+1.1,z:me().z},{h:.6,T:.5,wait:i*.1});return}
-  /* nothing hangs there. Something was sitting there */snd('rustle',t);if(!solo&&R()<.5)run(faller(p));else G.ui.toast(['Nothing. It is a tree, not a shop.','A leaf. You are rich.','It shakes back. A little.'][(R()*3)|0],{icon:'berry'})/* ours */};
+  /* nothing hangs there. Something was sitting there */snd('rustle',t);if(!solo&&R()<.5)run(faller(p));else G.ui.toast(['Not ripe. It holds on like Marcus to the good chair.','Not ripe. You may keep the leaf.','It shakes back. A little.'][(R()*3)|0],{icon:'berry'})/* ours */};
  U.smell=t=>{G.player.model.play&&G.player.model.play('pluck');after(.7,()=>{G.player.model.play&&G.player.model.play('hurt');G.ui.toast(['Parsley. With notes of Louie.','Fresh. Warm. Why is it warm.','CLEAN, it says. It was, on Tuesday.'][(R()*3)|0],{icon:'leaf'})})/* ours */};
  U.stands=t=>{if(far(t.x,t.z)>40)return;after(3,()=>{const n=erin();if(n&&hypot(n.pos.x-t.x,n.pos.z-t.z)<60)over('ERIN',FLOWERS[0],{far:30})})};
  /* ---- one sprout at a time with a small life of its own ---- */
@@ -80,11 +80,10 @@ export function createLook(G,H,V){const W=G.world,F=G.flora,v=new THREE.Vector3(
  /* ---- things that move by themselves ---- */
  U.turn=(t,dt)=>{const D=G.yard.draw;if(!D.lively(t))return;const p=me(),want=clamp(angDiff(t.yaw,atan2(p.x-t.x,p.z-t.z)),-1.9,1.9);t.sy=t.sy===undefined?0:t.sy;/* only while you are not looking straight at them they hurry */t.sy=damp(t.sy,want,1.6,dt);for(let i=0;i<SUN.length;i++)D.pose(t,i,{ry:t.sy+sin(G.time*.6+i*2)*.07,rx:.12+sin(G.time*.9+i)*.05})};
  U.house=(t,dt)=>{const wet=G.water&&G.water.has&&G.water.has('y'+t.id);if(wet&&(t.mist=(t.mist||0)-dt)<=0&&far(t.x,t.z)<26){t.mist=.9;const u=(R()-.5)*4;fx('puff',t.x+(GX+u)*cos(t.yaw),W.heightAt(t.x,t.z)+2.5,t.z-(GX+u)*sin(t.yaw),{n:2,size:.7})}const h=G.sky.hour;if(!t.e||h<6.5||h>20.5||far(t.x,t.z)>24)return;if((t.sl=(t.sl===undefined?3:t.sl)-dt)<=0&&!solo&&!w){t.sl=12+R()*20;run(slider(t))}};
- /* ---- fruit on the trees and baskets by the stand, one call ---- */
- const COL={fruit:'#f03c3c',fruit2:'#ff8a3c',basket:'#b07a40',rim:'#8a5a2c',red:'#f04468'};
+ /* ---- baskets by the stand, one call ---- */
+ const COL={basket:'#b07a40',rim:'#8a5a2c',red:'#f04468'};
  function draw(){if(!bits){const g=part(blob(1),'#ffffff');bits=new THREE.InstancedMesh(g,MAT,MOST);bits.name='garden bits';bits.frustumCulled=false;bits.castShadow=false;bits.receiveShadow=true;bits.setColorAt(0,col.set('#fff'));G.scene.add(bits)}
   let n=0;const put=(x,y,z,sx,sy,sz,c,yaw=0)=>{if(n>=MOST)return;M.compose(P.set(x,y,z),Q.setFromEuler(E.set(0,yaw,0)),S.set(sx,sy,sz));bits.setMatrixAt(n,M);bits.setColorAt(n++,col.set(c))};const cam=G.camera.position;
-  for(const p of V.list){if(p.q.shape!=='fruit'||!p.nodes.length||p.stage<8)continue;const o=p.nodes[0];if(o.th>.4||hypot(o.x-cam.x,o.z-cam.z)>40)continue;const k=V.fruit(p);for(let i=0;i<k*2;i++){const a=i*2.4+p.id,r=(i%2?1.95:1.55)*o.s,y=o.y+(2.35+(i*.618%1)*1.1)*o.s;put(o.x+sin(a)*r,y,o.z+cos(a)*r,.17,.17,.17,i%3?COL.fruit:COL.fruit2)}}
   /* by noon there is a line of them. At supper they are gone */const h=G.sky.hour,T=V.today,b=T.day===G.sky.day&&h>=7.5&&h<18.6?min(STAND.length,Math.ceil(T.n/2)):0;if(b&&hypot(cam.x-11,cam.z+37)<44)for(let i=0;i<b;i++){const[x,z]=STAND[i],y=ground(x,z);put(x,y+.13,z,.27,.17,.23,COL.basket,i);put(x,y+.23,z,.25,.05,.21,COL.rim,i);for(let k=0;k<4;k++)put(x+sin(k*1.57+i)*.1,y+.31+(k%2)*.03,z+cos(k*1.57+i)*.09,.09,.09,.09,k%2?COL.red:'#ffb030')}
   bits.count=n;bits.visible=n>0;if(n){bits.instanceMatrix.needsUpdate=true;bits.instanceColor.needsUpdate=true}}
  /* now and then a word to a flower, or for whoever is trying */

@@ -8,7 +8,7 @@
    Events: phoneGiven (story.js) · bondBuzz{buddy} bondTaste{buddy} bondTorn{buddy} bondRefused{buddy,need} bondPatch · from party.js moment, closer
    Saved in d.bond={v:1,st,buzz fights it buzzed in,t seconds,all 1: everybody trusts you (tests),who uid of the first one,said the words after the crash are over,did you bonded since the patch,told MARCUS has explained it,old,how}
    How it looks: ui/ui-glitch.js. The sheet: ui/ui-patch.js. Every spoken line in here is OURS unless it says so. */
-import {THREE,clamp,angDiff,part,mesh,box} from '../core/kit.js';import {TYPES,sp as spOf} from '../core/data.js';import {badSpot} from './wild-sense.js';import {createGlitch} from '../ui/ui-glitch.js';
+import {grab} from '../ui/phone-hold.js';import {THREE,clamp,angDiff,part,mesh,box} from '../core/kit.js';import {TYPES,sp as spOf} from '../core/data.js';import {badSpot} from './wild-sense.js';import {createGlitch} from '../ui/ui-glitch.js';
 export const TASTE=10,FAST={walk:1.5,run:1.55,jump:1.3,cd:.45},POWER=3.4;
 const BEFORE=['wake','berries','starter','meadow','first','bond'],GANG=['PEBBLIT','FERNFANG'],START=['CUYAPUP','CUYAFLARE','BESSLING','BESSIE','GRASSKIN','MOSSMAN'];
 /* ours: what MARCUS takes them for */
@@ -55,7 +55,7 @@ export function createBond(G){
  let each=null;
  async function said(b,H,my){const m=P.model;/* Will's own line, out of the 2D game */await G.ui.say('WILL',['That was a feature, not a bug.']);if(my!==run)return;phone(H,'hand');m.setExpression&&m.setExpression('neutral');await wait(1.1);if(my!==run)return;D().said=1;/* Will's */await G.ui.say('WILL',['...I can fix that.']);if(my!==run)return;/* ours */await G.ui.say('MARCUS',['Bro. You were INSIDE the '+(ANIMAL[b.sp]||'animal')+'.'])}
  /* the little phone: smoking in his lap, then in his hand. It belongs to ui/phone-hold.js */
- function phone(H,at){try{if(!H||!H.take)return;if(!at){if(H.prop)H.prop.visible=false;H.prop&&H.prop.parent&&H.prop.parent.remove(H.prop);return}H.take();if(at==='lap'){H.prop.position.set(.02,.5,.42);H.prop.rotation.set(-1.1,Math.PI,.2);P.model.play('sit')}}catch(e){console.warn('bond phone',e)}}
+ function phone(H,at){try{if(!H||!H.take)return;if(!at){if(H.prop)H.prop.visible=false;H.prop&&H.prop.parent&&H.prop.parent.remove(H.prop);return}H.take();if(at==='lap'){H.lay(0,.365,.2,1.75,Math.PI,.15);P.model.play('sit')}}catch(e){console.warn('bond phone',e)}}
  /* his face, the smoke, and the buddy looking up at him: from in front of Will, to one side. The grass on the way lies flat till it is over */
  const undo=[],stand=()=>{for(const f of undo.splice(0))try{f()}catch(e){}};
  function look(a){if(!a||G.ui.auto)return;let q=null;try{const W=G.ui._talk.views,p=P.pos,dx=a.pos.x-p.x,dz=a.pos.z-p.z,gap=Math.hypot(dx,dz)||1,y=Math.atan2(dx,dz),tall=innerWidth<innerHeight,cx=p.x+dx*.5,cz=p.z+dz*.5,d=(tall?5:4)+Math.max(0,gap-1.8)*.8,o=W.pair(p,a.pos,{ha:1.6,hb:Math.max(.6,a.height),fit:.4}),face=V().set(p.x,p.y+1.35,p.z),at=V();
@@ -63,7 +63,7 @@ export function createBond(G){
    q=q||o||P.view&&P.view(p,{d:4.6,up:1.5});if(q&&G.flora.clearArea)for(const k of[0,.4,.72,1])undo.push(G.flora.clearArea(cx+(q.pos.x-cx)*k,cz+(q.pos.z-cz)*k,[1.5,1.3,1.2,1.1][k*3|0]))}catch(e){console.warn('bond look',e)}if(q){q.t=.45;P.shot(q)}}
  /* the opening: ERIN holds it out. Cracked, taped, one spark. Called by story.js inside its own scene */
  let old=null;async function gift(w=wait){const n=G.town&&G.town.npcs.ERIN,m=n&&n._m;if(!m||!m.hand||n.hidden||G.ui.auto)return;if(!old){old=mesh([part(box(.1,.2,.02),'#24222e'),part(box(.085,.16,.004),'#9fd6e6',{p:[0,.006,.0115]}),part(box(.13,.026,.024),'#d8cba4',{p:[0,.055,0],r:[0,0,.5]}),part(box(.006,.12,.004),'#ffffff',{p:[.01,-.01,.0135],r:[0,0,.6]}),part(box(.006,.09,.004),'#ffffff',{p:[-.014,.03,.0135],r:[0,0,-.8]})],undefined,false)}
-  m.hand.add(old);old.position.set(0,-.06,.05);old.rotation.set(-1.2,0,0);m.play('offer');await w(.7);snd('glitch_buzz',{vol:.35});fx('burst','spark',old.getWorldPosition(V()),{n:6,size:.5,color:'#7ee7ff'});await w(1);m.play(null);old.removeFromParent()}
+  grab(old,m,'R',{a:.9,up:.05});m.play('offer');await w(.7);snd('glitch_buzz',{vol:.35});fx('burst','spark',old.getWorldPosition(V()),{n:6,size:.5,color:'#7ee7ff'});await w(1);m.play(null);old.removeFromParent()}
  /* ---- grey button: one stripe, and it sniffs your hand ---- */
  let again=0;const act=(gen)=>{const a=actor(),C=G.battle.C;if(!a||C.active||C.busy(a)||!P.grounded||P.swimming||Math.hypot(a.pos.x-P.pos.x,a.pos.z-P.pos.z)>9)return;a.busy=C.run(gen(a),a)};
  const turn=(a,to,dt,k=9)=>{a.yaw+=clamp(angDiff(a.yaw,to),-k*dt,k*dt)},toMe=a=>Math.atan2(P.pos.x-a.pos.x,P.pos.z-a.pos.z);

@@ -70,7 +70,9 @@ export function createStory(G){
  let calmT=0,ripeDay=-1;const ripe=()=>{/* not while you are being sent out for the first time: it would call you straight back */if(ripeDay===D().day||!D().party.length||!D().shown||G.sprouts.count()>=8||!near(L,48))return;const n=G.sprouts.soil.filter?G.sprouts.soil.filter(e=>e.stage>=0&&!e.fly).length:0;if(n){ripeDay=D().day;G.ui.toast(n+(n===1?' new sprout is':' new sprouts are')+' ready in the Lantern\'s soil',{icon:'sprout'})}};
  const step=()=>STEPS.find(s=>s.id===D().quest)||STEPS[0];
  function advance(){const i=STEPS.indexOf(step());if(i<STEPS.length-1){D().quest=STEPS[i+1].id;enter(true)}}
- function enter(fresh){cur=step();G.emit('quest',{id:cur.id});if(cur.id==='starter')putStarters();if(!fresh||skip||!cur.enter)return;const was=busy;const p=cur.enter();if(p&&p.then&&!was){lock=true;p.catch(e=>console.error(e)).then(()=>{lock=false})}}
+ function enter(fresh){cur=step();G.emit('quest',{id:cur.id});if(cur.id==='starter')putStarters();late=null;if(!fresh||skip||!cur.enter)return;/* somebody has only just stopped talking: the goal line is there at once, the words that go with it wait for a breath */if(BREATH.includes(cur.id)&&G.time-talkedAt<3){late={s:cur,t:4.5};return}begins()}
+ let late=null,talkedAt=-99,just='';const BREATH=['home','plot','town','stone'];
+ function begins(){const was=busy;const p=cur.enter();if(p&&p.then&&!was){lock=true;p.catch(e=>console.error(e)).then(()=>{lock=false})}}
  let lock=false;
  /* everybody who came. Where they stand and what the camera sees: home/life-ending.js */
  async function ending(){await scene(async()=>{const E=G.life.finale({wait});await E.begin();await E.light();await E.turn();
@@ -86,8 +88,8 @@ export function createStory(G){
  return{STEPS,NEED,get busy(){return busy||lock},advance,
   jump(id){D().quest=id;enter(false)},
   objective(){return obj},
-  onTalk(id){if(busy)return true;const t=cur&&cur.talk&&cur.talk[id];if(!t)return false;const p=t();if(p&&p.then){lock=true;p.catch(e=>console.error(e)).then(()=>{lock=false})}return true},
-  update(dt){if(starters.length)greets(dt);for(const m of live)m.update&&m.update(dt);for(let i=waits.length-1;i>=0;i--)if(G.time>=waits[i][0])waits.splice(i,1)[0][1]();if(G.mode==='title')return;places(dt);if(!cur)cur=step();
+  onTalk(id){if(busy||just===id&&G.time-talkedAt<.8)return true;const t=cur&&cur.talk&&cur.talk[id];if(!t)return false;/* he has said it, and the step is about to turn: a second tap does not start him all over again */if(cur.done())return true;just=id;const p=t();if(p&&p.then){lock=true;p.catch(e=>console.error(e)).then(()=>{lock=false})}return true},
+  update(dt){if(starters.length)greets(dt);for(const m of live)m.update&&m.update(dt);for(let i=waits.length-1;i>=0;i--)if(G.time>=waits[i][0])waits.splice(i,1)[0][1]();if(G.mode==='title')return;if(G.ui.talking)talkedAt=G.time;places(dt);if(!cur)cur=step();
    if((tick-=dt)>0)return;tick=.4;const t=cur.text,fin=cur.done(),words=fin?'':typeof t==='function'?t():t;obj=words&&!(G.tales&&G.tales.now)?{id:cur.id,text:words,pos:cur.pos()}:null;
    /* the very first cottage with nobody of the squad at it, and Will is near: that comes first */const nh=G.home.needHands;if(nh&&!G.battle.guardian)obj={id:'hands',text:'Throw a sprout at the '+nh.n,pos:nh.pos};
    if(!G.playing||busy||lock)return;
@@ -96,4 +98,4 @@ export function createStory(G){
    /* let a Guardian's win play out before anyone speaks */
    if(G.battle.guardian||G.player.frozen){calmT=G.time+2.6;return}
    /* and any other fight: nobody explains a cottage while something is biting you */
-   if(G.battle.active){calmT=Math.max(calmT,G.time+1.4);return}if(G.time<calmT)return;ripe();if(cur.id==='end'&&near(L,16)&&!F().ended){ending();return}if(fin)advance();else if(cur.each&&!skip){const p=cur.each();if(p&&p.then){lock=true;p.catch(e=>console.error(e)).then(()=>{lock=false})}}}}}
+   if(G.battle.active){calmT=Math.max(calmT,G.time+1.4);return}if(G.time<calmT)return;ripe();if(cur.id==='end'&&near(L,16)&&!F().ended){ending();return}if(late&&late.s!==cur)late=null;if(late&&(late.t-=.4)<=0){late=null;if(!fin){begins();return}}if(fin)advance();else if(cur.each&&!skip){const p=cur.each();if(p&&p.then){lock=true;p.catch(e=>console.error(e)).then(()=>{lock=false})}}}}}

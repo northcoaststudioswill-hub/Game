@@ -19,9 +19,9 @@ export function createLine(G,S){const day=()=>G.sky&&G.sky.day||1,hour=()=>G.sky
  const away=(id,key)=>{const n=npc(id),l=n&&n.L;if(!l)return;n.hidden=true;n.sit=null;n.go=null;l.kind='in';l.st='in';l.key=key;l.place=null;l.path=null;l.act='';l.item=null;l.cy=null};
  const let_=ids=>{for(const id of ids){const n=npc(id);if(n&&n.by==='call')life().release(id,'call')}};
  /* may this one be had now, and if o.go: everybody is taken there. Nobody is ever seen vanishing */
- function stand(key,go){const w=WHERE[key];if(!w||!life()||!G.town)return false;const v=w.van&&G.van&&G.van.pos;const at=v?[v.x,v.z]:w.at;if(at&&far(at[0],at[1])<w.near)return false;
+ function stand(key,go){const w=WHERE[key];if(!w||!life()||!G.town)return false;const v=w.van&&G.van&&G.van.pos,aboard=id=>!!v&&G.van.on(id);const at=v?[v.x,v.z]:w.at;if(at&&far(at[0],at[1])<w.near)return false;
   for(const id of w.ids||[]){const n=npc(id);if(!n||n.none||n.by&&n.by!=='call'&&n.by!=='self')return false;if(G.asks&&G.asks.now&&G.asks.now.who===id)return false;if(G.town.with===id||vis(n))return false}
-  if(w.put&&seen(w.at[0],w.at[1]))return false;if(!go)return true;const got=[];for(const id of w.ids||[]){if(!life().claim(id,'call')){let_(got);return false}got.push(id)}
+  if(w.put&&seen(w.at[0],w.at[1]))return false;if(!go)return true;const got=[];for(const id of w.ids||[]){/* they call from the van and sit in it already: leave them there, it drives on */if(aboard(id))continue;if(!life().claim(id,'call')){let_(got);return false}got.push(id)}
   if(w.put)life().put(w.ids[0],w.put,{act:'selfie'});else for(const id of got)away(id,w.gone?'away':w.key||'away');held={key,ids:got};return true}
  /* off on a business: nowhere until the next morning, unless somebody needs him */
  function gone(){const d=D(),g=d.gone;if(!g||held)return;const n=npc(g.id),need=G.asks&&G.asks.now&&G.asks.now.who===g.id||life().supper||g.q!==G.save.d.quest;if(day()>g.day&&hour()>=7||day()>g.day+1||need||!n||!n.L){d.gone=null;if(n&&n.by==='call')life().release(g.id,'call');return}if(n.by!=='call'&&!n.by&&!vis(n)&&life().claim(g.id,'call'))away(g.id,'away')}
@@ -79,7 +79,7 @@ export function createLine(G,S){const day=()=>G.sky&&G.sky.day||1,hour=()=>G.sky
   /* tests: let go of whoever is held */drop(){const h=held;held=null;if(h)let_(h.ids)},
   update(dt){if(G.mode==='title'||!G.save.d||!G.town)return;const d=D();if(!G.bond&&!d.got&&q()>0)L.given||(d.got=1);/* a safety net: nobody may walk about without it */if(!d.got&&q()>=4)d.got=1;
    const m=mended();if(had===null)had=m;else if(m&&!had){had=true;mend()}else had=m;if(!d.got)return;
-   if(G.mode==='play'||S.on)mendT+=dt;const ok=G.mode==='play'&&S.may()&&!S.ringing&&!(G.inside&&G.inside.in);calm=ok?calm+dt:0;if(behind>0&&ok&&(behind-=dt)<=0)sneakUp().catch(()=>{});
+   if(G.mode==='play'||S.on)mendT+=dt;const ok=G.mode==='play'&&S.may()&&!S.ringing&&!(G.asks&&G.asks.busy)&&!(G.inside&&G.inside.in);calm=ok?calm+dt:0;if(behind>0&&ok&&(behind-=dt)<=0)sneakUp().catch(()=>{});
    if((tick+=dt)<1)return;tick=0;if(life())gone();if(!m)return;if(G.mode==='play'){watch();if(calm>3)chat(1)}
    /* a ring needs a really quiet minute: the valley's own (G.life.calm), and yours */
    if(calm>(d.seen.VAN?14:9)&&life()&&life().calm()>12&&mendT>12&&hour()>7.5&&!(G.asks&&G.asks.busy)&&!(life().supper&&hour()>17.5&&hour()<21.5)){const k=next();if(k)ring(k)}}};

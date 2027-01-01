@@ -42,7 +42,7 @@ export function createGrownBond(G,P,I,{fx,snd,hitAround}){const v=new THREE.Vect
   /* DASH: straight through what grows over a patch */
   burst(){const g=gateOf(P.radius+.9);if(!g||g.kind!=='thorn'&&g.kind!=='bramble')return false;return open(g)},
   /* SMASH: the last step of the charge */
-  ring(r){let n=0;const N=G.flora.nodes||[],r2=r*r;for(let i=0;i<N.length;i++){const o=N[i];if(o.alive===false||o.hidden||!o.pos)continue;if(near(o.pos,r2)&&Math.abs(o.pos.y-P.pos.y)<5){G.flora.hitNode(o,99,'bond');n++}}
+  ring(r){let n=0;const N=G.flora.nodes||[],r2=r*r;for(let i=0;i<N.length;i++){const o=N[i];if(o.alive===false||o.hidden||!o.pos)continue;if(near(o.pos,o.big?(r+o.r)*(r+o.r):r2)&&Math.abs(o.pos.y-P.pos.y)<5){if(G.gather.smash(o,P.bonded.sp)||!o.big)n++}}
    for(let i=0;i<4;i++){const g=gateOf(Math.max(.1,r-1.75));if(!g||TYPE[g.kind]===undefined||!open(g))break;n++}
    hitAround(r,40);fx('ring',P.pos,{color:'#ffe0a0',r,t:.5});fx('burst','dust',P.pos,{n:26,size:1.7});fx('shake',.55);snd('boom',{pos:P.pos,vol:.7});return n},
   /* GLOW: a little light on everyone near, and never the last of it */

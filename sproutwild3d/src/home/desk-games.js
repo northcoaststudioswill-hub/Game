@@ -12,7 +12,7 @@
      events levelStart{id,sp} · levelDone{id,sp,done,time} */
 import {createShell} from '../levels/shell.js';import MAKERS from '../levels/shell-games.js';import {mood} from '../levels/likes.js';import {createTrips} from './desk-trips.js';export {carry} from '../levels/shell-dive.js';const SIDE={createShell,makers:MAKERS};
 export const FREE=['untitled_1','two_hills'];/* these come with the idea. LITTLEGAMES.md 'How they get on the shelf' */
-const PAYS=new Set(['wood','stone','berry','fiber','ore','ingot','petal','heart']),NEED=[3,6,10],ACTS=['act','throw','jump','run','sneak','dodge','bond','m1','m2','m3','m4','swap','whistle','lock','type','menu','map'];
+const PAYS=new Set(['wood','stone','berry','fiber','ore','ingot','petal','heart']),NEED=[3,6,10],ACTS=['act','throw','jump','run','sneak','dodge','bond','m1','m2','m3','m4','swap','whistle','lock','type','trick','menu','map'];
 const HP='M32 56C8 40 4 28 4 20 4 11 11 5 19 5c6 0 11 4 13 8 2-4 7-8 13-8 8 0 15 6 15 15 0 8-4 20-28 36Z';
 /* the X lies over the shell's own finger layer (z 40), or no finger ever reaches it. The heart lies over a game's (z 41) and lets every finger through */
 const CSS=`.dkx{position:fixed;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));z-index:42;width:50px;height:50px;border-radius:14px;background:#14101e;color:#fff3b0;border:2px solid #fff3b0;padding:12px;pointer-events:auto;display:none;touch-action:manipulation}.dkx.on{display:block}

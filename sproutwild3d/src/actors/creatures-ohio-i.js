@@ -242,7 +242,7 @@ RETCHLING(S){const fl='#594652',f2='#877080',hd='#dc7a6c',h2='#f0a898',wh='#f6f0
  S.eyes({p:[.088,.836,0],rx:.064,ry:.067,bulge:.24,lid:'#c0605a',dir:[-.12,0,-1]});S.sigil({b:'body',p:[0,.34,0],dir:[0,0,-1],r:.13})},
 
 RETCHARD(S){const ct='#3b303e',c2='#5e4c62',c3='#7a6680',rd='#c8504a',hd='#de7a6a',wh='#f6f0e2',bk='#ecc25c',gd='#e8c050',lg='#c8925a',gn='#a8c838',vs='#6a3a52',ht='#2e2633';
- base(S,.27,{rig:'biped',iris:'#8a5a1e',step:.30,heavy:1,smile:0,cross:.08,lash:'#3a1a20',habits:['look','bow','dim'],move:retchard});
+ base(S,.27,{rig:'biped',lay:.15,iris:'#8a5a1e',step:.30,heavy:1,smile:0,cross:.08,lash:'#3a1a20',habits:['look','bow','dim'],move:retchard});
  S.bone('chest','body',[0,.44,-.02]).bone('ruff','chest',[0,.605,-.015]).bone('n1','chest',[0,.600,-.025]).bone('n2','n1',[0,.690,-.060]).bone('n3','n2',[0,.785,-.050]).bone('n4','n3',[0,.855,.010]).bone('head','n4',[0,.870,.085]);
  S.bone('lump1','n1',[0,.655,-.044]).bone('lump2','n2',[0,.745,-.056]).bone('lump3','n3',[0,.828,-.016]);
  S.bone('hat','head',[0,.925,.105]).bone('bill','head',[0,.815,.195]).bone('drop','head',[0,.735,.355]).bone('spew','head',[0,.825,.24]).bone('watch','chest',[.062,.405,.128]).bone('cover','watch',[.062,.433,.142]).bone('tailL','body',[.05,.40,-.105]);

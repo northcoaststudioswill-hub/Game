@@ -1,7 +1,7 @@
 /* THREE MINUTES. Mama wants to be alone for three minutes. Three sprouts take Ruby for a walk; Ruby brings them back, and somebody's front door.
    What stays: a playpen of driftwood with the door for a gate. Mama is the one inside it, where she has always stood (PLACES.mama). */
 import {damp,angDiff} from '../core/kit.js';import {V} from './ask-words-stage.js';import {make} from './ask-words-props.js';import {PLACES} from './life-days.js';
-const sin=Math.sin,cos=Math.cos,PI=Math.PI,[X,Z,YAW]=PLACES.mama,OUT=[[-324,-21],[-316,-26.5],[-306,-24],[-297,-17.5],[-284,-7]],REST=46;
+const sin=Math.sin,cos=Math.cos,PI=Math.PI,[X,Z,YAW]=PLACES.mama,OUT=[[-324,-21],[-316,-26.5],[-306,-24],[-297,-17.5],[-284,-7]],REST=46,/* Mama's things on the sand: not through the basket */PIC=[-331.6,-17.4],round=g=>{const[a,b]=OUT[0],dx=a-g.x,dz=b-g.z,l=Math.hypot(dx,dz)||1,t=((PIC[0]-g.x)*dx+(PIC[1]-g.z)*dz)/l/l,s=(PIC[0]-g.x)*dz-(PIC[1]-g.z)*dx;if(t<0||t>1||Math.abs(s)/l>1.9)return OUT;const k=(s<0?1:-1)*2.3/l;return[[PIC[0]+dz*k,PIC[1]-dx*k],...OUT]};
 /* a place seen from the middle of the pen: a to its right, b in front of the gate */
 const at=(a,b)=>[X+cos(YAW)*a+sin(YAW)*b,Z-sin(YAW)*a+cos(YAW)*b];
 /* pen and gate. She looks out over the rails (YAW); the door is at her side, or nobody would see her. k 0 shut .. 1 open */
@@ -17,7 +17,7 @@ async function run(K){const{G,P}=K,S=G.sprouts,tall=K.tall;K.away=false;await K.
  await K.until(()=>R._m&&M._m,8);const rm=R.model,mm=M.model,L=[];let up=0,mode='run',yaw=R.yaw;rm.root.rotation.order='YXZ';K.off(()=>{rm.root.rotation.order='XYZ';rm.root.rotation.x=rm.root.rotation.z=0;mm.root.rotation.x=0});
  K.send('MAMA',[X,Z],{speed:1.6,act:'sip',item:'mug'}).catch(()=>{});
  /* she is never still, and she likes being thrown at */
- (async()=>{while(mode==='run'){const a=K.rnd(0,6.28),r=K.rnd(2.4,5);await Promise.race([K.send('RUBY',[X+sin(a)*r,Z+cos(a)*r+1.5],{speed:3.2,item:'toycar'}),K.until(()=>mode!=='run')]);if(mode==='run')await K.wait(K.rnd(.3,1.1))}})().catch(()=>{});
+ (async()=>{while(mode==='run'){const a=K.rnd(0,6.28),r=K.rnd(2.4,5),x=X+sin(a)*r,z=Z+cos(a)*r+1.5;if(Math.hypot(x-PIC[0],z-PIC[1])<1.9){await K.wait(.05);continue}await Promise.race([K.send('RUBY',[x,z],{speed:3.2,item:'toycar'}),K.until(()=>mode!=='run')]);if(mode==='run')await K.wait(K.rnd(.3,1.1))}})().catch(()=>{});
  K.mark({pos:()=>R.pos,r:.6,h:1,pri:1,when:()=>L.length<3,hit(s){if(!(s.type>=0))return'back';const h=K.keep(s);L.push(h);h.a=L.length*2.1;K.snd('sprout_happy',R.pos);K.fx('burst','star',V(R.pos.x,R.pos.y+.7,R.pos.z),{n:6,size:.5});if(L.length<3)K.snd('giggle',R.pos);return'stay'}});K.point(()=>L.length<3?V(R.pos.x,R.pos.y+1.05,R.pos.z):null);
  /* whoever has hold of her hangs on */
  K.every(dt=>{if(mode!=='run')return;for(const h of L){h.a+=dt*1.2;const x=R.pos.x+sin(h.a)*.42,z=R.pos.z+cos(h.a)*.42;h.pos.x=damp(h.pos.x,x,16,dt);h.pos.z=damp(h.pos.z,z,16,dt);h.pos.y=K.floor(h.pos.x,h.pos.z);h.speed=3;h.yaw=Math.atan2(R.pos.x-h.pos.x,R.pos.z-h.pos.z)}});
@@ -29,8 +29,8 @@ async function run(K){const{G,P}=K,S=G.sprouts,tall=K.tall;K.away=false;await K.
  for(const h of L)h.model.play('carry');await K.wait(.5);K.snd('jump',R.pos);await K.during(.45,k=>{up=k});K.snd('giggle',R.pos);await K.wait(.7);
  /* off they go, and she bites one before they are out of sight */
  mode='march';const go=async(pts,v,stop=1e9)=>{let run=0;for(const[x,z]of pts){await K.until(()=>{const dt=G.dt||.016,dx=x-g.x,dz=z-g.z,q=Math.hypot(dx,dz);if(q<.3||run>stop)return true;g.v=v;g.yaw+=angDiff(g.yaw,Math.atan2(dx,dz))*Math.min(1,dt*6);const s=Math.min(q,v*dt);g.x+=dx/q*s;g.z+=dz/q*s;run+=s;return false},30);if(run>stop)break}g.v=0};
- for(const h of L)h.model.play('carry');await go(OUT,1.9,2.6);{const b=L[2];const e=g.yaw+Math.sign(turn)*1.9;K.cam({pos:[g.x+sin(e)*2.5,g.y+1.05,g.z+cos(e)*2.5],look:[g.x,g.y+.72,g.z],fov:tall?50:38,t:.35});await K.wait(.75);K.snd('munch',R.pos,{vol:1,rate:.8});K.fx('burst','star',V(b.pos.x,b.pos.y+.75,b.pos.z),{n:9,size:.5});K.shake(.15);b.model.play('hurt');K.snd('sprout_happy',b.pos,{rate:1.7});await K.during(.4,k=>{b.hop=sin(k*PI)*.35});b.hop=0;await K.wait(.35);await K.say([['RUBY','MINE!',{face:'joy',still:1}]])}
- for(const h of L)h.model.play('carry');const far=go(OUT,3).catch(()=>{});
+ for(const h of L)h.model.play('carry');await go(round(g),1.9,2.6);{const b=L[2];const e=g.yaw+Math.sign(turn)*1.9;K.cam({pos:[g.x+sin(e)*2.5,g.y+1.05,g.z+cos(e)*2.5],look:[g.x,g.y+.72,g.z],fov:tall?50:38,t:.35});await K.wait(.75);K.snd('munch',R.pos,{vol:1,rate:.8});K.fx('burst','star',V(b.pos.x,b.pos.y+.75,b.pos.z),{n:9,size:.5});K.shake(.15);b.model.play('hurt');K.snd('sprout_happy',b.pos,{rate:1.7});await K.during(.4,k=>{b.hop=sin(k*PI)*.35});b.hop=0;await K.wait(.35);await K.say([['RUBY','MINE!',{face:'joy',still:1}]])}
+ for(const h of L)h.model.play('carry');const far=go(round(g),3).catch(()=>{});
  /* and Mama watches them go. She waits until it is really true */
  K.act('MAMA','','mug');M.face=Math.atan2(OUT[1][0]-X,OUT[1][1]-Z);{const a=M.face,s=tall?4.4:3.9;K.cam({pos:[M.pos.x+sin(a+.5)*s,M.pos.y+1.05,M.pos.z+cos(a+.5)*s],look:[M.pos.x,M.pos.y+.95,M.pos.z],fov:tall?56:44,t:.55})}
  await K.wait(1.7);const look=a=>mm.lookAt(V(M.pos.x+sin(M.face+a)*4,M.pos.y+1.4,M.pos.z+cos(M.face+a)*4));look(1.1);await K.wait(.8);look(-1.1);await K.wait(.8);mm.lookAt(null);K.act('MAMA','',null);await K.wait(.35);

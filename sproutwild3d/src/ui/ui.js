@@ -18,7 +18,7 @@ export function createUI(G){const root=document.getElementById('ui');root.append
   list(){const t=this.top;if(!t||!t.el)return[];const out=[];const w=e=>{for(const c of e.children){if(c._f&&!c.classList.contains('off'))out.push(c);else if(c.children.length)w(c)}};w(t.el);return out},
   focusEl(e,quiet){if(!e)return;if(this.cur&&this.cur!==e)this.cur.classList.remove('on');const ch=this.cur!==e;this.cur=e;if(this.top)this.top.last=e;e.classList.add('on');if(ch&&!quiet)snd('tick',{vol:.35});
    if(ch){if(!e._still)this.see(e);if(e._sel)e._sel()}},
-  see(e){const s=e.closest('.bd,.pop .card');if(!s)return;const a=e.getBoundingClientRect(),b=s.getBoundingClientRect();if(a.top<b.top+14)s.scrollTop-=b.top+34-a.top;else if(a.bottom>b.bottom-14)s.scrollTop+=a.bottom-b.bottom+22},
+  see(e){const s=e.closest('.bd,.pop .card,.ph-pg');if(!s)return;const a=e.getBoundingClientRect(),b=s.getBoundingClientRect();if(a.top<b.top+14)s.scrollTop-=b.top+34-a.top;else if(a.bottom>b.bottom-14)s.scrollTop+=a.bottom-b.bottom+22},
   fire(e){if(e&&e._go){snd('select',{vol:.6});e._go(e)}},
   move(dx,dy){const t=this.top;if(!t)return;if(t.dir&&t.dir(dx,dy))return;const L=this.list();if(!L.length)return;if(!this.cur||!L.includes(this.cur)){this.focusEl(L[0]);return}
    if(dx&&this.cur._adj){this.cur._adj(dx);return}
@@ -41,13 +41,13 @@ export function createUI(G){const root=document.getElementById('ui');root.append
   chip:t=>h('span.chip',{text:TYPES[t].n,style:'--c:'+(t===1?TYPES[t].c:t===2?'#6cb8ff':TYPES[t].c)}),
   eat(){keys.length=0;for(const k of['act','jump','throw','dodge','menu','map','bond','sneak'])G.input.eat&&G.input.eat(k)},
   /* the name of a button on whatever you are holding */
-  cap(a){const p=G.input.device==='pad',K={act:['E','X'],throw:['F','RT'],jump:['SPACE','A'],dodge:['V','B'],sneak:['C','L3'],bond:['R','Y'],type:['T','LB'],swap:['Q','RB'],lock:['G','LT'],map:['M','SELECT'],phone:['N','\u25b2'],menu:['ESC','START'],m1:['1','\u25b2'],m2:['2','\u25b6'],m3:['3','\u25bc'],m4:['4','\u25c0'],whistle:['X','R3'],ok:['ENTER','A'],back:['ESC','B']}[a]||['',''],B=p&&G.player&&G.player.bonded&&{m1:'RT',m2:'RB',m3:'LT',m4:'LB',lock:'R3',throw:'X'}[a];if(B)K[1]=B;return h('span.key'+(p&&K[1].length<2?'.rnd':''),{text:K[p?1:0]})}};
+  cap(a){const p=G.input.device==='pad',K={act:['E','X'],throw:['F','RT'],jump:['SPACE','A'],dodge:['V','B'],sneak:['C','L3'],bond:['R','Y'],type:['T',G.tricks&&G.tricks.cur&&!(G.player.aim&&G.player.aim.active)?'RT+LB':'LB'],trick:['Z','LB'],swap:['Q','RB'],lock:['G','LT'],map:['M','SELECT'],phone:['N','\u25b2'],menu:['ESC','START'],m1:['1','\u25b2'],m2:['2','\u25b6'],m3:['3','\u25bc'],m4:['4','\u25c0'],whistle:['X','R3'],ok:['ENTER','A'],back:['ESC','B']}[a]||['',''],B=p&&G.player&&G.player.bonded&&{m1:'RT',m2:'RB',m3:'LT',m4:'LB',lock:'R3',throw:'X'}[a];if(B)K[1]=B;return h('span.key'+(p&&K[1].length<2?'.rnd':''),{text:K[p?1:0]})}};
  const hud=U.hud=createHud(G,U),fadeEl=h('div.fade'),talk=U.talk=createTalk(G,U);root.append(fadeEl);const menu=U.menu=createMenu(G,U),phone=createPhone(G,U);
  /* ---- fade ---- */
  let fv=0,fa=0,fb=0,ft=0,fd=0,fres=null;
  ui.fade=(to=0,s=.5)=>{if(fres){const r=fres;fres=null;r()}fa=fv;fb=to;ft=0;fd=s;if(!(s>0)){fv=to;fadeEl.style.opacity=fv;return Promise.resolve()}return new Promise(r=>{fres=r})};
  const fadeTick=dt=>{if(fv===fb&&!fres)return;ft+=dt;const k=Math.min(1,ft/(fd||.01));fv=fa+(fb-fa)*k;fadeEl.style.opacity=fv.toFixed(3);if(k>=1&&fres){const r=fres;fres=null;r()}};
- Object.assign(ui,{toast:hud.toast,banner:hud.banner,perfect:hud.perfect,say:talk.say,choice:talk.choice,card:talk.card,reveal:meet,grow:talk.grow,open:menu.open,close:menu.close,icon,_talk:talk,prompt(){},objective(){}});
+ Object.assign(ui,{toast:hud.toast,banner:hud.banner,perfect:hud.perfect,say:talk.say,choice:talk.choice,card:talk.card,reveal:meet,grow:talk.grow,open:menu.open,close:menu.close,icon,photo:(id,px)=>U.photos.pic(id,px),_talk:talk,prompt(){},objective(){}});
  Object.defineProperties(ui,{talking:{get:()=>talk.busy},meeting:{get:()=>meeting()},page:{get:()=>menu.page}});
  /* ---- after the fact: first meetings and growing wait for a quiet moment ---- */
  const later=[];let after=false;/* a meeting has been, or is on its way, and what comes right behind it has not had its turn yet */

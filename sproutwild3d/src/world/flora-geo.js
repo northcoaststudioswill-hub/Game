@@ -1,7 +1,7 @@
 /* Plant shapes. A tiny triangle builder plus every shape used by flora.js. Each shape is built twice: lod 0 (near) and lod 1 (far, cheap).
    Trees have a third, lod 2, for the far hills.
    Vertex data: position, normal, color, and fx = (wind sway in metres, glow 0..1, distance where it fades out, plus LEAF for a tree's top). */
-import {THREE,rng} from '../core/kit.js';
+import {THREE,rng} from '../core/kit.js';import {BIGSHAPES} from './flora-big.js';
 const C=h=>{const c=new THREE.Color(h);return[c.r,c.g,c.b]},mix=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k],mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],cl=(x,a=0,b=1)=>x<a?a:x>b?b:x;
 const norm=(x,y,z)=>{const l=Math.hypot(x,y,z)||1;return[x/l,y/l,z/l]},sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const TAU=Math.PI*2,icos={};
@@ -102,8 +102,8 @@ export const SHAPES={
  rockB:[200,.85,b=>{const c=['#5a6070','#8c94a4','#c8d0da'];b.rock({p:[0,0,0],r:.95,s:[.85,1.45,.8],c,j:.17,moss:'#a4c860',sink:.35});b.rock({p:[-.7,0,-.35],r:.6,s:[1,.95,1],c,j:.17});if(!b.lod)b.rock({p:[.6,0,.65],r:.3,c,d:0})}],
  rockC:[200,.95,b=>{const c=['#5c6470','#949ca8','#d2d8de'];b.rock({r:1.05,s:[1.05,.95,.9],c,j:.18,moss:'#ffffff'});b.rock({p:[-.85,0,.5],r:.6,s:[1,.9,1],c,moss:'#ffffff'});if(!b.lod)b.rock({p:[.75,0,.7],r:.3,c,d:0})}],
  ore:[200,.95,b=>{const c=['#3e3a44','#66606c','#9c94a0'];b.rock({r:1,s:[1.1,.9,1],c,j:.22});b.rock({p:[-.85,0,.4],r:.5,c});const g=['#e08820','#ffe070'];for(const[p,d,l,r]of[[[.2,1.2,.2],[.2,1,.2],.85,.17],[[.55,.95,.35],[.8,.9,.4],.62,.13],[[-.25,1.15,.35],[-.4,.9,.6],.6,.13],[[.1,.75,.85],[.1,.35,1],.5,.12],[[-.6,.7,-.6],[-.6,.6,-.7],.55,.13],[[.75,.6,-.45],[1,.4,-.5],.5,.11]])b.shard(p,d,l,r,g,.55)}],
- bush:[130,0,b=>{const L=[[0,.62,0,.72,[1.1,.85,1.1]],[.55,.5,.25,.5],[-.55,.48,.1,.52],[.05,.48,-.5,.48]];crown(b,L,['#285a2c','#4c9c3c','#94cc54'],{leaf:110,size:.26,sw:.05,ctr:[0,.1,0]});const n=b.lod?7:26;for(let i=0;i<n;i++){const a=i*2.4,y=b.rr(.35,1.15),r=(y>.85?.55:.92)*(1-(y-.35)*.25);b.blob({p:[Math.cos(a)*r,y,Math.sin(a)*r*.88],r:b.lod?.12:.085,d:-1,c:['#b01848','#f03868','#ffa0b0'],j:0,sw:.06,gl:.12})}}],
- bushbare:[90,0,b=>crown(b,[[0,.55,0,.62,[1.1,.85,1.1]],[.45,.44,.2,.42],[-.45,.42,.1,.44]],['#285a2c','#4c9438','#88bc50'],{leaf:70,size:.24,sw:.05,ctr:[0,.1,0]})],
+ bush:[130,0,b=>{const L=[[0,.49,0,.72,[1.1,.85,1.1]],[.55,.37,.25,.5],[-.55,.35,.1,.52],[.05,.35,-.5,.48]];crown(b,L,['#285a2c','#4c9c3c','#94cc54'],{leaf:110,size:.26,sw:.05,ctr:[0,-.03,0]});const n=b.lod?7:26;for(let i=0;i<n;i++){const a=i*2.4,y=b.rr(.35,1.15),r=(y>.85?.55:.92)*(1-(y-.35)*.25);b.blob({p:[Math.cos(a)*r,y-.13,Math.sin(a)*r*.88],r:b.lod?.12:.085,d:-1,c:['#b01848','#f03868','#ffa0b0'],j:0,sw:.06,gl:.12})}}],
+ bushbare:[90,0,b=>crown(b,[[0,.42,0,.62,[1.1,.85,1.1]],[.45,.31,.2,.42],[-.45,.29,.1,.44]],['#285a2c','#4c9438','#88bc50'],{leaf:70,size:.24,sw:.05,ctr:[0,-.03,0]})],
  reed:[110,0,b=>{const n=b.lod?7:17;for(let i=0;i<n;i++){const a=i*2.4,r=.1+.36*Math.sqrt(i/n);b.blade([Math.cos(a)*r,-.05,Math.sin(a)*r],a,b.rr(1.18,1.45),b.rr(1.2,1.9),.045,{seg:3,droop:b.rr(.2,.8),c:['#3c7848','#b4d470'],sw:.22,fold:.4,shape:.5})}for(let i=0;i<(b.lod?2:5);i++){const a=i*1.9,r=.22,x=Math.cos(a)*r,z=Math.sin(a)*r,h=b.rr(1.5,2.05);b.tube([[x,0,z],[x*1.3,h,z*1.3]],[.018,.014],3,'#7a9a50',{sw:[0,.2]});b.tube([[x*1.3,h-.02,z*1.3],[x*1.32,h+.04,z*1.32],[x*1.4,h+.3,z*1.4],[x*1.4,h+.36,z*1.4]],[.02,.06,.055,.01],6,['#6a3c20','#a86838'],{sw:.2})}}],
  reedcut:[60,0,b=>{for(let i=0;i<9;i++){const a=i*2.4,r=.1+.3*Math.sqrt(i/9);b.blade([Math.cos(a)*r,-.05,Math.sin(a)*r],a,1.35,b.rr(.2,.4),.04,{seg:2,droop:.1,c:['#4c7c48','#a8b868'],sw:.01,tip:.5})}}],
  daisy:[70,0,b=>{for(let i=0;i<8;i++){const a=i*2.4,r=.18*Math.sqrt(i)*1.25;b.flower(Math.cos(a)*r,Math.sin(a)*r,b.rr(.28,.48),b.rr(.1,.14),7,'#ffffff','#ffc828')}for(let i=0;i<4;i++)b.blade([b.rr(-.3,.3),0,b.rr(-.3,.3)],i*1.7,1,.3,.05,{seg:2,c:['#3c8434','#80c04c']})}],
@@ -132,8 +132,9 @@ export const SHAPES={
  pebbles:[55,0,b=>{for(let i=0;i<(b.lod?3:5);i++){const a=i*2.4,r=.17*Math.sqrt(i)*1.4;b.rock({p:[Math.cos(a)*r,0,Math.sin(a)*r],r:b.rr(.07,.2),c:['#686e78','#a0a6b0','#dce0e6'],d:0,j:.2})}}],
  snowrock:[90,0,b=>{b.rock({r:.42,s:[1.2,.7,1],c:['#6c7888','#a4b0c0','#ffffff'],moss:'#ffffff'});b.rock({p:[.45,0,.2],r:.24,c:['#6c7888','#a4b0c0','#ffffff'],d:0,moss:'#ffffff'})}]
 };
+Object.assign(SHAPES,BIGSHAPES);/* the ten big ones */
 /* rocks are grey and tinted per region with the instance colour; rockC is the bare one for snow and desert */
-export const TREES=new Set(['round','tall','blossom','fruit','oak','pine','sapling','twist','hook','char','snag','palm','lean','gloom','bigshroom','fir','firlet']);
+export const TREES=new Set(['round','tall','blossom','fruit','oak','pine','sapling','twist','hook','char','snag','palm','lean','gloom','bigshroom','fir','firlet','giant']);
 /* A tree's top is everything from its lowest leaf up, and the big branches just below. Those corners carry LEAF in fx.z, so flora.js can make the whole top vanish when it is in the way.
    top: {lo, x,y,z the middle, w half width, h half height} of the tree at size 1 */
 export const LEAF=10000;

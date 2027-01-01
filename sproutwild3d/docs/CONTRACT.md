@@ -102,5 +102,5 @@ Added while finishing round two:
 - `src/home/life-habits.js` one habit per person; `life-things.js` `G.things` what they use (the table, tools, food); `life-pack.js` `G.pack` Marcus's six dogs; `G.small` birds, frogs and squirrels.
 - `src/home/life-ending.js`: the group photo. It seats whoever you have met, in three rows, big buddies behind and small ones in front. It replaced the wide arc of eight in LIVING.md B5.
 - `src/home/bottie-visits.js` `G.visits`: Bottie dropping in. Never within 30 m of Corbin.
-- Until the first light and during the BOND lesson, fierce wild buddies only growl. The story waits for an ordinary fight to end before it talks.
+- Until the first light and during the BOND lesson, fierce wild buddies only growl. The two that bring the glitched BOND are marked `w.gang` (bond.js): they run after you and do attack, but not past Sunkeep's wall. The story waits for an ordinary fight to end before it talks.
 - `src/core/species-grown.js` `GROW_AT` (12) is the level at which a buddy may grow. `src/core/save.js`: `text()` and `paste(t)` are the save as text.

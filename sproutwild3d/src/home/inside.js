@@ -14,6 +14,7 @@
      rects:[[x0,z0,x1,z1],...],          local, where there is floor. A sprout, the buddy or Will found outside all of them is put back. Left out: size. May grow later
      cam:{d:[8.6,7.4],p:[.82,.62],min:[.6,.4],max:[1.2,1.1],mid:.35,up:.8},   the doll's house. [upright, sideways]: distance, looking down at rest and its limits.
                                          mid: how much of the way to the middle of the room it looks (0: at Will, for big rooms).  cam:false = the camera from outside (it needs walls that are solid)
+                                         fit(p,w): p is where the camera would stand, room metres, w is Will: put it where nothing is in its way
      light:{bg:'#241a2c',bgNight:'#120e1c',dir:[-.55,1,.5],half:7,dark:0,fog:null,under:.35,set(o){}},   dir: where the light comes from, fixed. half: half the shadow box, metres.
                                          under: how far below the floor the dark begins (a floor slab may show its edge).  dark 0..1: glows burn as at night (relay: 1). fog [near,far] into bg. set({sun,hemi,night,hour,bg,fog}) every frame, last word (colours, intensity)
      pace:'walk',                        nobody runs in here. Left out: as outside
@@ -30,11 +31,12 @@
    G.inside.in id|null · room (the one he is in, or null) · busy (a door is swinging) · enter(id)->Promise<bool> · leave(why)->Promise<bool>
    · door [x,z,yaw]|null the doorstep of the one he is in (map, save) · ready(id) · may(id) · get(id) · noBond · cam(dt,cam,C) · sky(o) · dark · gather() sprouts and buddy to Will
    event inside{id|null}. Travel, faint, load, a new game: he is out by himself. Saving inside saves the doorstep (player.js).
+   The big rooms (barn, outhouse, ...) are inside-more.js; what they share is inside-kit.js.
    Lamps in here: G.sky.addGlow(pos,...) as outside. People: G.life.put(id,[x,z,yaw],{act}) after G.life.claim(id,by); release them in leave(). */
-import {THREE,clamp,damp,angDiff} from '../core/kit.js';
+import {THREE,clamp,damp,angDiff} from '../core/kit.js';import {createMore} from './inside-more.js';
 const NEAR=14,SLICE=3,IN=.18,SWAP=.30,HOLD=2,BACK=.2,PUSH=.2,FAR=60;
 export function createInside(G){
- const list={},P=()=>G.player,V=()=>new THREE.Vector3(),v=V(),dirV=V(),foc=V(),pos=V(),mat=new THREE.Matrix4(),q=new THREE.Quaternion(),UP=new THREE.Vector3(0,1,0),bgA=new THREE.Color(),bgB=new THREE.Color(),bg=new THREE.Color();
+ const list={},P=()=>G.player,V=()=>new THREE.Vector3(),v=V(),dirV=V(),foc=V(),pos=V(),fp=V(),fo=V(),fw=V(),mat=new THREE.Matrix4(),q=new THREE.Quaternion(),UP=new THREE.Vector3(0,1,0),bgA=new THREE.Color(),bgB=new THREE.Color(),bg=new THREE.Color();
  let cur=null,job=null,push=0,outPitch=.4,blend=1,bT=.5,mine=false,fresh=true,keepT=0,shadow0=null,cx=0,cz=0,cd=8,fov=56;const fromP=V(),fromQ=new THREE.Quaternion();let fromF=56;
  /* the dark round every room: one plane in the colour of the empty background */
  const voidM=new THREE.Mesh(new THREE.PlaneGeometry(160,160).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#241a2c',toneMapped:false}));voidM.visible=false;voidM.frustumCulled=false;voidM.renderOrder=-1;G.scene.add(voidM);
@@ -72,7 +74,7 @@ export function createInside(G){
  function drop(why){const r=cur;if(!r)return;r.yaw=P().camYaw;r.pitch=P().camPitch;cur=null;r.root.visible=false;set(false);if(r.o.leave)try{r.o.leave(why)}catch(x){console.error('leave '+r.id,x)}G.emit('inside',{id:null})}
  function gone(why){if(job){const j=job;job=null;P().frozen=false;G.ui.fade(0,.2);j.ok(false)}if(cur)drop(why)}
  function set(on){const c=G.camera,s=G.sky.sun,k=s.shadow;c.far=on?FAR:900;c.updateProjectionMatrix();voidM.visible=on;if(on){voidM.position.set(cur.x,cur.y-cur.light.under,cur.z);bgA.set(cur.light.bg);bgB.set(cur.light.bgNight)}
-  if(!shadow0)shadow0={h:k.camera.right,nb:k.normalBias};const h=on?cur.light.half:shadow0.h;Object.assign(k.camera,{left:-h,right:h,top:h,bottom:-h});k.camera.updateProjectionMatrix();k.normalBias=on?Math.max(.02,shadow0.nb*h/shadow0.h):shadow0.nb}
+  if(!shadow0)shadow0={h:k.camera.right,nb:k.normalBias};const h=on?cur.light.half:shadow0.h;Object.assign(k.camera,{left:-h,right:h,top:h,bottom:-h});k.camera.updateProjectionMatrix();k.normalBias=on?Math.max(.045,shadow0.nb*h/shadow0.h):shadow0.nb}
  /* whoever walks with him stands round him, on the floor */
  const inRoom=(r,x,z,m=0)=>r.rects.some(q=>x>=r.x+q[0]-m&&x<=r.x+q[2]+m&&z>=r.z+q[1]-m&&z<=r.z+q[3]+m);
  function beside(o,i){const p=P().pos;for(let n=0;n<10;n++){const a=(i+n)*2.4,k=.75+((i+n)%5)*.3;v.set(p.x+Math.sin(a)*k,p.y,p.z+Math.cos(a)*k);G.world.collide(v,.2);if(!cur||inRoom(cur,v.x,v.z,-.15))break;v.copy(p)}o.x=v.x;o.z=v.z;o.y=G.world.groundAt(v.x,v.z,p.y+.3)}
@@ -93,7 +95,7 @@ export function createInside(G){
  function cam(dt,cm,C){const r=cur;if(!r||!r.cam){mine=false;return false}if(C&&C.hold()){mine=false;return false}
   const k=r.cam,p=P(),i=up(),lk=G.input.look;if(G.mode==='play'||G.mode==='build'){if(!p.dead){p.camYaw=angDiff(0,p.camYaw-lk.x);p.camPitch=clamp(p.camPitch+lk.y,k.min[i],k.max[i])}}
   const snap=fresh,tx=p.pos.x+(r.x-p.pos.x)*k.mid,tz=p.pos.z+(r.z-p.pos.z)*k.mid,td=k.d[i]*(G.mode==='talk'?.8:1);if(snap){cx=tx;cz=tz;cd=td;foc.y=p.pos.y}cx=damp(cx,tx,10,dt);cz=damp(cz,tz,10,dt);cd=damp(cd,td,5,dt);foc.set(cx,damp(foc.y,Math.max(r.y,p.pos.y-.8),6,dt),cz);
-  const cp=Math.cos(p.camPitch),sp=Math.sin(p.camPitch);v.copy(foc);v.y+=k.up;pos.set(v.x+Math.sin(p.camYaw)*cp*cd,v.y+sp*cd,v.z+Math.cos(p.camYaw)*cp*cd);mat.lookAt(pos,v,UP);q.setFromRotationMatrix(mat);fov=i?56:68;
+  const cp=Math.cos(p.camPitch),sp=Math.sin(p.camPitch);v.copy(foc);v.y+=k.up;pos.set(v.x+Math.sin(p.camYaw)*cp*cd,v.y+sp*cd,v.z+Math.cos(p.camYaw)*cp*cd);if(k.fit){fp.set(pos.x-r.x,pos.y-r.y,pos.z-r.z);k.fit(fp,fw.set(p.pos.x-r.x,p.pos.y-r.y,p.pos.z-r.z));fp.set(fp.x+r.x-pos.x,fp.y+r.y-pos.y,fp.z+r.z-pos.z);if(snap)fo.copy(fp);else fo.lerp(fp,1-Math.exp(-11*dt));pos.add(fo)}mat.lookAt(pos,v,UP);q.setFromRotationMatrix(mat);fov=i?56:68;
   /* a scene gives the picture back: glide, do not jump */
   if(!mine){mine=true;if(!snap){blend=0;fromP.copy(cm.position);fromQ.copy(cm.quaternion);fromF=cm.fov}else blend=1;bT=C&&C.blendT>.1?C.blendT:.5}fresh=false;
   if(blend<1){blend=Math.min(1,blend+dt/bT);const e=blend*blend*(3-2*blend);cm.position.lerpVectors(fromP,pos,e);cm.quaternion.slerpQuaternions(fromQ,q,e);if(cm.fov!==fromF+(fov-fromF)*e){cm.fov=fromF+(fov-fromF)*e;cm.updateProjectionMatrix()}}
@@ -106,7 +108,7 @@ export function createInside(G){
   if(L.set)L.set({sun:S,hemi:o.hemi,night:n,hour:o.hour,bg,fog:F,post:o.post});
   /* last of all, everybody has moved: poses that are not the walking ones, and a dog that stays outside */if(r.o.late)r.o.late();const m=G.small;/* no birds in the room */if(m&&m.herd)m.herd.mesh.visible=m.cards.mesh.visible=false;const l=G.town&&G.town.louie;if(r.o.louie===false&&l&&l.model)l.model.root.visible=false}
  /* ---- every frame, before the player ---- */
- function update(dt){if(G.mode==='title')return;const p=P();
+ let more=null;function update(dt){(more||(more=createMore(G))).update(dt);if(G.mode==='title')return;const p=P();
   if(job){work(dt);if(cur)walls(0,dt);return}
   if(!cur){for(const k in list){const r=list[k];if(r.built)continue;const d=step(r);if(d&&Math.hypot(d[0]-p.pos.x,d[1]-p.pos.z)<NEAR)slice(r,SLICE)}if(p.pos.x>1000){/* should never be */const r=Object.values(list)[0],d=r&&step(r);if(d)p.teleport(d[0],d[1],d[2]);else p.teleport(0,-20,Math.PI)}return}
   /* a post, a map, a faint, a load moved him */

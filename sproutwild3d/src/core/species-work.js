@@ -12,6 +12,14 @@ export const skillAt=(id,k)=>{const w=workOf(id);let b=0;for(const s of NEEDS[k]
 /* which of them it does it with, for how it looks: 'KINDLING' ... or '' if it has no idea */
 export const wayAt=(id,k)=>{const w=workOf(id);let b=0,g='';for(const s of NEEDS[k]||[])if((w[s]||0)>b){b=w[s];g=s}return g};
 export const talentOf=id=>{const s=sp(id);return s&&ABLE.includes(s.bond)?s.bond:'DASH'};
+/* THE SAME NUMBERS OUT IN THE VALLEY (play/gather.js): a tree wants what the sawmill wants, a rock and a vein what the quarry wants. Beside that a fire burns through a trunk as well as it runs a kiln, whoever can SMASH
+   gets both apart somehow, and DIG gets ore out as well as it does anything, as they do at home without a place. fieldAt(id,'tree'|'rock'|'ore') -> 0..3   fieldWay -> 'SAW' 'KINDLING' 'CHARGE' 'QUARRY' 'SMASH' 'DIG', '' if it has no idea */
+const HOMEOF={tree:'sawmill',rock:'quarry',ore:'quarry'},best=id=>Math.max(1,...Object.values(workOf(id)));
+const field=(id,kind)=>{const w=workOf(id),t=talentOf(id),k=HOMEOF[kind];let b=0,g='';if(!k)return[0,''];const see=(n,q)=>{if(n>b){b=n;g=q}};if(kind==='ore'&&t==='DIG')see(best(id),'DIG');see(skillAt(id,k),kind==='tree'&&wayAt(id,k)!=='CHARGE'?'SAW':wayAt(id,k));if(kind==='tree')see(w.KINDLING||0,'KINDLING');if(kind!=='ore'&&t==='SMASH')see(1,'SMASH');return[b,g]};
+const kept={},fieldOf=(id,kind)=>{const k=id+kind;return kept[k]||(kept[k]=field(id,kind))};
+export const fieldAt=(id,kind)=>fieldOf(id,kind)[0],fieldWay=(id,kind)=>fieldOf(id,kind)[1];
+/* one short line for its page. The arrows are the ones over a building site: more is better */
+export const outThere=id=>{const L=[['tree','trees'],['rock','rocks'],['ore','ore']].map(([k,n])=>[n,fieldAt(id,k)]).filter(q=>q[1]).sort((a,b)=>b[1]-a[1]);return L.length?L.map(([n,s])=>n+' '+'>'.repeat(s)).join(', '):'no idea how trees and rocks work'};
 /* ours */
 const DOES={SMASH:'Knocks logs and rocks apart.',DIG:'Digs up ore.',SWIM:'Shakes the river out over the beds.',CLIMB:'Shakes berries out of trees, then falls out.',GLIDE:'Flies out for fiber.',DASH:'Runs ahead of your parties.',GLOW:'Sits up with the new sprouts.'};
 const PLACE={KINDLING:'the kiln',QUARRY:'the quarry',PLANTING:'planting and sawing',WATERING:'watering',CHARGE:'anything that turns',FORTUNE:'finding one more'},HOW=['','Good at ','Very good at ','Nobody better at '];

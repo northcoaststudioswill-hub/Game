@@ -7,7 +7,7 @@ export function roomCam(K,{clip,fov=64,dist=4.4,high=1.45}){const G=K.G,V=()=>ne
  const Q={get on(){return on},/* somebody else has the picture now */give(){on=false},off(back=.5){if(!on)return;on=false;if(G.player.picture)G.player.shot(null,back)},
   run(dt,want){const P=G.player;if(want&&(P.frozen&&!Q.hold||P.aim.active||G.mode!=='play'))want=false;if(!want){Q.off();return}
    if(!on){if(P.picture)return;on=true;k=0;sp.copy(G.camera.position);G.camera.getWorldDirection(sl).multiplyScalar(5).add(sp);f0=G.camera.fov;D=dist}
-   const pt=clamp(P.camPitch-.08,-.5,.95),c=cos(pt);d.set(-sin(P.camYaw)*c,-sin(pt),-cos(P.camYaw)*c);p.copy(P.pos);p.y+=high;const w=clip(p,d,dist);D=w<D?damp(D,w,18,dt):damp(D,w,3,dt);cp.copy(p).addScaledVector(d,-D);cl.copy(p).addScaledVector(d,3);if(D<1.6){/* very close: step to the side, so that he is not all there is */const s=(1.6-D)*.5;a.set(cos(P.camYaw),0,-sin(P.camYaw));b.copy(cp).addScaledVector(a,s);if(clip(p,b.clone().sub(p).negate().normalize(),2)>=b.distanceTo(p)-.05)cp.copy(b)}
+   const pt=clamp(P.camPitch-.08,-.5,.95),c=cos(pt);d.set(-sin(P.camYaw)*c,-sin(pt),-cos(P.camYaw)*c);p.copy(P.pos);p.y+=high;const w=clip(p,d,dist);D=w<D?damp(D,w,18,dt):damp(D,w,3,dt);cp.copy(p).addScaledVector(d,-D);cl.copy(p).addScaledVector(d,3);if(D<1.6){/* very close: step to the side, so that he is not all there is */const s=(1.6-D)*(G.camera.aspect<1?.22:.5)/* upright half a step is out of the picture */;a.set(cos(P.camYaw),0,-sin(P.camYaw));b.copy(cp).addScaledVector(a,s);if(clip(p,b.clone().sub(p).negate().normalize(),2)>=b.distanceTo(p)-.05)cp.copy(b)}
    k=min(1,k+dt/.45);const e=k*k*(3-2*k),tall=G.camera.aspect<1;shot.fov=f0+((tall?fov+12:fov)-f0)*e;if(k<1){cp.lerpVectors(sp,cp,e);cl.lerpVectors(sl,cl,e)}P.shot(shot)}};return Q}
 
 export const BED={x:0,z:2.6,w:1.5,l:2.3,top:ROOM.floor+.66};
@@ -22,13 +22,13 @@ function geo(){const L=[],A=(g,c,p,r,s)=>L.push(part(g,c,{p,r,s})),{a,b,w,floor:
  /* the floor, wet; the ceiling, with the hatch in it */
  L.push(part(quad([-w,F-.03,b],[w,F-.03,b],[w,F-.03,a],[-w,F-.03,a],1,1),'#3c2a22'));for(let i=0;i<15;i++){const g=new THREE.PlaneGeometry(.47,b-a-.1*(i%3),1,4);g.rotateX(-PI/2);A(g,(x,y,z)=>blend(['#8a6244','#7a5439','#96704c'][i%3],'#6a4a34',noise(z*.6+i*3,i)*.8),[-w+.25+i*.497,F,(a+b)/2])}
  for(const[x,z,r]of[[-1.9,10.2,.75],[2.3,6,.6],[-2.9,1.3,.5],[1.7,9.3,.42]]){const g=new THREE.CircleGeometry(r,11);g.rotateX(-PI/2);A(g,'#7fb7c2',[x,F+.012,z],[0,x,0],[1.3,1,.8])}
- {const c='#6a8f88',h=HATCH;for(const[x0,x1,z0,z1]of[[-w,w,a,h.a],[-w,w,h.b,b],[-w,-h.w,h.a,h.b],[h.w,w,h.a,h.b]])L.push(part(quad([x0,T,z0],[x1,T,z0],[x1,T,z1],[x0,T,z1],2,3),(x,y,z)=>blend('#557a76',c,noise(x,z))));for(const s of[-1,1]){A(box(.1,.62,h.b-h.a),'#b85a2a',[s*(h.w+.05),T+.31,(h.a+h.b)/2]);A(box(h.w*2+.2,.62,.1),'#b85a2a',[0,T+.31,s>0?h.b+.05:h.a-.05])}for(const z of[.7,4.6,7.2,9.8])A(box(w*2,.2,.2),'#8a4f30',[0,T-.1,z])}
+ {const c='#6a8f88',h=HATCH;for(const[x0,x1,z0,z1]of[[-w,w,a,h.a],[-w,w,h.b,b],[-w,-h.w,h.a,h.b],[h.w,w,h.a,h.b]])L.push(part(quad([x0,T,z0],[x1,T,z0],[x1,T,z1],[x0,T,z1],2,3),(x,y,z)=>blend('#557a76',c,noise(x,z))));for(const s of[-1,1]){A(box(.1,.62,h.b-h.a),'#b85a2a',[s*(h.w+.05),T+.3,(h.a+h.b)/2]);A(box(h.w*2+.2,.62,.1),'#b85a2a',[0,T+.3,s>0?h.b+.05:h.a-.05])}for(const z of[.7,4.6,7.2,9.8])A(box(w*2,.2,.2),'#8a4f30',[0,T-.1,z])}
  /* pipes that go nowhere */
  bar(L,[-3.45,3.35,a],[-3.45,3.35,b],.11,'#c98a3a',7);bar(L,[3.4,3.5,a],[3.4,3.5,b],.08,'#b0604a',6);bar(L,[-3.45,3.35,9.4],[-3.45,F,9.4],.09,'#c98a3a',7);A(tor(.2,.045,10),'#d8323c',[-3.28,1.95,9.4],[0,PI/2,0]);
  /* the bed */
- {const q=BED,wd=(x,y,z)=>blend('#6a4226','#96663c',noise(x*4,z*3+y));A(box(q.w+.12,.32,q.l+.1),wd,[q.x,F+.2,q.z]);for(const s of[-1,1])A(box(q.w+.2,.9+(s<0?.35:0),.1),wd,[q.x,F+.4+(s<0?.17:0),q.z+s*(q.l/2+.06)]);
+ {const q=BED,wd=(x,y,z)=>blend('#6a4226','#96663c',noise(x*4,z*3+y));A(box(q.w+.12,.32,q.l+.1),wd,[q.x,F+.2,q.z]);for(const s of[-1,1])A(box(q.w+.2,s<0?1.25:.56,.1),wd,[q.x,F+(s<0?.57:.25),q.z+s*(q.l/2+.06)]);
   const m=new THREE.BoxGeometry(q.w,.3,q.l,5,1,7),p=m.attributes.position;for(let i=0;i<p.count;i++)if(p.getY(i)>0)p.setY(i,.15-.07*cos(p.getX(i)*2)*cos(p.getZ(i)*1.2)+.02*sin(p.getZ(i)*9));m.computeVertexNormals();A(m,'#f3ead6',[q.x,F+.51,q.z]);
-  const pal=['#e86a5a','#f6c04a','#5fb0a8','#f29ab4','#7c86d8'];for(let i=0;i<5;i++)for(let j=0;j<5;j++)A(box(.335,.34+.03*sin(i*2+j*3),.3),pal[(i*2+j*3)%5],[q.x+(i-2)*.333,F+.54,q.z-.18+j*.295]);A(new THREE.SphereGeometry(.34,9,6),'#fffaf0',[q.x+.1,F+.76,q.z-.85],[0,.2,0],[1.25,.42,.75]);
+  const pal=['#e86a5a','#f6c04a','#5fb0a8','#f29ab4','#7c86d8'];for(let i=0;i<5;i++)for(let j=0;j<5;j++)A(box(.335,.34+.03*sin(i*2+j*3),.3),pal[(i*2+j*3)%5],[q.x+(i-2)*.333,F+.54,q.z-.17+j*.295]);A(new THREE.SphereGeometry(.34,9,6),'#fffaf0',[q.x+.1,F+.76,q.z-.85],[0,.2,0],[1.25,.42,.75]);
 }
  /* a table made of a crate, two plates. Two */
  A(box(.8,.66,.8),(x,y,z)=>blend('#a8743e','#c8935a',noise(x*5,y*7)),[-2.6,F+.33,3.2],[0,.15,0]);for(const z of[3.02,3.42]){A(cyl(.17,.12,.03,11),'#fff6ea',[-2.6,F+.68,z]);A(new THREE.ConeGeometry(.05,.18,4),'#8fa5b8',[-2.6,F+.71,z],[PI/2,.6,0])}A(cyl(.045,.055,.2,7),'#fff0d0',[-2.75,F+.76,3.24]);
@@ -49,7 +49,7 @@ export function createInside(S){const{K,G,W}=S,g=new THREE.Group();g.visible=fal
  I.cam=cam;
  /* somebody outside, with his head */
  I.thunk=()=>{bv-=7;if(on){K.snd('thud',S.at(ROOM.w,11.1,2),{vol:.75,rate:.7});K.fx('shake',.12);v.copy(S.vec(ROOM.w-.4,2,11.1));K.fx('burst','dust',v,{n:4,size:.5});if(sat>0&&++I.heard===2)K.say(S.at(3.2,11,2.9),'*THUNK*',{name:'WALL',t:1.6})}};I.heard=0;
- const bed=S.seat=K.sit({at:()=>[...S.at(BED.x,BED.z+.95,ROOM.floor+.02).slice(0,3),S.YAW],yaw:S.YAW,h:.62,r:1.7,pri:.3,when:()=>on,out:()=>S.at(BED.x,BED.z+1.9,ROOM.floor),
+ const bed=S.seat=K.sit({at:()=>[...S.at(BED.x,BED.z+1.2,ROOM.floor+.02).slice(0,3),S.YAW],yaw:S.YAW,h:.62,r:1.7,pri:.3,when:()=>on,out:()=>S.at(BED.x,BED.z+1.9,ROOM.floor),
   cam:tall=>({pos:S.vec(tall?-.9:-1.5,tall?2.6:2.4,tall?1:1.6),look:S.vec(tall?0:.15,tall?2.0:2.15,11.9),fov:tall?80:60,t:1.1}),on(){I.heard=0;K.snd('bounce',G.player.pos,{vol:.4,rate:.7})},off(){sat=0}});
  I.bed=bed;
  I.update=dt=>{const P=G.player,q=lp(),near=q.x>-9&&q.x<9&&q.z>-3&&q.z<15;g.visible=near;const was=on;on=near&&yes(q);if(!on&&was&&!bed.on)cam.off(q.y>2.6?.35:.5);sat=bed.on?sat+dt:0;

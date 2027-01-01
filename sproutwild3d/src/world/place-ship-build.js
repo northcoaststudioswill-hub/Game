@@ -21,7 +21,7 @@ function sides(){const pos=[],a=new THREE.Vector3(),b=new THREE.Vector3(),c=new 
  /* the flat end */for(let j=0;j<NJ-1;j++){P(0,j,-1,a);P(0,j,1,b);P(0,j+1,-1,c);P(0,j+1,1,d);tri(a,b,d);tri(a,d,c)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();return g}
 function deckGeo(){const pos=[],Z=[-21,-17,-13,-8,-3,HATCH.a,HATCH.b,8,11,13,15,17,18.5,19.7,20.6,21],q=(x0,z0,x1,x2,z1,x3)=>{/* a strip between two stations */const y0=deck(z0),y1=deck(z1);pos.push(x0,y0,z0,x3,y1,z1,x1,y0,z0,x0,y0,z0,x2,y1,z1,x3,y1,z1)};
- for(let i=0;i<Z.length-1;i++){const z0=Z[i],z1=Z[i+1],a=half(z0),b=half(z1);if(z0===HATCH.a){q(-a,z0,-HATCH.w,-b,z1,-HATCH.w);q(HATCH.w,z0,a,HATCH.w,z1,b)}else{const k=.4,c=min(k,a*.9),d=min(k,b*.9);q(-a,z0,-a+c,-b,z1,-b+d);q(-a+c,z0,0,-b+d,z1,0);q(0,z0,a-c,0,z1,b-d);q(a-c,z0,a,b-d,z1,b)}}
+ for(let i=0;i<Z.length-1;i++){const z0=Z[i],z1=Z[i+1],a=half(z0),b=half(z1);if(z0===HATCH.a){q(-a,z0,-a+.4,-b,z1,-b+.4);q(-a+.4,z0,-HATCH.w,-b+.4,z1,-HATCH.w);q(HATCH.w,z0,a-.4,HATCH.w,z1,b-.4);q(a-.4,z0,a,b-.4,z1,b)}else{const k=.4,c=min(k,a*.9),d=min(k,b*.9);q(-a,z0,-a+c,-b,z1,-b+d);q(-a+c,z0,0,-b+d,z1,0);q(0,z0,a-c,0,z1,b-d);q(a-c,z0,a,b-d,z1,b)}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();return g}
 const rail=(L,pts,h=.95,c=WHITE)=>{for(let i=0;i<pts.length;i++){const[x,y,z]=pts[i];L.push(part(cyl(.035,.035,h,4),c,{p:[x,y+h/2,z]}));if(i)for(const k of[1,.55])bar(L,[pts[i-1][0],pts[i-1][1]+h*k,pts[i-1][2]],[x,y+h*k,z],.028,c)}};
 export const bar=(L,a,b,r,c,n=4)=>{const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),l=d.length(),g=new THREE.CylinderGeometry(r,r,l,n,1);g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()));A.add(B).multiplyScalar(.5);L.push(part(g,c,{p:[A.x,A.y,A.z]}))};
@@ -38,7 +38,7 @@ export function hull(gy){const L=[],A=(g,c,p,r,s)=>L.push(part(g,c,{p,r,s}));
  for(const s of[-1,1]){let was=null;for(let i=0;i<NI;i++){const a=new THREE.Vector3();P(i,NJ-1,s,a);if(was)bar(L,[was.x,was.y,was.z],[a.x,a.y,a.z],.1,CREAM,5);was=a}}{const h=half(-21),y=deck(-21)+.42;bar(L,[-h,y,-21],[h,y,-21],.1,CREAM,5)}
  /* the name, both sides of the bow and across the end. Ours, a first pass */
  for(const s of[-1,1]){const g=letters('ALMOST THERE',.95,{seed:3,w:.2,sp:1.35,wob:.03}),p=g.attributes.position,zc=13.2,yc=3.42,v=new THREE.Vector3();for(let i=0;i<p.count;i++){const z=zc-s*p.getX(i)*.86,y=yc+p.getY(i)*.86,t=z<=11?null:min(1,(z-11)/(7.6+2.4*(y+2.8)/8.3)),f=.74+.26*sqrt(min(1,(y+2.8)/4.2)),w=t===null?half(z)*f:4.3*f*sqrt(max(0,1-pow(t,2.5)))*(1-.24*t*(1-min(1,(y+2.8)/8.3*1.1)));v.set(s*(w+.055),y,z);p.setXYZ(i,v.x,v.y,v.z)}g.computeVertexNormals();L.push(part(g,CREAM))}
- L.push(part(letters('ALMOST THERE',.62,{seed:3,w:.2,sp:1.3,wob:.03,fit:5.2}),CREAM,{p:[0,3.55,-21.05],r:[0,PI,0]}));
+ L.push(part(letters('ALMOST THERE',.62,{seed:3,w:.2,sp:1.3,wob:.03,fit:4.8}),CREAM,{p:[.55,3.55,-21.05],r:[0,PI,0]}));
  /* the holes: plates bent out. The lowest one is long, flat and lies in the water: that is the way in */
  for(const s of[-1,1]){const H=s>0?HOLE.W:HOLE.E,m=(H[0]+H[1])/2,X=4.12;for(let i=0;i<4;i++)shard(L,[s*X,2.52,H[0]+.35+i*.76],[s*(.35+.25*sin(i*3+s)),s*PI/2,PI],.72,.6+.25*sin(i*2.1+1));for(let i=0;i<3;i++)for(const e of[0,1])shard(L,[s*(X-.05),.55+i*.75,H[e]],[0,s*PI/2+(e?1:-1)*s*.35,(e?1:-1)*s*-PI/2*(s>0?-1:1)*-1],.8,.42+.14*sin(i*4+e));
   /* the thickness of the side */for(const e of[0,1])A(box(.62,3.6,.12),RUST,[s*3.95,.95,H[e]+(e?.05:-.05)]);A(box(.62,.12,3.1),RUST,[s*3.95,2.62,m]);
@@ -48,7 +48,7 @@ export function hull(gy){const L=[],A=(g,c,p,r,s)=>L.push(part(g,c,{p,r,s}));
  {const{a,b,w}=HATCH,y=deck((a+b)/2);for(const s of[-1,1]){A(box(.16,.38,b-a+.3),'#b85a2a',[s*(w+.08),y+.14,(a+b)/2]);A(box(w*2+.3,.38,.16),'#b85a2a',[0,y+.14,s>0?b+.08:a-.08])}A(box(2.7,.14,2.8),(x,y,z,nx,ny)=>abs(ny)>.5?blend('#e07a3a','#f39a54',noise(x,z)):'#b85a2a',[2.62,y+.68,(a+b)/2+.1],[0,.12,-1.05])}
  /* the white house, two floors of it */
  {const{a,b,w,h}=HOUSE,y=deck(-16),z=(a+b)/2,l=b-a,white=(x,yy,z,nx,ny)=>{const n=noise(x*1.6+z*1.3,yy*.35);return n>.72?blend(WHITE,'#c98a58',(n-.72)*3.4):blend('#e9dfcc',WHITE,.5+n*.6)};
-  A(box(w*2,h+.6,l),white,[0,y+h/2-.3,z]);A(box(w*2+.36,.16,l+.36),RED,[0,y+h-.07,z]);const q=UPPER,z2=(q.a+q.b)/2;A(box(q.w*2,q.h,q.b-q.a),white,[0,R1+q.h/2,z2]);A(box(q.w*2+.5,.16,q.b-q.a+.5),RED,[0,R2-.08,z2]);
+  A(box(w*2,h+.6,l),white,[0,y+h/2-.3,z]);A(box(w*2+.36,.16,l+.36),RED,[0,y+h-.07,z]);const q=UPPER,z2=(q.a+q.b)/2;A(box(q.w*2,q.h,q.b-q.a),white,[0,R1+q.h/2,z2]);A(box(q.w*2+.5,.16,q.b-q.a+.5),RED,[0,R2-.06,z2]);
   /* round windows below, the big ones above, looking out over the deck. Two have their blinds half down: it is asleep */
   const port=(x,yy,zz,ry,r=.3)=>{A(cyl(r+.09,r+.09,.1,12),MUST,[x,yy,zz],[PI/2,0,ry]);A(cyl(r,r,.14,12),(x,y,z)=>z*1>0?'#2f5874':'#4d86a4',[x,yy,zz],[PI/2,0,ry])};for(const s of[-1,1])for(const zz of[-18,-14.2])port(s*(w+.02),y+1.35,zz,PI/2);port(1.95,y+1.45,b+.02,0);
   A(box(1,1.95,.1),TEAL2,[-1.35,y+.98,b+.02]);A(box(.84,1.78,.1),TEAL,[-1.35,y+.96,b+.05]);port(-1.35,y+1.38,b+.08,0,.19);A(ball(.06,1),MUST,[-1.02,y+.9,b+.14]);

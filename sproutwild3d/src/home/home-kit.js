@@ -47,7 +47,7 @@ export const roomOf=(h,r)=>100+h*20+r;
 export const key=(g,k,n=0,max=1e9)=>{Object.assign(g.userData,{key:k,n,max});return g};
 /* how much each corner of a piece moves in the wind: x how far (1 = 60 cm), y its own beat, z 1 = gone when the camera is in it */
 const wind=(g,f,ph,nr)=>{const p=g.attributes.position,n=p.count,a=new Uint8Array(n*4);for(let i=0;i<n;i++){a[i*4]=Math.round(255*Math.min(1,Math.max(0,f(p.getY(i)))));a[i*4+1]=(ph*255)&255;a[i*4+2]=nr*255}g.userData.sw=a;return g};
-export const cloth=(g,top,len,k=.6,ph=0)=>wind(g,y=>{const u=Math.max(0,(top-y)/len);return k*u*u},ph,0),hang=(g,k=.1,ph=0)=>wind(g,()=>k,ph,1),slim=g=>wind(g,()=>0,0,.5);
+export const cloth=(g,top,len,k=.6,ph=0,nr=0)=>wind(g,y=>{const u=Math.max(0,(top-y)/len);return k*u*u},ph,nr),hang=(g,k=.1,ph=0)=>wind(g,()=>k,ph,1),slim=g=>wind(g,()=>0,0,.5);
 /* a town tree makes way for the camera as the wild ones do (flora.js). way(g,i): piece g belongs to tree i, 1..8; bag.ways holds where the trees are */
 const GO={uGo:{value:new Float32Array(8)}};
 export const way=(g,i)=>{const n=g.attributes.position.count,a=new Uint8Array(n*4);for(let k=0;k<n;k++)a[k*4+3]=i;g.userData.sw=a;return g};
@@ -111,7 +111,7 @@ export class Place{
   this.cul=[];const solid=bag.m.concat(bag.d);for(const g of bag.d)if(g.userData.ns!==1)g.userData.ns=1;
   if(solid.length){const c=new Culled(solid,SOLID,true,this.G.phone,this.keys);put(c.mesh,true).receiveShadow=true;this.cul.push(c)}if(bag.g.length){const c=new Culled(bag.g,this.gm,false,false,this.keys);put(c.mesh,false);this.cul.push(c)}this.cq=null;
   if(bag.halo.length){const n=bag.halo.length,p=new Float32Array(n*3),h=new Float32Array(n*4),c=new Float32Array(n*3),pp=[],pa=[],pc=[];
-   bag.halo.forEach((q,i)=>{p.set(q.slice(0,3),i*3);h.set([q[3]*2.4,q[5],0,0],i*4);A.set(q[4]);c.set([A.r*.5,A.g*.5,A.b*.5],i*3);if(q[6]){const y=this.G.world.heightAt(q[0],q[2])+.09;for(let k=0;k<14;k++){const a=k/14*6.2832,b=(k+1)/14*6.2832,R=q[6];pp.push(q[0],y,q[2],q[0]+Math.sin(a)*R,y,q[2]+Math.cos(a)*R,q[0]+Math.sin(b)*R,y,q[2]+Math.cos(b)*R);pa.push(1,q[5],0,q[5],0,q[5]);for(let j=0;j<3;j++)pc.push(A.r,A.g,A.b)}}});
+   bag.halo.forEach((q,i)=>{p.set(q.slice(0,3),i*3);h.set([q[3]*2.4,q[5],0,0],i*4);A.set(q[4]);c.set([A.r*.5,A.g*.5,A.b*.5],i*3);if(q[6]){/* it lies on the ground, also where that leans: a flat one is cut off by the slope with a hard edge */const hy=(x,z)=>this.G.world.heightAt(x,z)+.17/* over the corners of the paving */;for(let k=0;k<14;k++){const a=k/14*6.2832,b=(k+1)/14*6.2832,R=q[6],ax=q[0]+Math.sin(a)*R,az=q[2]+Math.cos(a)*R,bx=q[0]+Math.sin(b)*R,bz=q[2]+Math.cos(b)*R;pp.push(q[0],hy(q[0],q[2]),q[2],ax,hy(ax,az),az,bx,hy(bx,bz),bz);pa.push(1,q[5],0,q[5],0,q[5]);for(let j=0;j<3;j++)pc.push(A.r,A.g,A.b)}}});
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('aH',new THREE.BufferAttribute(h,4));g.setAttribute('aC',new THREE.BufferAttribute(c,3));this.halo=put(new THREE.Points(g,this.hm),false);this.halo.renderOrder=6;
    if(pp.length){const g2=new THREE.BufferGeometry();g2.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));g2.setAttribute('aP',new THREE.Float32BufferAttribute(pa,2));g2.setAttribute('aC',new THREE.Float32BufferAttribute(pc,3));this.pool=put(new THREE.Mesh(g2,this.pm),false);this.pool.renderOrder=5}}
   this.smoke=bag.smoke;this.ways=bag.ways||[]}
@@ -133,21 +133,22 @@ export function roof(b,{w,d,h,y,over=.45,col='#c85040',rows=5,trim='#6a4426',x=0
  const hd=d/2+over,f=s=>Math.pow(1-s,1.28)*(h+.12),sag=u=>-.16*(1-u*u)*Math.min(1,w/5),n=Math.max(3,Math.round((w+over*2)/(straw?.72:.7)));
  for(const sd of[-1,1])for(let i=0;i<rows;i++){const s0=i/rows,s1=(i+1)/rows,y0=f(s0),y1=f(s1),z0=s0*hd,z1=s1*hd,len=Math.hypot(z1-z0,y1-y0),an=Math.atan2(y0-y1,z1-z0);
   for(let j=0;j<n;j++){const off=straw?0:(i%2)*.5,u=((j+.5+off)/n)*2-1;if(u>1.02)continue;const tw=(w+over*2)/n,c=lit(b.v(col,.16),.10-s0*.12);
-   see(b.add(slab(tw*.98,straw?.24:.1,len*1.28,straw?.05:.022,(b.r()*1e5)|0),c,{p:[x+u*(w/2+over),y-.12+(y0+y1)/2+sag(u)+.06,z+sd*(z0+z1)/2],r:[sd*an+(b.r()-.5)*.03,0,(b.r()-.5)*.03]}),3,1)}}
+   /* where a tile hangs over the wall its underside shows */const hang=Math.abs(u)*(w/2+over)+tw/2>w/2-.04||z1>d/2-.05;
+   see(b.add((hang?rough:slab)(tw*.98,straw?.24:.1,len*1.28,straw?.05:.022,(b.r()*1e5)|0),c,{p:[x+u*(w/2+over),y-.12+(y0+y1)/2+sag(u)+.06,z+sd*(z0+z1)/2],r:[sd*an+(b.r()-.5)*.03,0,(b.r()-.5)*.03]}),3,1)}}
  /* far away: two plain slabs a side */
  for(const sd of[-1,1])for(let i=0;i<2;i++){const s0=i/2,s1=(i+1)/2,y0=f(s0),y1=f(s1),z0=s0*hd,z1=s1*hd;see(b.add(slab(w+over*2,.16,Math.hypot(z1-z0,y1-y0)*1.05,0,1),lit(col,.04-i*.06),{p:[x,y-.1+(y0+y1)/2,z+sd*(z0+z1)/2],r:[sd*Math.atan2(y0-y1,z1-z0),0,0]}),12,1)}
- for(let j=0;j<n;j++){const u=((j+.5)/n)*2-1;see(b.add(slab((w+over*2)/n*1.04,.17,.42,.03,j+3),b.v(lit(col,-.18),.08),{p:[x+u*(w/2+over),y+h+.04+sag(u),z]}),3,1)}
+ for(let j=0;j<n;j++){const u=((j+.5)/n)*2-1;see(b.add((j&&j<n-1?slab:rough)((w+over*2)/n*1.04,.17,.42,.03,j+3),b.v(lit(col,-.18),.08),{p:[x+u*(w/2+over),y+h+.04+sag(u),z]}),3,1)}
  /* the gable ends */
  const sh=new THREE.Shape(),N=7,hw=d/2;sh.moveTo(-hw,0);for(let i=N;i>=0;i--)sh.lineTo(-hw*i/N,(f(i/N*(d/2)/hd))-.2);for(let i=1;i<=N;i++)sh.lineTo(hw*i/N,(f(i/N*(d/2)/hd))-.2);sh.lineTo(hw,0);
- const e=new THREE.ExtrudeGeometry(sh,{depth:w-.08,bevelEnabled:false});e.translate(0,0,-(w-.08)/2);e.rotateY(Math.PI/2);b.add(e,(px,py)=>lit(fill,-.12+py/h*.1),{p:[x,y-.02,z]});
- for(const sx of[-1,1])for(const sd of[-1,1]){for(let i=0;i<4;i++){const a=i/4,c=(i+1)/4;b.beam([x+sx*(w/2+over*.78),y-.2+f(a),z+sd*a*hd],[x+sx*(w/2+over*.78),y-.2+f(c),z+sd*c*hd],.13,trim,.26)}}
+ const e=new THREE.ExtrudeGeometry(sh,{depth:w-.08,bevelEnabled:false});e.translate(0,0,-(w-.08)/2);e.rotateY(Math.PI/2);/* its top is as dark as the roof: it shows between the tiles */b.add(e,(px,py,pz,nx,ny)=>ny>.2?lit(col,-.35):lit(fill,-.12+py/h*.1),{p:[x,y-.02,z]});
+ for(const sx of[-1,1])for(const sd of[-1,1]){for(let i=0;i<4;i++){const a=i/4,c=(i+1)/4;b.beam([x+sx*(w/2+over*.78),y-.3+f(a),z+sd*a*hd],[x+sx*(w/2+over*.78),y-.3+f(c),z+sd*c*hd],.13,trim,.26)}}
  return{ridge:y+h}}
 /* a glowing window in a frame, facing +z, turned by yaw */
 export function windowAt(b,x,y,z,yaw,w=.8,h=1,{tier=0,trim='#6a4426',box:bx=1,sh=null,arch=0}={}){const q=new Bag((x*31+y*17+z*7+99)|0);
- q.glow(box(w,h,.06),'#ffc766','#5d7f9c',tier,{p:[0,0,.03]});q.glow(box(w*.8,h*.36,.07),'#ffe6a0','#86a8c0',tier,{p:[0,-h*.2,.032]});
+ q.glow(box(w,h,.06),'#ffc766','#5d7f9c',tier,{p:[0,0,.03]});q.glow(box(w*.8,h*.36,.07),'#ffe6a0','#86a8c0',tier,{p:[0,-h*.2,.045]});
  for(const s of[-1,1]){q.det(box(.12,h+.24,.16),trim,{p:[s*(w/2+.04),0,.06]});q.det(box(w+.34,.13,.2),lit(trim,s*.08),{p:[0,s*(h/2+.06),.07]})}
  q.det(box(.055,h,.1),trim,{p:[0,0,.05]});q.det(box(w,.055,.1),trim,{p:[0,.08,.05]});
- if(arch)q.det(new THREE.CylinderGeometry(w/2+.12,w/2+.12,.16,10,1,false,-Math.PI/2,Math.PI),trim,{p:[0,h/2+.04,.06],r:[Math.PI/2,0,0]});
+ if(arch)q.det(new THREE.CylinderGeometry(w/2+.12,w/2+.12,.16,10,1,false,-Math.PI/2,Math.PI),trim,{p:[0,h/2+.04,.06],r:[-Math.PI/2,0,0]});
  if(sh)for(const s of[-1,1])q.det(rough(w*.46,h+.08,.07,.015,3),sh,{p:[s*(w*.76+.05),0,.07],r:[0,-s*.22,0]});
  if(bx){q.det(box(w+.3,.2,.28),lit(trim,.12),{p:[0,-h/2-.22,.2]});q.det(rough(w+.2,.16,.24,.04,(x*9+z)|0),'#4c9a3c',{p:[0,-h/2-.06,.21]});for(let i=0;i<4;i++){const c=['#f078c0','#ffd94d','#e85040','#b090e8','#fff3b0'][(q.r()*5)|0];q.det(new THREE.OctahedronGeometry(.115,0),c,{p:[(i-1.5)*(w+.1)/4+q.R(-.04,.04),-h/2+.08+q.R(0,.06),.24]})}}
  b.put(q,x,y,z,yaw,0)}
@@ -186,7 +187,7 @@ export function house(o){const{w=6,d=5,h=2.7,f=1,wall='#f4e4c0',trim='#6a4426',r
  if(chim){const cx=W*.32*(seed%2?1:-1),cz=ridge==='x'?-D*.16:-D*.3,cy=top+rh+.35;for(let i=0;i<7;i++){const s=i===6?1.02:.8;b.stone(s,.5,s,'#a08c80',[cx,cy-2.7+i*.47,cz],i*.07,.035)}see(b.add(box(.78,3.2,.78),'#94827a',{p:[cx,cy-1.4,cz]}),8,1);b.add(cyl(.17,.22,.4,7),'#b06a3a',{p:[cx,cy+.45,cz]});b.smoke.push([cx,cy+.7,cz,.62,id])}
  if(porch){const pd=porch,pw=W+.2;b.add(box(pw,.3+sink,pd),(x,py)=>lit('#a87948',py>0?.02:-.25),{p:[0,.02-sink/2,D/2+pd/2+.1]});for(let i=0;i<Math.round(pw/.5);i++)b.det(box(.47,.05,pd),b.v('#b88a56',.12),{p:[-pw/2+.25+i*.5,.19,D/2+pd/2+.12]});
   for(let i=0;i<4;i++){const x=(i/3-.5)*(pw-.3);b.add(rough(.18,2.35,.18,.02,i+2),b.v(trim),{p:[x,1.3,D/2+pd]});if(i!==1)b.beam([x,.9,D/2+pd],[(Math.min(3,i+1)/3-.5)*(pw-.3),.9,D/2+pd],.09,trim)}
-  b.beam([-pw/2,2.5,D/2+pd],[pw/2,2.5,D/2+pd],.2,trim);const n=Math.round(pw/.62);for(let j=0;j<3;j++)for(let i=0;i<n;i++)b.add(rough(pw/n*1.02,.09,.8,.02,i*3+j),b.v(rc,.15),{p:[(i+.5-n/2)*pw/n,2.98-j*.19,D/2+.2+j*(pd-.1)/2.4],r:[.27,0,0]})}
+  b.beam([-pw/2,2.5,D/2+pd],[pw/2,2.5,D/2+pd],.2,trim);const n=Math.round(pw/.62);/* it makes way when the camera is in it */for(let j=0;j<3;j++)for(let i=0;i<n;i++)hang(b.add(rough(pw/n*1.02,.09,(pd-.1)/2.4*1.15,.02,i*3+j),b.v(rc,.15),{p:[(i+.5-n/2)*pw/n,3.06-j*.19,D/2+.2+j*(pd-.1)/2.4],r:[.19,0,0]}),0)}
  b.top=top+rh;return b}
 /* a thin line from a to c, six triangles */
 export function cord(b,a,c,r,col){V.set(c[0]-a[0],c[1]-a[1],c[2]-a[2]);const l=V.length();Q.setFromUnitVectors(UP,V.divideScalar(l));const g=part(new THREE.CylinderGeometry(r,r,l,3,1,true),col);g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3((a[0]+c[0])/2,(a[1]+c[1])/2,(a[2]+c[2])/2),Q,new THREE.Vector3(1,1,1)));b.d.push(g);return g}

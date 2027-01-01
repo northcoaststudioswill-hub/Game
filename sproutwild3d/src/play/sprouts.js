@@ -1,5 +1,5 @@
 /* SPROUTS: the squad that follows you, and everything you throw them at.
-   s.state: follow | hand | fly | stick | fall | idle | work | back | dazed | play. A sprout is never deleted: whatever happens it comes back.
+   s.state: follow | hand | fly | stick | fall | idle | work | back | dazed | play | lug (carrying what a buddy got: gather.js). A sprout is never deleted: whatever happens it comes back.
    take(type,n) -> how many really left the squad (they run home to the Lantern's soil)    out [{i,n,t}], send(i) -> '' or why not: expeditions (sprouts-out.js)
    games(on) lets them play about while you stand still (sprouts-play.js)    hat(sprout,k) k 1..8 a colour of wool, true any, false none; worn until next morning
    workers: where the ones who live at Sunkeep are working (sprouts-home.js)    known() -> [6 x 0|1] the kinds he has had
@@ -52,7 +52,7 @@ export function createSprouts(G){
   const A=G.player.aim,on=(berry||!!item)&&A.ready&&G.playing;if(on&&!berryHand){berryHand=new THREE.Mesh(geo('berry'),MAT);berryHand.scale.setScalar(.62);berryHand.castShadow=true;G.scene.add(berryHand)}if(berryHand){berryHand.visible=on&&cool<=0;if(on){berryHand.geometry=item?thing(item.name):geo('berry');palm(v);berryHand.position.copy(v);berryHand.rotation.y+=dt*2}}}
  /* the middle of Will's real right hand, wherever the pose has put it */
  function palm(out){const h=G.player.model.hand;if(!h)return G.player.aim.hand(out);h.updateWorldMatrix(true,false);return out.setFromMatrixPosition(h.matrixWorld)}
- function whistle(){const p=G.player.pos,here=!moving&&list.every(s=>(s.state==='follow'||s.state==='hand'||s.state==='play')&&dist2(s.pos,p)<6);if(here&&crew.called())return;fx('ring',p,{color:'#fff6b0',r:9,t:.6});snd('whistle',p);for(const s of list){if(s.state==='follow'||s.state==='hand'||s.state==='fly'||s.state==='back')continue;if(s.state==='stick'||s.state==='fall'){s.recall=1;if(s.state==='stick'){free(s);toss(s,3,0,0)}continue}wake(s)}G.emit('whistle')}
+ function whistle(){const p=G.player.pos,here=!moving&&list.every(s=>(s.state==='follow'||s.state==='hand'||s.state==='play')&&dist2(s.pos,p)<6);if(here&&crew.called())return;fx('ring',p,{color:'#fff6b0',r:9,t:.6});snd('whistle',p);for(const s of list){if(s.state==='follow'||s.state==='hand'||s.state==='fly'||s.state==='back'||s.state==='lug')continue;if(s.state==='stick'||s.state==='fall'){s.recall=1;if(s.state==='stick'){free(s);toss(s,3,0,0)}continue}wake(s)}G.emit('whistle')}
  const wake=s=>{if(s.state==='play')games.drop(s);free(s);s.flip=0;s.hug=null;s.model.setTuck(false);s.model.setGlow(0);s.model.root.rotation.x=s.model.root.rotation.z=0;s.state='back';s.t=0};
  /* knocked silly for a while. The battle side calls these */
  function daze(s,t=5){if(s.state==='dazed'||s.state==='hand')return;if(s.state==='play')games.drop(s);free(s);s.state='dazed';s.t=t;s.vel.set(0,0,0);s.air=true;s.vy=Math.max(s.vy,2.5);fx('burst','star',s.pos,{n:5});snd('daze',s.pos)}
@@ -97,12 +97,12 @@ export function createSprouts(G){
  function carry(s,k,n){s.item=k;s.itemN=n;hold(s,k);s.model.play('carry');s.state='back';s.t=0;s.target=null}
  function deliver(s){const k=s.item,n=s.itemN;s.item=null;hold(s);if(n>0){G.save.give(k,n);v.copy(G.player.pos);v.y+=1.8;fx('number',v,'+'+n+' '+k,TYPES[s.type].l);snd('pick',s.pos)}s.model.play('cheer')}
  /* flora has already paid us. What walks home on a sprout's head is the show, plus the extra a PEB or a LUCKY brings */
- function take(s,got){const k=got.k;if(!k)return wake(s);let n=0;if(s.type===1)n=got.n||1;if(s.type===5){n=1;if(R()<.35)G.save.give('petal',2)}carry(s,k,n);for(const o of list)if(o!==s&&o.state==='work'&&o.target===s.was){if(o.type===1||o.type===5)carry(o,k,1);else if(R()<.6)carry(o,k,0);else wake(o)}}
+ function take(s,got){const k=got.k;if(!k)return wake(s);let n=0;if(s.type===1)n=got.n||1;if(s.type===5){n=1;if(R()<.35)G.save.give('petal',2)}carry(s,k,n);for(const o of list)if(o!==s&&o.state==='work'&&o.target===s.was){if((o.type===1||o.type===5)&&!got.less)carry(o,k,1);else if(R()<.6)carry(o,k,0);else wake(o)}}
  function work(s,dt){const n=s.target,mk=n&&n.mark;if(mk&&(n.gone||n.on===false)){wake(s);s.model.play('cheer');s.vy=3;s.air=true;return}if(!n||n.alive===false||s.waste>3&&!mk)return wake(s);const r=n.gate?1.9:mk?(n.r||.6)+.35:n.kind==='tree'?.95:n.kind==='rock'||n.kind==='ore'?1.15:.8;u.set(n.pos.x+Math.sin(s.wa)*r,0,n.pos.z+Math.cos(s.wa)*r);if(mk&&n.at)n.at(s,u);const x=u.x,z=u.z,d=Math.hypot(x-s.pos.x,z-s.pos.z);
   s.waste=(s.waste||0)+(d>.5?dt*.6:0);if(d>.35){step(s,x,z,d>3?7:4,dt,true);if(d>1.2)return}else{s.vel.x*=.8;s.vel.z*=.8;fall(s,dt)}s.yaw+=angDiff(s.yaw,mk?Math.atan2(n.pos.x-s.pos.x,n.pos.z-s.pos.z):s.wa+Math.PI)*Math.min(1,dt*10);if((s.t-=dt)>0)return;s.t=s.type===3?.42:.62;s.vy=2.6;s.air=true;s.model.play('attack');
   if(mk){if(n.swing)n.swing(s);return}
   if(n.gate){if(!garden.hitGate(n,s)){if(++s.swing>1){toss(s,3.5,Math.sin(s.wa)*3,Math.cos(s.wa)*3);s.target=null}}else if(!n.alive)for(const o of list)if(o.state==='work'&&o.target===n){wake(o);o.model.play('cheer')}return}
-  const got=G.flora.hitNode(n,((DMG[s.type]||{})[n.kind]||1)*(s.stage===2?1.3:1),s);if(got&&typeof got==='object'){s.was=n;return take(s,got)}if(++s.swing>11)wake(s)}
+  const got=G.gather.sprout(n,((DMG[s.type]||{})[n.kind]||1)*(s.stage===2?1.3:1),s);if(got&&typeof got==='object'){s.was=n;return take(s,got)}if(++s.swing>G.gather.tries(n))wake(s)}
 
  /* ---- getting about ---- */
  function fall(s,dt){const g=G.world.groundAt(s.pos.x,s.pos.z,s.pos.y+.7);let y=g;if(s.wet&&s.wl!==null)y=Math.max(y,s.wl-(s.type===2?.16:.02));if(s.ride)y=s.ride.pos.y+.42;
@@ -147,7 +147,7 @@ export function createSprouts(G){
 
  /* ---- every frame ---- */
  const LEAF=(()=>{const g=merge([part(new THREE.CircleGeometry(.36,9),'#58b048',{r:[-Math.PI/2,0,0],s:[1.25,1,1]}),part(new THREE.TorusGeometry(.36,.035,4,12),'#88d060',{r:[Math.PI/2,0,0],s:[1.25,1,1]})]),m=new THREE.InstancedMesh(g,MAT,40);m.count=0;m.frustumCulled=false;G.scene.add(m);return m})(),M4=new THREE.Matrix4(),QQ=new THREE.Quaternion(),UP=new THREE.Vector3(0,1,0),ONE=new THREE.Vector3(1,1,1);
- function one(s,dt){const mode=s.state;if(mode!=='stick'&&mode!=='fly'&&mode!=='hand')wetness(s);else if(s.ride)unride(s);
+ function one(s,dt){const mode=s.state;if(mode==='lug')return;/* it has something of play/gather.js on its head, and that moves it */if(mode!=='stick'&&mode!=='fly'&&mode!=='hand')wetness(s);else if(s.ride)unride(s);
   switch(mode){case'follow':case'back':follow(s,dt);break;
    case'hand':{const P=G.player;if(!P.aim||!P.aim.ready){s.state='follow';s.air=true;s.vy=1;s.handT=0;s.model.root.rotation.x=s.model.root.rotation.z=0;s.model.play(null);break}
     /* it hops up into his real hand and cannot keep still there */

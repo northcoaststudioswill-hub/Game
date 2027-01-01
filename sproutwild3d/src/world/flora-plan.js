@@ -1,6 +1,6 @@
 /* Where everything grows: pure functions of the seed and the land, no three.js, so it can be tested in node.
    planNodes() -> trees, rocks, bushes, reeds, ore (all eager). planPatches() -> tall grass. planUnder(i,j) -> small plants of one 25 m cell (made when needed). */
-import {heightAt,waterAt,regionAt,roadDist,riverAt,noise,PADS,RIVER,LAKES,ROADS,REGIONS,SEA} from '../core/height.js';import {GUARDIANS,BOTTIE,POSTS,SPOTS} from '../core/data.js';
+import {heightAt,waterAt,regionAt,roadDist,riverAt,noise,PADS,RIVER,LAKES,ROADS,REGIONS,SEA} from '../core/height.js';import {GUARDIANS,BOTTIE,POSTS,SPOTS} from '../core/data.js';import {GIANTS} from './flora-big.js';
 export const CELL=25,HALF=20,SEED=3000;
 export const rand=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const mixSeed=(a,b,c)=>Math.imul(a+7919|0,374761393)^Math.imul(b+104729|0,668265263)^Math.imul(c|0,1274126177);
@@ -54,14 +54,16 @@ export function planNodes(patches){const N=[],G=6,n=Math.floor(948/G),bin=new Ma
  const inPatch=(x,z)=>{const a=pb.get(bk(x,z));if(a)for(const p of a)if(patchAt(p,x,z)>.05)return true;return false};
  const leafTint=(r,id)=>{const v=.88+r()*.24,w=(r()-.5)*.24;return id==='WASTES'||id==='GLOOM'?[v+w*.4,v,v-w*.3]:[v+w,v+.02,v-Math.abs(w)*.5]};
  const rockTint=(r,id)=>{const v=.9+r()*.2;return ROCKT[id].map(q=>q*v)},bushTint=(r,id)=>{const v=.92+r()*.16;return BUSHT[id].map(q=>q*v)};
- /* the few trees at the edge of Sunkeep */
- {const r=rand(SEED+1);for(const a of[.55,1.02,2.05,2.6,3.5,3.95,4.45,5.15,5.8]){const d=42.5+r()*3,x=Math.cos(a)*d,z=-40+Math.sin(a)*d;const s=.9+r()*.25,y=r()*6.28,t=leafTint(r,'BASE');if(roadDist(x,z)>6&&waterAt(x,z)===null)put('tree','fruit',x,z,s,y,t,'BASE',2.6)}}
+ /* the ten big ones first: everything else keeps away from them (flora-big.js) */
+ GIANTS.forEach((g,i)=>{put(g.kind,g.shape,g.x,g.z,g.s,g.yaw,g.tint,regionSoft(g.x,g.z),8.5);N[N.length-1].big=i+1});
+ /* the few trees at the edge of Sunkeep, outside its wall (that stands at 43.5) */
+ {const r=rand(SEED+1);for(const a of[.55,1.02,2.05,2.6,3.5,3.95,4.45,5.15,5.8]){const d=46.3+r()*3,x=Math.cos(a)*d,z=-40+Math.sin(a)*d;const s=.9+r()*.25,y=r()*6.28,t=leafTint(r,'BASE');if(roadDist(x,z)>6&&waterAt(x,z)===null)put('tree','fruit',x,z,s,y,t,'BASE',2.6)}}
  for(let i=0;i<n;i++)for(let j=0;j<n;j++){const r=rand(mixSeed(i,j,SEED)),x=-474+(i+.08+r()*.84)*G,z=-474+(j+.08+r()*.84)*G,u=r(),v=r(),s=r(),yaw=r()*6.283;if(x<-430)continue;const id=regionSoft(x,z),D=R[id],g=sm(.38,.66,noise(x*.024+9,z*.024)*.75+noise(x*.075,z*.075+3)*.25);
   let pT=D.den[0]+(D.den[1]-D.den[0])*g,q=pT;const h=heightAt(x,z);if(id==='PEAK')q=pT*=1-sm(88,112,h)*.92;if(id==='SHORE'&&h<1.2)q=pT*=.15;
   /* the outer mountains: trees thin out with height */
   const edge=Math.max(Math.abs(x),Math.abs(z));if(edge>430)q=pT*=.5;
   const p=inPatch(x,z);
-  if(u<q){if(p&&v<.8||openSky(x,z))continue;const T=pick(D.tree,v),big=T[0]==='oak'?1.6:T[0]==='sapling'||T[0]==='firlet'?.4:1,sc=T[2]+(T[3]-T[2])*s,road=T[0]==='oak'?6.5:5;if(clear(x,z,{road,pad:1.5,slope:id==='PEAK'||edge>400?1.25:.8,spot:2,dry:id==='SHORE'?.8:.5}))put('tree',T[0],x,z,sc,yaw,leafTint(r,id),id,1.5+big*.9);continue}
+  if(u<q){if(p&&v<.8||openSky(x,z))continue;const T=pick(D.tree,v),big=T[0]==='oak'?1.6:T[0]==='sapling'||T[0]==='firlet'?.4:1,sc=T[2]+(T[3]-T[2])*s,road=T[0]==='oak'?6.5:5;if(clear(x,z,{road,pad:1.5,slope:id==='PEAK'||edge>400?1.25:.8,spot:2,dry:id==='SHORE'?.8:.5})){/* one in five is a young one, nearly one in two round Sunkeep: sprouts can do those */const kid=T[0]==='sapling'||T[0]==='firlet',young=kid||(yaw*97.3)%1<(id==='BASE'?.45:.2);if(put('tree',T[0],x,z,young&&!kid?sc*.56:sc,yaw,leafTint(r,id),id,1.5+big*.9)&&young)N[N.length-1].young=1}continue}
   if(u<(q+=D.rock)){if(!p&&clear(x,z,{road:5,pad:1.5,slope:1.1,dry:.2}))put('rock',id==='PEAK'||id==='WASTES'||id==='SHORE'||id==='GLOOM'?(v<.7?'rockC':'rockB'):v<.55?'rockA':'rockB',x,z,.65+s*s*1.1,yaw,rockTint(r,id),id,1.6);continue}
   if(u<(q+=D.ore)){if(!p&&clear(x,z,{road:5,pad:1.5,slope:1.2,dry:.2}))put('ore','ore',x,z,.95+s*.4,yaw,id==='WASTES'?[1.15,.85,.75]:id==='PEAK'?[1.05,1.1,1.2]:[1,1,1],id,1.6);continue}
   if(u<(q+=D.bush)){if(clear(x,z,{road:4.8,pad:1,slope:.8,dry:.2}))put('bush','bush',x,z,.95+s*.45,yaw,bushTint(r,id),id,1.3);continue}
@@ -94,7 +96,7 @@ const U={
  SNOW:[['snowrock',.24,.12,.7,1.4],['pebbles',.12,.12,.9,1.4]]};
 /* lawns: the ground between the houses of the town, and Sunkeep's west and north until you build there (half as many). Houses, streets, beds and buildings keep theirs clear (clearArea).
    TREAD: the paving in town-models.js that has no clearing of its own: half width, then its points */
-const TREAD=[[1.7,-197,99.5,-206.4,97.6],[1.5,-174.6,104.6,-167.5,107],[1.6,-175.4,97.6,-162,95],[2.2,-185,84.6,-193,77],[2.7,-184.5,85.2,-185.4,92],[.9,-184.6,78.4,-185.6,82.2],[.9,-173.4,76.6,-172.6,82],[.9,-162.3,77,-162,81.4],[.9,-151.2,77.4,-151,80.6],[.9,-176.6,118.4,-178.2,114.6,-180.4,111.6],[.9,-190.6,119.6,-190.4,113],[.9,-201.3,113.6,-201.4,108.6,-198,105]];
+const TREAD=[[1.7,-197,99.5,-206.4,97.6],[1.5,-174.6,104.6,-167.5,107],[1.6,-175.4,97.6,-162,95],[2.2,-185,84.6,-193,77],[2.7,-184.5,85.2,-185.4,92],[.9,-184.6,78.4,-184.55,82.1],[.9,-173.4,76.6,-172.6,82],[.9,-162.3,77,-162,81.4],[.9,-151.2,77.4,-151,80.6],[.9,-176.6,118.4,-178.2,114.6,-180.4,111.6],[.9,-190.6,119.6,-190.4,113],[.9,-201.3,113.6,-201.4,108.6,-198,105]];
 const trodden=(x,z)=>TREAD.some(L=>{for(let i=3;i<L.length;i+=2){const a=L[i-2],b=L[i-1],dx=L[i]-a,dz=L[i+1]-b,t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)));if(Math.hypot(x-a-dx*t,z-b-dz*t)<L[0]+.25)return true}return false});
 const lawnAt=(x,z,id,k)=>{if(id==='TOWN')return Math.hypot(x+185,z-85)<40.2&&!trodden(x,z);if(id!=='BASE')return false;const d=Math.hypot(x,z+40);return d<38.5&&(x<-9||z<-66)&&(k*7.31)%1<.5};
 const FLOWERY=new Set(['daisy','poppy','bell','pinkies','emberflower','duskbloom','alpine','sealily']);

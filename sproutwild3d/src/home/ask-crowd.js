@@ -8,7 +8,7 @@ const FRONT=[0,1,2].map(i=>({p:at(-.45+(i-1)*1.05,4.5+(i===1?.25:0)),yaw:C[2]+Ma
 const sits=(K,h,i,room)=>{const c=FRONT[i],y=K.floor(c.p[0],c.p[1])+SEAT;let t=Math.random(),n=0;h.pos.set(c.p[0]+sin(c.yaw)*.02,y,c.p[1]+cos(c.yaw)*.02);h.yaw=c.yaw;const T=h.type;if(T===1)h.model.play(null);
  h.after=(dt,r)=>{t+=dt;let up=0,rx=0,rz=0;
   if(T===3){up=Math.abs(sin(t*9))*.22;h.yaw=c.yaw+sin(t*3.1)*1.5;rz=sin(t*21)*.12;if((n-=dt)<0){n=.5+Math.random();K.fx('burst','spark',h.pos.clone().setY(y+.3),{n:2,size:.4,color:'#fff27a'})}}
-  else if(T===1){rx=.16;rz=.42+sin(t*1.1)*.05;if((n-=dt)<0){n=1.9;K.fx('number',h.pos.clone().setY(y+.75),'z','#cfe0ff',.7)}}
+  else if(T===1){up=.07;rx=.16;rz=.42+sin(t*1.1)*.05;if((n-=dt)<0){n=1.9;K.fx('number',h.pos.clone().setY(y+.75),'z','#cfe0ff',.7)}}
   else if(T===2){rz=sin(t*.9)*.06;if((n-=dt)<0){n=2.4;K.fx('burst','water',h.pos.clone().setY(y),{n:3,size:.4})}}
   else if(T===4){rz=sin(t*.8)*.09;if((n-=dt)<0){n=3.5+Math.random()*3;up=.1;K.fx('burst','leaf',h.pos.clone().setY(y+.45),{n:6,size:.6});K.snd('cough',h.pos,{vol:.35,rate:2})}}
   else if(T===5){if((n-=dt)<0){n=2.6+Math.random()*2.5;room.clap(h)}}else{rz=sin(t*1.3+i)*.05;if((n-=dt)<0){n=2+Math.random()*2;h.model.play('cheer')}}

@@ -10,7 +10,7 @@
         look   (stage,k) is called at the start with (5,1): answer a Bag or a list of pieces round 0,0 and it grows out of them; answer nothing and draw it yourself, look is called again as it goes on
      of(ref) -> the site    first(ref) to the front    give(ref) -> how much of Will's pocket went into it    back(ref) everything goes to the pile, the site is gone
      go(ref,on) for crew 'flow': they are here and at it. If they never come the sum does it after one game day      why(ref) -> what it waits for, in words, or ''
-     sites [] in the order they are served; six at once, the seventh waits as chalk      today() -> [{ref,name,left,need,stage}]      text(site) -> '3 of 8 stones, 0 of 4 logs'
+     sites [] in the order they are served; six at once (those that wait for ingots or petals do not count), the next one waits as chalk      today() -> [{ref,name,left,need,stage}]      text(site) -> '3 of 8 stones, 0 of 4 logs'
    Events: site{ref} · siteDone{ref,k}. Saved: home.queue, the order. */
 import {THREE,clamp} from '../core/kit.js';import {sp,BUILDS} from '../core/data.js';import {createLook} from './works-look.js';
 export const ATONCE=6,DAY=840,FROMPILE=.3,FROMWILD=.06,REACH=100,GROWS=90;
@@ -30,7 +30,7 @@ export function createWorks(G,H){
  /* what lies ready beside the buildings counts as a pile of its own */
  const heap=k=>H.list.find(r=>!r.con&&(r.b.store||0)>=1&&(BUILDS.find(q=>q.k===r.b.k)||{}).yields===k);
  W.store=pile.add;
- let wildT=0,wild={};const nodes=k=>{const kind=KIND[k];if(!kind||!G.flora.nodes)return[];if(G.time>wildT){wildT=G.time+6;wild={}}return wild[k]||(wild[k]=G.flora.nodes.filter(n=>n.kind===kind&&!n.hidden&&fromHome(n.pos)<REACH))};
+ let wildT=0,wild={};const nodes=k=>{const kind=KIND[k];if(!kind||!G.flora.nodes)return[];if(G.time>wildT){wildT=G.time+6;wild={}}return wild[k]||(wild[k]=G.flora.nodes.filter(n=>n.kind===kind&&!n.big&&!n.hidden&&fromHome(n.pos)<REACH))};
  const spare=k=>{const L=nodes(k);let a=0;for(const n of L)if(n.alive&&!n.hidden)a++;return a-Math.ceil(L.length/3)};
  const nodeFor=(c,k)=>{if(spare(k)<=0)return null;const p=G.player.pos;let b=null,bd=1e9;for(const n of nodes(k)){if(!n.alive||n.hidden||Math.hypot(n.pos.x-p.x,n.pos.z-p.z)<8||sites.some(o=>o!==c&&o.node&&o.node.n===n))continue;const q=Math.hypot(n.pos.x-c.x,n.pos.z-c.z)+/* and not far from the last one: whoever fells it has short legs */(c.last?.6*Math.hypot(n.pos.x-c.last.x,n.pos.z-c.last.z):0);if(q<bd){bd=q;b=n}}return b};
  /* ---- who there is: worked out every second, from the save and not from what is drawn ---- */
@@ -55,7 +55,8 @@ export function createWorks(G,H){
   /* things that are no building have no mark of their own to throw at (buildings: sprouts-work.js) */
   if(!c.r&&G.sprouts&&G.sprouts.mark&&c.crew==='home')c.off.push(G.sprouts.mark({pos:c.pos,r:Math.max(...f)*.5,h:Math.min(3,c.h),when:()=>c.alive,things:false,hit:s=>{s.job=c;return'work'}}));
   const Q=d().home.queue||(d().home.queue=[]);if(!Q.includes(c.ref))Q.push(c.ref);sites.push(c);sort();look.changed();if(old1&&goneAt===G.time&&gone>0)late.push(c);G.emit('site',{ref:c.ref});if(o.wait&&(c.going||!c.chalk&&!sum(st.need))){c.going=true;if(o.start)o.start(c)}return c.ref}
- const sort=()=>{const Q=d().home.queue||[];sites.sort((a,b)=>Q.indexOf(a.ref)-Q.indexOf(b.ref));sites.forEach((c,i)=>{c.chalk=i>=ATONCE})};
+ /* six at once. One that waits for something nobody can fetch here (ingots, petals) keeps its pegs but not its place: the next one in line may start. What has been begun is not wiped off the grass again */
+ const jam=c=>!!lacks(c)&&!(c.going&&c.k01<c.have-1e-6),sort=again=>{const Q=d().home.queue||[];sites.sort((a,b)=>Q.indexOf(a.ref)-Q.indexOf(b.ref));let n=0,all=0,ch=false;for(const c of sites){if(again)c.open=false;const no=!(n<ATONCE&&all<ATONCE+4||c.open&&c.k01>.01);if(!no){c.open=true;all++;if(!jam(c))n++}if(c.chalk!==no){c.chalk=no;ch=true}}return ch};
  const mine=(c,o)=>o===c||!!o&&(o.site===c||o.src&&o.src.site===c);
  function ring(c,k){if(!c.ring){const X=c.f[0]/2+.35,Z=c.f[1]/2+.35,L=[[X*.35,Z],[-X*.4,Z],[X,Z*.35],[-X,Z*.3],[X*.85,Z],[-X*.85,Z],[X*.3,-Z],[-X*.4,-Z],[X,-Z*.5],[-X,-Z*.5]].map(([a,b])=>{const s=Math.sin(c.yaw),n=Math.cos(c.yaw);return[c.x+a*n+b*s,c.z-a*s+b*n]}),ok=L.filter(q=>!G.world.free||G.world.free(q[0],q[1],.2));c.ring=ok.length?ok:[L[0]]}return c.ring[k%c.ring.length]}
  function drop(c){c.alive=false;for(const f of c.off)f&&f();c.off.length=0;const i=sites.indexOf(c);if(i>=0)sites.splice(i,1);const Q=d().home.queue,j=Q?Q.indexOf(c.ref):-1;if(j>=0)Q.splice(j,1);sort();look.gone(c);look.changed()}
@@ -78,7 +79,7 @@ export function createWorks(G,H){
   return moved||jobs.length>0}
  const source=(c,k,live)=>{if(pile.n(k)>=1)return'pile';if(heap(k))return'heap';if(!KIND[k])return null;if(!live)return budget[k]>=1?'wild':null;/* one tree or rock at a time */if(c.node&&c.node.k!==k&&c.need[c.node.k]&&c.node.n.alive)return null;if(c.node&&c.node.k===k&&c.node.n.alive&&!c.node.n.hidden&&spare(k)>=0)return'wild';const n=nodeFor(c,k);if(n){c.node={k,n};return'wild'}return null};
  const lack=(c,k,n)=>{const m=Math.min(n,c.need[k]||0);if(m>0){c.need[k]-=m;c.got[k]=(c.got[k]||0)+m;if(!c.need[k])delete c.need[k]}return m};
- function bring(c,k,s,n,f,live){const wildly=s==='wild',R=n*(wildly?FROMWILD*(HARD[k]&&!C.strong?1/3:1):FROMPILE);c.acc[k]=(c.acc[k]||0)+R*f;let did=false;
+ function bring(c,k,s,n,f,live){const wildly=s==='wild',R=n*(wildly?FROMWILD*(HARD[k]&&!C.strong?1/2:1):FROMPILE);c.acc[k]=(c.acc[k]||0)+R*f;let did=false;
   if(wildly&&live){c.node.p=c.acc[k]/AVG[k];if(c.acc[k]>=AVG[k]){c.acc[k]-=AVG[k];const n1=c.node.n,q=G.flora.hitNode(n1,9,{crew:1,pos:c.pos});c.node=null;c.last=n1.pos;if(q){const m=Math.min(q.n,c.need[k]||0);hand(c,k,q.n);look.fell(c,k,m,n1)};did=true}return did}
   while(c.acc[k]>=1&&c.need[k]){if(wildly){if(budget[k]<1)break;budget[k]--;W.book.taken++}else if(s==='pile'){if(pile.take(k,1)<1)break;W.book.taken++}else{const r=heap(k);if(!r)break;r.b.store-=1;W.book.taken++}c.acc[k]-=1;lack(c,k,1);W.book.built++;did=true}if(c.acc[k]>=1)c.acc[k]=.99;return did}
  /* a whole tree at once: this site first, then whoever else wants some, the rest goes to the pile */
@@ -93,7 +94,7 @@ export function createWorks(G,H){
  const pocket=c=>{for(const k in c.need){const n=Math.min(c.need[k],Math.floor(res()[k]||0));if(n>0)return[k,n]}return null};
  W.give=ref=>{const c=W.of(ref);if(!c)return 0;let all=0,q;while((q=pocket(c))){res()[q[0]]-=q[1];G.emit('spend',{[q[0]]:q[1]});lack(c,q[0],q[1]);all+=q[1];if(G.fx.number)G.fx.number(v.set(c.front.x,c.y+1.7+all*.02,c.front.z),'+'+q[1]+' '+unit(q[0],q[1]),'#ffe9a0')}
   if(all){W.book.taken+=all;W.book.built+=all;look.landed(c);G.audio.play('place',{pos:c.front});if(G.player.model.play)G.player.model.play('build')}return all};
- W.first=ref=>{const Q=d().home.queue,i=Q?Q.indexOf(ref):-1;if(i<0)return false;Q.splice(i,1);Q.unshift(ref);sort();look.changed();return true};
+ W.first=ref=>{const Q=d().home.queue,i=Q?Q.indexOf(ref):-1;if(i<0)return false;Q.splice(i,1);Q.unshift(ref);sort(true);look.changed();return true};
  W.back=(ref,quiet)=>{const c=W.of(ref);if(!c)return false;const got={...c.got};drop(c);for(const k of['con','T','need','got','w'])delete c.st[k];for(const k in got){W.book.back+=got[k];pile.add(k,got[k])}if(c.o.undo)c.o.undo(quiet);if(!quiet){if(G.fx.burst)G.fx.burst('dust',v.set(c.x,c.y+.6,c.z),{n:20});G.audio.play('break',{pos:c.pos})}G.save.write();return true};
  W.go=(ref,on=true)=>{const c=W.of(ref);if(c)c.here=!!on;return!!c};
  W.of=ref=>sites.find(c=>c.ref===ref)||null;W.add=add;
@@ -102,7 +103,7 @@ export function createWorks(G,H){
  const brief=c=>c.chalk?'waits its turn':sum(c.need)?W.text(c):clock(c.left_s);
  /* what it waits for. All of these are ours */
  const SAY={wood:'Wood. The trees round here are all down. They grow back.',stone:'Stone. There are six rocks round here and we ate them. They grow back.',berry:'Berries. The bushes are bare. Give them a minute.',fiber:'Fiber. The reeds are all cut. Give them a minute.',
-  ore:'Ore. There is none near here. Dig for it, or send EMBER.',petal:'Petals. They do not grow on trees here. Pip has them, and Pip wants berries.',heart:'Hearts. You cannot fetch those. You have to be nice to somebody.'};
+  ore:'Ingots. The kiln is out of ore, and none grows here. Dig some up, or send EMBER.',petal:'Petals. They do not grow on trees here. Pip has them, and Pip wants berries.',heart:'Hearts. You cannot fetch those. You have to be nice to somebody.'};
  const lacks=c=>{for(const k in c.need)if(pile.n(k)<1&&!heap(k)&&!(KIND[k]&&(c.node&&c.node.k===k||spare(k)>0)))return k;return''};
  /* nothing comes and nothing can be built until something does */
  W.stuck=c=>!c.chalk&&!!lacks(c)&&!(c.going&&c.k01<c.have-1e-6);
@@ -112,13 +113,13 @@ export function createWorks(G,H){
  async function use(c){if(pocket(c)){W.give(c.ref);return}const L=W.options(c.ref),w=W.why(c),t=sum(c.need)?W.text(c)+'.'+(w?' '+w:' The crew is getting it.'):c.crew==='flow'&&!c.here?'Everything is here except the plumbers.':clock(c.left_s)+' to go.',i=await G.ui.choice(c.name+': '+t,[...L.map(q=>q[0]),'Leave']);if(L[i]&&c.alive)L[i][1]()}
  W.today=()=>sites.map(c=>({ref:c.ref,name:c.name,left:Math.ceil(c.left_s),need:{...c.need},stage:c.stage}));
  /* ---- every frame ---- */
- let tick=0,ends=[],endT=0;
- function tell(c){/* it says early what it cannot get, once for each thing, while you are there */const k=lacks(c);if(!k||c.told[k]||c.chalk||KIND[k]||toWill(c)>40||!G.playing)return;c.told[k]=1;const w=W.why(c);if(w)G.ui.toast(c.name+': '+w,{icon:c.k||k})}
+ const saidT={};let tick=0,ends=[],endT=0;
+ function tell(c){/* it says early what it cannot get, once for each thing, while you are there */const k=lacks(c);if(!k||c.told[k]||c.chalk||KIND[k]||toWill(c)>40||!G.playing)return;c.told[k]=1;/* six things that wait for the same ingots are one word, not six */if(G.time<(saidT[k]||0))return;saidT[k]=G.time+300;const w=W.why(c);if(w)G.ui.toast(c.name+': '+w,{icon:c.k||k})}
  const kilnFirst=()=>{/* something waits for ingots and the kiln is on the list: the kiln goes first by itself */const k=sites.find(c=>c.k==='kiln'&&!c.up);if(k&&!H.has('kiln')&&sites.indexOf(k)>0&&sites.some(c=>c.need.ingot)&&sites.indexOf(k)>sites.findIndex(c=>c.need.ingot)){W.first(k.ref)}};
  function hands(dt){for(const c of sites){const n=Math.round(c.H);if(n!==c.hands){c.hands=n;if(c.r)G.emit('hands',{i:c.i,n})}/* the first cottage: somebody of the squad walks over by himself in the end */c.idle=c.squad?0:c.idle+dt;c.wants=!!c.o.base&&!c.squad&&c.idle>20&&toWill(c)<25;if(c.wants&&G.time>(c.asked||0)){c.asked=G.time+2.5;const w=G.sprouts.work;if(w&&w.help)w.help(c)}}}
  W.done=t=>{ends.push(t);endT=2.5};
- W.update=dt=>{const m=G.mode;if(m==='title')return;if(late.length)after();if(m!=='menu'){if((tick+=dt)>=.1){const t=Math.min(tick,.5);tick=0;step(t,t,true);hands(t)}if((W.slow=(W.slow||0)-dt)<=0){W.slow=1;kilnFirst();for(const c of sites)tell(c)}
-   if(ends.length&&G.playing&&!(G.story&&G.story.busy)&&!G.player.frozen&&(endT-=dt)<=0){G.ui.toast('While you were out: '+(ends.length>1?ends.slice(0,-1).join(', ')+' and '+ends[ends.length-1]:ends[0])+' got finished.',{icon:'check'});ends=[]}}
+ W.update=dt=>{const m=G.mode;if(m==='title')return;if(late.length)after();if(m!=='menu'){if((tick+=dt)>=.1){const t=Math.min(tick,.5);tick=0;step(t,t,true);hands(t)}if((W.slow=(W.slow||0)-dt)<=0){W.slow=1;kilnFirst();if(sites.length>ATONCE&&sort())look.changed();for(const c of sites)tell(c)}
+   if(ends.length&&G.playing&&!(G.story&&G.story.busy)&&!G.player.frozen&&(endT-=dt)<=0){G.ui.toast('While you were out: '+(L=>L.length>1?L.slice(0,-1).join(', ')+' and '+L[L.length-1]:L[0])([...new Set(ends)].map(t=>{const n=ends.filter(q=>q===t).length;return n>1?t.replace(/^the /,['','','two ','three ','four ','five '][n]||n+' ')+'S':t}))+' got finished.',{icon:'check'});ends=[]}}
   look.update(dt)};
- W.clear=()=>{gone=0;late.length=0;while(sites.length){const c=sites.pop();c.alive=false;for(const f of c.off)f&&f();look.gone(c)}tick=0;ends=[];crewT=0;wildT=0;wild={};look.changed()};
+ W.clear=()=>{for(const k in saidT)delete saidT[k];gone=0;late.length=0;while(sites.length){const c=sites.pop();c.alive=false;for(const f of c.off)f&&f();look.gone(c)}tick=0;ends=[];crewT=0;wildT=0;wild={};look.changed()};
  W._step=step;W._crew=crew;W._spare=spare;const look=W.look=createLook(G,W,H,{pile,crew,toWill,mine});return W}

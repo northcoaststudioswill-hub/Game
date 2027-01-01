@@ -24,7 +24,7 @@ function measure(m){if(cache[m.id])return cache[m.id];const p=m.mesh.geometry.at
  const skin=q=>{let b=0,bv=1e9;for(let i=0;i<n;i++){const x=p.getX(i)-q[0],y=p.getY(i)-q[1],z=p.getZ(i)-q[2],d=x*x+y*y+z*z;if(d<bv){bv=d;b=i}}return b};
  const coil=S.bones.some(b=>b.name==='seg1');return cache[m.id]={head:skin(head),chin:skin(chin),back:skin(back),tail:skin(tail),long:coil?.95:z1-z0,top}}
 export function createStroke(G,C,A){const P=G.player,V=()=>new THREE.Vector3(),mid=V(),spot=V(),eye=V(),cam=V(),look=V(),q=V(),z4={head:V(),chin:V(),back:V(),tail:V()},scr={head:[0,0],chin:[0,0],back:[0,0],tail:[0,0]};
- const S={on:false,zone:null,warm:0,x:0,y:0};let t=0,still=0,calm=0,hush=0,offer=false,again=0,vw=0,vh=0,yaw0=0,pitch0=0,by=0,purr=0,moved=0,joyT=0,joyN=0,size=80,lean=0,gave=0,found=false,el=null,ring=null,tip=null,vis=0,warmV=0,wT=0,dist=3,idleT=0,name='';
+ const S={on:false,zone:null,warm:0,x:0,y:0,/* USE would stroke it now, if nothing else were asked */get offered(){return offer&&!S.on&&ready()}};let t=0,still=0,calm=0,hush=0,offer=false,again=0,vw=0,vh=0,yaw0=0,pitch0=0,by=0,purr=0,moved=0,joyT=0,joyN=0,size=80,lean=0,gave=0,found=false,el=null,ring=null,tip=null,vis=0,warmV=0,wT=0,dist=3,idleT=0,name='';
  const ui=()=>document.getElementById('ui'),nick=b=>b.nick||b.sp,cost=()=>{try{return G.home&&G.home.heartCost&&G.home.giveHearts?G.home.heartCost(A.data):0}catch(e){return 0}},can=()=>{const c=cost();return c>0&&G.save.can({heart:c})?c:0};
  const snd=(rate,vol)=>{const n=G.audio&&G.audio.names,own=n&&(Array.isArray(n)?n.includes('purr'):n.has?n.has('purr'):n.purr);try{G.audio.play(own?'purr':'pet',{pos:A.pos,vol:own?vol:vol*.6,rate})}catch(e){}};
  /* the prompt loses to everything else you could use. While stroking it is ours: hearts, or done */
@@ -81,4 +81,4 @@ export function createStroke(G,C,A){const P=G.player,V=()=>new THREE.Vector3(),m
  G.on('grown',b=>{const F=G.save.d.fav;if(F)for(const k in EVO)if(EVO[k]===b.sp&&F[k]&&!F[b.sp])F[b.sp]=F[k]});
  return S}
 const WAIT=3,ASKS={first:1,bond:1};/* steps of the story whose goal names another button */
-const BTN=['throw','jump','dodge','sneak','m1','m2','m3','m4','swap','whistle','menu','map'],WARM=['#cfd6e2','#dcd6cf','#ecd3a4','#ffcf6a','#ffb24a','#ff8fb4'];
+const BTN=['throw','jump','dodge','sneak','m1','m2','m3','m4','swap','whistle','trick','menu','map'],WARM=['#cfd6e2','#dcd6cf','#ecd3a4','#ffcf6a','#ffb24a','#ff8fb4'];

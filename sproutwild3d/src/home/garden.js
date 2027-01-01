@@ -42,7 +42,8 @@ export function createGarden(G,H){const Y=G.yard,F=G.flora,D=Y.draw,W=G.world,P=
  function pick(p,quiet){const q=p.q,n=put(p,q.k,q.n,quiet);if(!n)return false;if(quiet){had(p);return true}p.felling=1;had(p);look.harvest(p,q.k,n);return true}
  /* what is left of it */const had=(p,cut)=>{const q=p.q;S.g[p.id]=0;S.tree[p.id]=q.shape==='fruit'&&!cut?2:1;p.pick=0;p.told=0;if(!p.felling)sync(p)};
  /* the picture is done with it (garden-look.js) */V.done=p=>{p.felling=0;sync(p)};let turns=0;
- function step(dt,h,quiet){const g=H.growers?H.growers():{dew:0,leaf:0},sp=(1+.04*g.dew)*(H.swim?H.swim():1),dark=h<5.5||h>=20,day=h>=LIGHT[0]&&h<LIGHT[1],L=hers();V.factors.speed=sp;V.factors.more=1+.04*g.leaf;turns=Math.min(4,turns+dt/1.5);
+ const power=()=>{const g=H.growers?H.growers():{dew:0,leaf:0};V.factors.more=1+.04*g.leaf;return V.factors.speed=(1+.04*g.dew)*(H.swim?H.swim():1)};
+ function step(dt,h,quiet){const sp=power(),dark=h<5.5||h>=20,day=h>=LIGHT[0]&&h<LIGHT[1],L=hers();turns=Math.min(4,turns+dt/1.5);
   for(const p of V.list){const q=p.q;if(q.f==='show')continue;const wet=G.water&&G.water.has&&G.water.has(p.ref),f=sp*(L.includes(p.ref)?1.1:1)*sprinkled(p);
    if(q.f==='glass'){/* by day; with water by night as well. What has no room stays inside, twenty at most */if(!dark||wet)S.g[p.id]=Math.min(20,(S.g[p.id]||0)+dt*f*HOUSE[0]/DAY*(wet?1.25:1));let n=0;while(S.g[p.id]>=1&&put(p,'berry',1,true)){S.g[p.id]-=1;n++}if(n&&!quiet)look.out(p,n);continue}
    S.g[p.id]=Math.min(1e6,(S.g[p.id]||0)+dt*f);if(q.dawn)continue;
@@ -50,10 +51,12 @@ export function createGarden(G,H){const Y=G.yard,F=G.flora,D=Y.draw,W=G.world,P=
    if(S.g[p.id]<need(p)){p.pick=0;continue}if(!p.told&&!quiet){p.told=1;look.ripe(p)}
    /* a moment while somebody walks over, then it is picked: by day, one after the other */p.pick+=dt;if(p.pick>=WAIT&&day&&turns>=1&&!p.felling&&pick(p,quiet))turns--}}
  /* every morning at six, once: 40 petals at most, however many beds there are */
- function dawn(quiet,again=1){let n=0;const L=[];for(let r=0;r<again;r++)for(const p of V.list){const q=p.q;let k=q.dawn&&S.g[p.id]>=(q.shape?q.first:240)?q.dawn:q.f==='glass'&&(S.g[p.id]>0||p.t.e)?HOUSE[1]:0;k=Math.min(k,PETALS*again-n);if(!k)continue;const m=put(p,'petal',Math.min(k,room('petal')),true);if(m){n+=k;L.push([p,m])}}
+ function dawn(quiet,again=1){power();let n=0;const L=[];for(let r=0;r<again;r++)for(const p of V.list){const q=p.q;let k=q.dawn&&S.g[p.id]>=(q.shape?q.first:240)?q.dawn:q.f==='glass'&&(S.g[p.id]>0||p.t.e)?HOUSE[1]:0;k=Math.min(k,PETALS*again-n);if(!k)continue;const m=put(p,'petal',Math.min(k,room('petal')),true);if(m){n+=k;L.push([p,m])}}
   for(const p of V.list){const q=p.q;if(q.f==='bed'&&!p.t.e&&S.g[p.id]>=240||q.f==='glass'&&!p.t.e){p.t.e=1;bloom=true}}if(!quiet&&L.length)look.morning(L);V.gave={day:G.sky.day,n};return n}
  const idx=(d,h)=>d-(h<6?1:0);
- V.pass=(sec,o={})=>{if(!(sec>0))return;count();if(vo!==o||!o){vo=o;vh=G.sky.hour;vday=G.sky.day}let left=sec;while(left>1e-6){const u=Math.min(5,left),was=vh;step(u,vh,true);vh+=o.hours!==undefined?u/26:u*(vh<5.5||vh>20?9.5/270:14.5/570);if(was<6&&vh>=6){dawn(true);if(!o.away)S.dawn=Math.max(S.dawn,idx(vday,6))}if(vh>=24){vh-=24;vday++;if(vh>=6){dawn(true);if(!o.away)S.dawn=Math.max(S.dawn,vday)}}left-=u}for(const p of V.list)sync(p)};
+ /* the hours the game was shut are reckoned up before the yard and I have read the save: mine follow in the next frame */let gone=0,goneAt=-1;const late=()=>{const t=gone;gone=0;if(t>0&&G.time-goneAt<9)pass(t,{away:true})};
+ V.pass=(sec,o={})=>{if(!(sec>0))return;if(o.away){if(goneAt!==G.time)gone=0;goneAt=G.time;gone+=sec;return}pass(sec,o)};
+ const pass=(sec,o)=>{count();if(vo!==o||!o){vo=o;vh=G.sky.hour;vday=G.sky.day}let left=sec;while(left>1e-6){const u=Math.min(5,left),was=vh;step(u,vh,true);vh+=o.hours!==undefined?u/26:u*(vh<5.5||vh>20?9.5/270:14.5/570);if(was<6&&vh>=6){dawn(true);if(!o.away)S.dawn=Math.max(S.dawn,idx(vday,6))}if(vh>=24){vh-=24;vday++;if(vh>=6){dawn(true);if(!o.away)S.dawn=Math.max(S.dawn,vday)}}left-=u}for(const p of V.list)sync(p)};
  /* the clock was only turned */G.on('waited',()=>{S.dawn=idx(G.sky.day,G.sky.hour)});
  /* ---- the plants themselves, in flora.js ---- */
  const bare=p=>{for(const o of p.nodes)F.takeNode(o);p.nodes.length=0;p.at=''};
@@ -72,7 +75,7 @@ export function createGarden(G,H){const Y=G.yard,F=G.flora,D=Y.draw,W=G.world,P=
  G.on('saving',d=>{const keep=o=>{const r={};for(const p of V.list)if(o[p.id])r[p.id]=Math.round(o[p.id]*100)/100;return r};if(stamp<0&&G.save.d.garden){return}if(!V.list.length&&!S.nu.length){delete d.garden;return}d.garden={v:1,g:keep(S.g),tree:keep(S.tree),x:Object.fromEntries(Object.entries(S.x).filter(e=>e[1]>.001).map(([k,v])=>[k,Math.round(v*1000)/1000])),nu:S.nu.slice(),dawn:S.dawn}});
  V._={get S(){return S},step,dawn,count,need,spots,place};
  const look=V.look=createLook(G,H,V);
- V.update=dt=>{if(G.mode==='title')return;count();if(G.mode!=='menu'){acc+=dt;while(acc>=.5){acc-=.5;step(.5,G.sky.hour,false)}const i=idx(G.sky.day,G.sky.hour);if(i>S.dawn){if(S.dawn)dawn(false);S.dawn=i}}
+ V.update=dt=>{if(G.mode==='title')return;count();if(gone>0)late();if(G.mode!=='menu'){acc+=dt;while(acc>=.5){acc-=.5;step(.5,G.sky.hour,false)}const i=idx(G.sky.day,G.sky.hour);if(i>S.dawn){if(S.dawn)dawn(false);S.dawn=i}}
   if((syncT-=dt)<=0){syncT=Y.busy?.1:.3;for(const p of V.list)sync(p);if(bloom&&!Y.busy){bloom=false;Y.settle()}}look.update(dt)};
  return V}
 const PI=Math.PI;

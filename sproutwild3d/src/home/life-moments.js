@@ -43,7 +43,7 @@ export function createMoments(G){const P=()=>G.player,W=G.world,npc=id=>G.town&&
  function stand(){if(!seat)return;const p=P(),s=seat,free=ok(s.x,s.z,.3);seat=null;p.model.seat&&p.model.seat(null);p.model.hold&&p.model.hold(null);p.model.play(null);p.model.lookAt&&p.model.lookAt(null);p.frozen=false;p.teleport(free?s.x:s.out[0],free?s.z:s.out[1],s.yaw);p.shot(null,.8);s.end&&s.end()}
  /* a seat on a log by the fire: he stays as long as he likes, Louie comes and sits against his knee. (fx,fz) the fire */
  function sitFire(a,fx,fz){const p=P();if(seat||p.bonded||p.frozen)return false;const s=Math.sin(a),c=Math.cos(a),x=fx+s*2.9,z=fz+c*2.9,yaw=Math.atan2(-s,-c),y=W.heightAt(x,z),m=p.model,up=innerWidth<innerHeight,l=G.town&&G.town.louie;
-  seat={t:0,y,x:p.pos.x,z:p.pos.z,at:[x,z],yaw,act:'',out:[fx+s*2.3,fz+c*2.3]};p.frozen=true;p.teleport(x,z,yaw);m.seat?m.seat(.6):m.play('sit');snd('land',{vol:.35});
+  seat={t:0,y,x:p.pos.x,z:p.pos.z,at:[x,z],yaw,act:'',out:[fx+s*2.3,fz+c*2.3]};p.frozen=true;p.teleport(x,z,yaw);m.seat?m.seat(.57):m.play('sit');snd('land',{vol:.35});
   /* the camera sits down too, on the other side of him from the dog */
   const cs=c<0?1:-1,tx=c*cs,tz=-s*cs,k=[x-s*(up?2.7:2.2)+tx*(up?2.6:2.5),z-c*(up?2.7:2.2)+tz*(up?2.6:2.5)],lx=x-s*.45-tx*.62,lz=z-c*.45-tz*.62;p.shot({pos:V(k[0],y+(up?1.75:1.45),k[1]),look:V(x-tx*.3,y+(up?.95:.8),z-tz*.3),fov:up?52:44,t:1.3});
   if(l&&l.pos&&l.go&&!(l.state==='hunt')){const d=Math.hypot(l.pos.x-x,l.pos.z-z);if(d>8&&d<60)l.pos.set(x-tx*4.5,W.heightAt(x-tx*4.5,z-tz*4.5),z-tz*4.5);if(d<60){l.go(lx,lz,{act:'sit',t:9999,face:p.pos,run:3});seat.end=()=>l.stop&&l.stop();seat.dog=1}}

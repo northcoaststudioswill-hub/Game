@@ -3,14 +3,14 @@
    Out of a fight: a berry bush within 10 m drops its berries. It has never been so happy. */
 import {MOVES,sp} from '../core/data.js';import {inside} from './battle-tele.js';import {pose} from './tricks-pose.js';import {elbow,H} from '../actors/chars-poses.js';import {NX,CX,SX,BY} from '../actors/chars-rig.js';
 export const LASER={len:10,w:1,up:.26,gap:.2,n:3,push:.5,stun:.32,poise:.1};
-pose('zap',(P,c,t)=>{const k=Math.max(0,Math.sin(t*31))*.02;P[SX]+=.05;P[CX]-=.04+k*2;P[NX]+=.02;P[BY]-=.03*c.k;H(c,1,0,-.075,c.sy-.05-k,c.F+.34-k,.05,.35,-.2);H(c,0,0,.075,c.sy-.05-k,c.F+.34-k,.05,-.35,.2);elbow(c,1,-1,-.6,-.2);elbow(c,0,1,-.6,-.2)});
+pose('zap',(P,c,t)=>{const k=Math.max(0,Math.sin(t*31))*.02;P[SX]+=.05;P[CX]-=.04+k*2;P[NX]+=.02;P[BY]-=.03*c.k;H(c,1,0,-.1,c.sy-.05-k,c.F+.33-k,-1.217,1.435,-2.997);H(c,0,0,.1,c.sy-.05-k,c.F+.33-k,-1.217,-1.435,2.997);elbow(c,1,-1,-.6,-.2);elbow(c,0,1,-.6,-.2)});
 const COL=['#58b4ff','#ffd83a','#ff7ac8'],PAPER=['#ffd83a','#58b4ff','#ffffff','#ff7ac8','#7ee787'];
 export function createLaser(K){const {G,P,C}=K,line={kind:'line',x:0,z:0,yaw:0,len:LASER.len,w:LASER.w},a=new K.THREE.Vector3(),mid=new K.THREE.Vector3();
  /* one QUICK blow with the lightest move of whoever walks with him, as battle.js counts it, of no kind */
  function blow(w){const b=G.party.lead;if(!b)return 6;const s=G.party.stats(b),L=G.party.moves(b).map(id=>MOVES[id].p).filter(Boolean),p=L.length?Math.min(...L):40,d=w.stats||{def:s.def||10};return(((2*b.lv/5+2)*p*.8*s.atk/d.def)/22+2)*G.battle.TUNE.us}
  function bush(){const N=G.flora&&G.flora.nodes||[],y=P.camYaw+Math.PI,sn=Math.sin(y),cs=Math.cos(y);let b=null,bd=LASER.len+.5;for(const o of N){if(o.kind!=='bush'||!o.alive||o.hidden)continue;const dx=o.pos.x-P.pos.x,dz=o.pos.z-P.pos.z,d=Math.hypot(dx,dz);if(d>=bd||(dx*sn+dz*cs)<d*.35)continue;b=o;bd=d}return b}
  function*beam(f){const n0=new Set();let ph,yaw=0;const b=f?null:bush(),aim=()=>{yaw=b?Math.atan2(b.pos.x-P.pos.x,b.pos.z-P.pos.z):K.aim();K.face(yaw)};
-  try{ph=K.phone(1,{x:0,y:1.15,z:.5,rx:-.12,ry:0,rz:Math.PI/2,s:1.45});let t=0;K.snd('charge',{vol:.35,rate:1.7});const hold=function*(s){while(s>0){s-=yield 0;K.pose('zap');aim()}};yield*hold(LASER.up);
+  try{ph=K.phone(1,{a:.35,up:.1,s:1.45});let t=0;K.snd('charge',{vol:.35,rate:1.7});const hold=function*(s){while(s>0){s-=yield 0;K.pose('zap');aim()}};yield*hold(LASER.up);
    K.words(P.pos,2.35,'MAZEL TOV!','#ffe27a',1.15);
    for(let i=0;i<LASER.n;i++){fire(i,yaw,n0,b,f);yield*hold(LASER.gap)}yield*hold(.18);K.tell('laser',n0.size)}finally{K.phone(0);if(P.model.playing==='zap')P.model.play(null)}}
  function fire(i,yaw,n0,b,f){const sn=Math.sin(yaw),cs=Math.cos(yaw),len=b?Math.hypot(b.pos.x-P.pos.x,b.pos.z-P.pos.z):LASER.len;K.lens(a,0,.05);const x=P.pos.x+sn*len,z=P.pos.z+cs*len,y=Math.max(C.h(x,z)+(b?.7:.55),b?-1e9:P.pos.y-2.5);

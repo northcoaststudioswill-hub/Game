@@ -32,6 +32,6 @@ Everybody in the valley, checked against Will's lists on Dec 31:
   fried places." (Will's lines, a small callback; never explain it, name no other game.) Will joked that Sav is transcendent: do NOT put that in.
 - OFFICER TODD: YES (Will changed this the same evening): Ben Gvir now guards the gate here, so Todd is his picture: uniform and helmet in olive green,
   badge, holster, flashlight, sad brow, not sure about any of it.
-- Not in the valley, so no picture: Nexx, Old Thornback, David, Kael, Bobby, Byron, the Algorithm.
+- No picture: Old Thornback (only on one of Marcus's calls). Not in this game: Nexx, David, Kael, Bobby, Byron, the Algorithm.
 - Useful for the pictures: June is H.R. as well, with a clipboard; Gary drives the van; Vern stands behind a gas station counter; the small girl
   sits on Trish's hip.

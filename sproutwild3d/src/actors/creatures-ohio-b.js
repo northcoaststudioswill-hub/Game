@@ -136,7 +136,7 @@ CODPIECE(S){const p1='#5f7e8e',p2='#86a4ae',p3='#4b6474',dk='#25313f',cr='#e9dcb
  S.add('jaw',orb(.15,1),'#ef7684',{p:[0,.375,.06],s:[1,.26,1.2]});
  /* the jaws have an edge instead of teeth: one long bone blade above and one below, each drawn out into two points that never quite pass */
  const blades=(b,rx,rz,y0,dir,tip,len,w)=>{const A=[];for(let i=-6;i<=6;i++)A.push(i/6*1.75);for(const s2 of[-1,1])for(const q of[-1,-.5,-.12,.12,.5,1])A.push(s2*(tip+q*w));A.sort((x,y)=>x-y);const h=a=>{const u=(abs(a)-tip)/w,k=u<0?1+u:1-u*.8;return .024+.014*cos(a*.8)+len*Math.pow(Math.max(0,k),.75)},P=[],pt=(a,v,o)=>{const q=h(a),t=v*q,in_=1-(o?.09:0)-.12*t*(o?0:1);return[sin(a)*rx*in_,y0+dir*(t-.03),cos(a)*rz*in_]},Q=(a,b2,c,d)=>dir<0?P.push(...a,...b2,...c,...a,...c,...d):P.push(...a,...c,...b2,...a,...d,...c);
-  for(let i=0;i<A.length-1;i++){const a=A[i],e=A[i+1];Q(pt(a,0,0),pt(a,1,0),pt(e,1,0),pt(e,0,0));Q(pt(e,0,1),pt(e,1,.6),pt(a,1,.6),pt(a,0,1));Q(pt(a,1,0),pt(a,1,.6),pt(e,1,.6),pt(e,1,0))}S.add(b,geo(P),(x,y)=>mix('#d9c294',bl,cl(abs(y-y0)*9)))};
+  for(let i=0;i<A.length-1;i++){const a=A[i],e=A[i+1];Q(pt(a,0,0),pt(a,1,0),pt(e,1,0),pt(e,0,0));Q(pt(e,0,1),pt(e,1,.6),pt(a,1,.6),pt(a,0,1));Q(pt(a,1,0),pt(a,1,.6),pt(e,1,.6),pt(e,1,0));/* and a top, for who looks down on it from behind with the mouth open */if(dir<0)Q(pt(e,0,0),pt(e,0,1),pt(a,0,1),pt(a,0,0))}S.add(b,geo(P),(x,y)=>mix('#d9c294',bl,cl(abs(y-y0)*9)))};
  blades('lid',.330,.418,.445,-1,.20,.165,.155);blades('jaw',.345,.402,.375,1,.60,.15,.15);
  S.stick('lid',new THREE.TorusGeometry(.086,.026,5,13).rotateX(PI/2),(x,y,z)=>abs(sin(Math.atan2(z,x)*2+.8))<.16?'#a8956c':cr,{from:[.142,.655,0],dir:[-.10,0,-1],sink:-.010,sym:1});
  S.ribbon('lid',[[0,.93],[.012,.88],[-.008,.82],[.0,.75]],.012,dk);

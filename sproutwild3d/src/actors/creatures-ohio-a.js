@@ -109,7 +109,7 @@ PECKLET(S){const rd='#c63644',dk='#8a1c2e',og='#ffa648',be='#f4785c',mk='#241820
 
 /* the statue off the bridge */
 HONKOLITH(S){const st=stoneC,sh=shadeC,ms='#7fa858',gr='#4f8a6a',cm='#f4e8c8';
- base(S,.10,{rig:'biped',iris:'#6a5a48',step:.14,heavy:1,visor:1,smile:-.05,mouthW:.85,lash:'#2e261e',habits:['raise','look','raise','dim'],move:own(honk)});
+ base(S,.10,{rig:'biped',lay:.115,iris:'#6a5a48',step:.14,heavy:1,visor:1,smile:-.05,mouthW:.85,lash:'#2e261e',habits:['raise','look','raise','dim'],move:own(honk)});
  /* everything above the shaft is drawn for a shorter statue and raised by U */
  const F=S,U=.10;S=raised(F,U);S.bone('chest','body',[0,.47,0]).bone('head','chest',[0,.700,-.005]).bone('armL','chest',[.205,.645,0]).bone('foreL','armL',[.240,.505,.030]).bone('haul','chest',[0,.645,0]).bone('truck','haul',[0,.505,.270]).bone('wheelF','truck',[0,.450,.345]).bone('wheelB','truck',[0,.450,.205]);F.leg('legL','body',[.082,.10,0],[.085,0,.015]);
  const w=(x,y,z)=>.5+.5*sin(x*31+y*17+z*23+sin(y*41+x*13)*1.3),tone=(c=st)=>(x,y,z)=>mix(mix(c,'#e6cc98',w(x,y,z)*.40),sh,cl(.35-y*.25)*.35),

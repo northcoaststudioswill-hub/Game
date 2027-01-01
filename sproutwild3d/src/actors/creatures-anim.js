@@ -76,9 +76,11 @@ export function animator(c,B,def,h){
    if(rig==='quad'||rig==='flipper')o.off=[.5,0,.75,.25][(o.front?0:2)+(o.left?0:1)];else if(rig==='beetle')o.off=((+L.u[3]+(o.left?1:0))%2)*.5;else if(rig==='hopper')o.off=0;else o.off=o.left?0:.5;return o});
  const arcs=[1,2,3].map(i=>b('spark'+i)).filter(Boolean),arcT=[1,2,1.5],hornL=b('hornL'),hornR=b('hornR'),bloom=b('bloom'),crown=b('crown'),cape=b('cape'),jaw=b('jaw'),habits=O.habits||HAB[c.id]||['look','tilt'],own=O.move?O.move({b,k,c,h}):null;
  let t=rnd()*20,phase=rnd(),clip=null,ct=0,speed=0,sp=0,air=0,swim=0,airT=0,swimT=0,run=0,idleT=1.5+rnd()*4,blinkT=1+rnd()*3,bl=0,look=null,ly=0,lp=0,gx=0,gy=0,gT=0,gxT=0,gyT=0,lastYaw=null,turn=0,ear=0,earV=0,tl=0,tlV=0,sw=0,swV=0,capA=0,capV=0,pu=0,dist=0,lamp=0,lampV=0,hold=false,moved=0,darkK=0;
+ /* a glad tail goes up and a sleepy one down, but never past straight up and never under level: the ground is there */
+ let tailUp=0,tailDn=0,tailW=1;if(tails.length){const w=i=>R[def.bi['tail'+i]].w,a=tails.length>1?w(1):R[Math.max(0,R[def.bi.tail1].parent)].w,z=w(tails.length),el=Math.atan2(z.y-a.y,Math.hypot(z.x-a.x,z.z-a.z));tailUp=clamp(1.2-el,0,.9);tailDn=clamp(el-.2,0,.7);tailW=0;for(let i=0;i<tails.length;i++)tailW+=.5-.12*i}
  const spring=(x,v,T,K,D,dt)=>{v+=((T-x)*K-v*D)*dt;return v};
  const A={P,get clip(){return clip},get t(){return t},setMove(s,o){speed=s||0;airT=o&&o.air?1:0;swimT=o&&o.swim?1:0},lookAt(v){look=v||null},setDark(d){darkK=d},
-  play(n){const C=CLIPS[n];if(!C){clip=null;return 0}clip=n;ct=0;return C.t},
+  play(n){const C=CLIPS[n];if(!C){clip=null;return 0}/* asleep already: asking again must not make it stir and stand up */if(n==='sleep'&&clip==='sleep')return C.t;clip=n;ct=0;return C.t},
   update(dt,face,gr){
    dt=Math.min(dt,.05);t+=dt;sp=damp(sp,speed,speed>sp?9:7,dt);air=damp(air,airT,8,dt);swim=damp(swim,swimT,7,dt);
    const root=c.root,mv=sm(.05,.6,sp),vu=sp/h;run=damp(run,clamp((sp-2.4)/3.2,0,1),6,dt);
@@ -115,16 +117,16 @@ export function animator(c,B,def,h){
    const fall=P.fall,isLong=rig==='quad'||rig==='flipper';
    base.position.set(side+(rig==='serpent'?0:-fall*foot*.0),Math.max(0,up)+(rig==='floater'?up:0)*0,fwd);base.rotation.order='YXZ';base.rotation.set(0,yaw,0);
    /* faint and lean turn about the feet */
-   if(fall>.01){base.rotation.z=roll;base.position.y+=fall*Math.min(.24,(def.lay||.2))}else body.rotation.z=roll;
+   if(fall>.01){/* a snake cannot fall over: its neck goes down */const lie=rig==='serpent'?.12:1;base.rotation.z=roll*lie;base.position.y+=fall*lie*Math.min(.24,(def.lay||.2))}else body.rotation.z=roll;
    const legL=foot||.1,dn=cr*legL*.62+duck*legL*.7;body.position.y+=Math.min(0,up)*1-dn;body.rotation.x=pitch*(rig==='serpent'?.25:1);
    const S=1+clamp(sq,-.4,.5),X=1/Math.sqrt(S);body.scale.set(X,S,X);
    /* head: clips, look-at, breathing */
    let ty=0,tp=0;if(look&&!fall){head.getWorldPosition(_w);const dx=look.x-_w.x,dz=look.z-_w.z,dy=look.y-_w.y;ty=clamp(angDiff(yw,Math.atan2(dx,dz)),-1.25,1.25);tp=clamp(-Math.atan2(dy,Math.hypot(dx,dz)),-.6,.6);if(abs(angDiff(yw,Math.atan2(dx,dz)))>2.3)ty=0}
    ly=damp(ly,ty,8,dt);lp=damp(lp,tp,8,dt);const hy=P.hy+ly,hp=(P.hp+lp*.8)*(rig==='pad'?.42:1),small=!neck,lim=O.visor?.6:1;
-   let nx=0;if(isLong&&neck){nx=1;const nk=neck2?3:2,s=1/(neck3?3.2:nk);neck.rotation.set((hp*.45-P.ht*-.25)*(1)-pitch*.45+br*.012+cr*.4+run*mg*.18,hy*s,0);if(neck2)neck2.rotation.set(hp*.15-.05*cr,hy*s,0);if(neck3)neck3.rotation.set(hp*.1,hy*s,0);head.rotation.set(hp*.55-pitch*.4-run*mg*.1-cr*.15,hy*(neck2?s:.5),P.hr);neck.position.z+=P.ht*.035;head.position.z+=P.ht*.02;
+   let nx=0;if(isLong&&neck){nx=1;const nk=neck2?3:2,s=1/(neck3?3.2:nk);neck.rotation.set((hp*.45-P.ht*-.25)*(1)-pitch*.45+br*.012+cr*(O.nod===undefined?.4:O.nod)+run*mg*.18,hy*s,0);if(neck2)neck2.rotation.set(hp*.15-.05*cr,hy*s,0);if(neck3)neck3.rotation.set(hp*.1,hy*s,0);head.rotation.set(hp*.55-pitch*.4-run*mg*.1-cr*.15,hy*(neck2?s:.5),P.hr);neck.position.z+=P.ht*.035;head.position.z+=P.ht*.02;
      if(rig==='quad'&&mg>0){neck.rotation.x+=mg*(1-run)*.045*sin(ph*2)}
      if(rig==='flipper'){const w=t*1.3;neck.rotation.z+=.05*sin(w)+mg*.10*sin(ph);if(neck2)neck2.rotation.z+=.05*sin(w-.8)+P.neckS*.5*sin(t*7);if(neck3)neck3.rotation.z+=.05*sin(w-1.6)-P.neckS*.5*sin(t*7);head.rotation.z+=-.08*sin(w-1.2)-mg*.08*sin(ph);neck.rotation.x+=P.ht*.5+swim*mg*.45;head.rotation.x-=P.ht*.35+swim*mg*.4}}
-   else if(rig==='serpent'){const w=t*1.5,s=1-mv*.4,th=P.ht;neck.rotation.set(-.10+.05*sin(w)+th*.75+cr*.95+hp*.2+pitch*.5,hy*.3-mg*.2*sin(ph),.05*sin(w*.7)*s);neck2.rotation.set(.12+.06*sin(w-.7)+th*.55+cr*.35-P.angry*.25*(th<.1?1:0),hy*.3,.07*sin(w*.7-1)*s);neck3.rotation.set(.0+.05*sin(w-1.4)-th*.35-cr*.35+P.angry*.2,hy*.25,.05*sin(w*.7-2)*s);head.rotation.set(hp*.7-.02-.08*sin(w-1.4)-th*.8-cr*1.15-pitch*.3,hy*.3+mg*.2*sin(ph),P.hr)}
+   else if(rig==='serpent'){const w=t*1.5,s=1-mv*.4,th=P.ht,lo=Math.max(cr,fall*1.25);neck.rotation.set(-.10+.05*sin(w)+th*.75+lo*.95+hp*.2+pitch*.5,hy*.3-mg*.2*sin(ph),.05*sin(w*.7)*s);neck2.rotation.set(.12+.06*sin(w-.7)+th*.55+lo*.35-P.angry*.25*(th<.1?1:0),hy*.3,.07*sin(w*.7-1)*s);neck3.rotation.set(.0+.05*sin(w-1.4)-th*.35-lo*.35+P.angry*.2,hy*.25,.05*sin(w*.7-2)*s);head.rotation.set(hp*.7-.02-.08*sin(w-1.4)-th*.8-lo*1.15-pitch*.3,hy*.3+mg*.2*sin(ph),P.hr+fall*.6)}
    else{const cs=chest?.3:0;if(chest){chest.rotation.y=hy*cs+mg*-.10*sin(ph)*(rig==='biped'?1:0);chest.rotation.x=hp*.2+cr*.12}head.rotation.order='YXZ';head.rotation.set((hp*.7-(rig==='biped'||rig==='hopper'?pitch*.6:pitch*.2))*lim+(small?0:.0),hy*(.72-cs)*lim,P.hr*lim);head.position.z+=P.ht*.05;if(duck)head.position.y-=duck*.13*(O.shy?1:0)}
    if(rig==='quad'){const f=mg*run;hip.rotation.x=.14*f*sin(ph+1)-cr*.0;chest.rotation.x=-.10*f*sin(ph+1);hip.rotation.y=mg*(1-run)*.07*sin(ph);chest.rotation.y=-mg*(1-run)*.05*sin(ph);if(swim)body.rotation.x-=swim*.08}
    /* ears and feelers */
@@ -140,7 +142,7 @@ export function animator(c,B,def,h){
    if(crown){crown.rotation.set(capA*.04,0,.05*sin(t*1.6)-P.crown*.30-clamp(sw*.2,-.2,.2));crown.position.y+=clamp(capA,0,1.2)*.03}
    if(cape){cape.rotation.set(mg*(.16+.42*run)+air*.75+.03*sin(t*1.8)-pitch*.55-clamp(vy*.10,-.25,.25),0,.03*sin(t*1.3)+sw*.35)}
    /* tail */
-   if(tails.length){const n=tails.length,wg=(O.wag?.35:.12)+P.wag*.7,wf=O.wag||P.wag>.2?t*(9+P.wag*5):t*1.7;for(let i=0;i<n;i++){const f=(i+1)/n;tails[i].rotation.set(-clamp(tl,-1.3,1.6)*(.5-.12*i)*(rig==='flipper'?.35:1)+.04*sin(t*1.9-i),sin(wf-i*.8)*wg*(.55+.3*f)*(1-fall)+sw*.45+mg*.12*sin(ph-i*.9)+swim*mg*.35*sin(ph-i*.9),.0)}}
+   if(tails.length){const n=tails.length,tq=tl>0?Math.min(tl*.75,tailUp):-Math.min(-tl*.75,tailDn)+(tailDn?0:P.crouch*.45),wg=(O.wag?.35:.12)+P.wag*.7,wf=O.wag||P.wag>.2?t*(9+P.wag*5):t*1.7;for(let i=0;i<n;i++){const f=(i+1)/n;tails[i].rotation.set(tq*(.5-.12*i)/tailW*(rig==='flipper'?.35:1)+.04*sin(t*1.9-i),sin(wf-i*.8)*wg*(.55+.3*f)*(1-fall)+sw*.45+mg*.12*sin(ph-i*.9)+swim*mg*.35*sin(ph-i*.9),.0)}}
    if(b('rattle')){const r=b('rattle'),q=clamp(P.angry*1.2+P.shake+(sin(t*.7+c.seed)>.93?1:0),0,1.4);r.rotation.set(-.4-.3*q,sin(t*70)*.22*q,0)}
    /* arms */
    if(aL&&rig!=='pad'&&rig!=='floater'){const heavy=O.arms==='hang'||O.arms==='long',ar=P.arm*(heavy?.9:.8),sg=mg*(.55+.5*run)*(rig==='hopper'?0:1),s1=sin(ph)*sg,gl=air*1.0,idle=.04*sin(t*2.1);
@@ -155,10 +157,10 @@ export function animator(c,B,def,h){
    if(b('gate')&&P.mouth>.1)b('gate').position.y+=.07*P.mouth;
    if(b('flag'))b('flag').rotation.set(0,.35*sin(t*2.6)+sw,0);
    if(b('tongue')){const q=t*.55+c.seed,on=(q%1)<.16&&P.mouth<.2||clip==='notice';const s=on?1:.02;const T0=b('tongue');T0.scale.set(s,s,s);T0.position.z-=on?0:.08;T0.rotation.set(on?.22*sin(t*34):0,0,0)}
-   if(rig==='serpent'){const co=clamp((1-mv)*(1-air)*(1-P.fall)*(P.ht>.3?.92:1),0,1);A.coil=damp(A.coil===undefined?1:A.coil,co,5,dt);const cc=A.coil;for(let i=0;i<segs.length;i++){const last=i>=segs.length-2;segs[i].rotation.y=cc*(i?.70+.012*i:.28)*1+(1-cc)*(.52*sin(ph-i*.95)*(i?1:.4))+(i?0:-body.rotation.y);segs[i].rotation.x=i===0?-body.rotation.x:last?cc*-.32*(1+.2*sin(t*2.1)):0}body.position.x-=cc*.10;body.position.z-=cc*.02;
+   if(rig==='serpent'){const co=clamp((1-mv)*(1-air)*(P.ht>.3?.92:1),0,1);A.coil=damp(A.coil===undefined?1:A.coil,co,5,dt);const cc=A.coil;for(let i=0;i<segs.length;i++){const last=i>=segs.length-2;segs[i].rotation.y=cc*(i?.70+.012*i:.28)*1+(1-cc)*(.52*sin(ph-i*.95)*(i?1:.4))+(i?0:-body.rotation.y);segs[i].rotation.x=i===0?-body.rotation.x:last?cc*-.32*(1+.2*sin(t*2.1)):0}body.position.x-=cc*.10;body.position.z-=cc*.02;
      /* lay every wagon on the ground beneath it */
      if(gr&&!gr.seg)gr.seg=new Float32Array((segs.length+1)*3);if(gr&&gk>.02&&P.fall<.5){const s=gr.seg;let x=body.position.x,z=body.position.z+rest[def.bi.seg1].z,ya=0;_q.copy(body.quaternion);for(let i=0;i<segs.length;i++){s[i*3]=x;s[i*3+1]=z;ya+=segs[i].rotation.y+(i?0:body.rotation.y);const L=i<segs.length-1?-segs[i+1].position.z:.1,lift=segs[i].rotation.x*(i?1:0),pi=Math.atan(clamp((s[i*3+5]-s[i*3+2])*gk/L,-1.2,1.2))+(i>=segs.length-2?lift*(i-segs.length+3):0);_e.set(pi,ya,0,'YXZ');_q2.setFromEuler(_e);_q3.copy(_q2);segs[i].quaternion.copy(_q.invert().multiply(_q2));_q.copy(_q3);x-=sin(ya)*L;z-=cos(ya)*L}s[segs.length*3]=x;s[segs.length*3+1]=z}}
-   if(rig==='beetle'&&b('wingL')){const w=Math.max(clamp(P.wing,0,1),air),wl=b('wingL'),wr=b('wingR'),yl=b('flyL'),yr=b('flyR'),bz=sin(t*95);wl.rotation.order=wr.rotation.order='YXZ';wl.rotation.set(-w*.55,w*.75,w*.45);wr.rotation.set(-w*.55,-w*.75,-w*.45);const s=w<.05?.001:w;yl.scale.set(s,s,s);yr.scale.set(s,s,s);yl.rotation.set(0,w*.9,w*(.5+bz*.55));yr.rotation.set(0,-w*.9,-w*(.5+bz*.55))}
+   if(rig==='beetle'&&b('wingL')){const w=Math.max(clamp(P.wing,0,1),air),wl=b('wingL'),wr=b('wingR'),yl=b('flyL'),yr=b('flyR'),bz=sin(t*95);wl.rotation.order=wr.rotation.order='YXZ';wl.rotation.set(w*.55,-w*.75,w*.45);wr.rotation.set(w*.55,w*.75,-w*.45);/* up and out over the shoulders, never through the belly */const s=w<.05?.001:w;yl.scale.set(s,s,s);yr.scale.set(s,s,s);yl.rotation.set(0,w*.25,w*(.5+bz*.55));yr.rotation.set(0,-w*.25,-w*(.5+bz*.55))}
    if(jaw)jaw.rotation.x=P.mouth*(O.jaw||.6);
    /* a body with a gait of its own (opt.move) has the last word on its bones, before the feet are planted */
    if(own){own.t=t;own.dt=dt;own.clip=clip;own.ct=ct;own.sp=sp;own.mg=mg;own.mv=mv;own.run=run;own.air=air;own.swim=swim;own.ph=ph;own.up=up;own.pitch=pitch;own.roll=roll;own.sq=sq;own.yaw=yaw;own.fall=fall;own.ly=ly;own.lp=lp;own.turn=turn;own.dark=darkK;own.gx=gx2;own.gz=gz;own.pose(P)}

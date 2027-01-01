@@ -25,7 +25,7 @@ const LOG=()=>merge([part(cyl(.15,.15,1.05,6),'#8a6040',{r:[Math.PI/2,0,0]}),par
  berry:()=>merge([part(blob(.13,1),'#e8385a',{p:[.08,0,0]}),part(blob(.13,1),'#ff5a78',{p:[-.09,0,.05]}),part(blob(.12,1),'#d02848',{p:[0,.1,-.04]})]),fiber:()=>part(cyl(.11,.13,.8,6),'#a8c060',{r:[Math.PI/2,0,0]}),petal:()=>part(blob(.13,1),'#ff9ad0',{s:[1.2,.5,1]})},SMALLER={berry:1,petal:1,fiber:1};
 const stackAt=(k,i)=>{if(k==='wood'||k==='fiber'){const r=i<5?0:i<9?1:2,n=[5,4,3][r],j=i-[0,5,9][r],s=k==='wood'?.3:.25;return[(j-(n-1)/2)*s,.2+r*s*.86,0,0]}if(k==='ingot'){const l=i/4|0;return l%2?[((i%2)-.5)*.5,.14+l*.19,((i%4/2|0)-.5)*.4,1.571]:[((i%2)-.5)*.4,.14+l*.19,((i%4/2|0)-.5)*.5,0]}const l=i/6|0,j=i%6;return[((j%3)-1)*.38+(l?.13:0),.2+l*.3,((j/3|0)-.5)*.42+(l?.1:0),i*1.7]};
 /* where the pallets stand: in front, out of the way of the door */
-const PAL=o=>{const X=o.f[0]/2,Z=o.f[1]/2;return[[-X+.45,Z+.95],[X-.45,Z+.95],[X+1,Z*.2],[-X-1,Z*.2]]};
+const PAL=o=>{if(o.o&&o.o.pal)return Array(4).fill(o.o.pal);const X=o.f[0]/2,Z=o.f[1]/2;return[[-X+.45,Z+.95],[X-.45,Z+.95],[X+1,Z*.2],[-X-1,Z*.2]]};
 const palletAt=(c,j)=>{const[a,b]=PAL(c)[j%4],s=Math.sin(c.yaw),n=Math.cos(c.yaw);return[c.x+a*n+b*s,c.z-a*s+b*n]};
 /* ---- digits and pictures ---- */
 const G4=8,CELL=64,GLY='0123456789:/>z?',ICON=['wood','stone','berry','ingot','ore','fiber','petal','heart'];

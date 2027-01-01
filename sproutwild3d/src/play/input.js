@@ -6,12 +6,12 @@
    A finger that holds an on-screen button and drags also looks around, so "hold THROW and slide" aims with one thumb.
    The stick stays alive under a thumb that never left the glass: through BOND, a throw, a talk or a scene. It rests while nobody may walk and
    takes up again after. Lift it and touch again near the same spot and it is the stick again, not the camera. */
-const KEYS={KeyE:'act',Enter:'act',KeyF:'throw',KeyC:'sneak',ControlLeft:'sneak',ShiftLeft:'run',ShiftRight:'run',Space:'jump',KeyQ:'swap',KeyR:'bond',KeyV:'dodge',AltLeft:'dodge',Digit1:'m1',Digit2:'m2',Digit3:'m3',Digit4:'m4',Escape:'menu',KeyP:'menu',KeyM:'map',KeyX:'whistle',KeyT:'type',Tab:'lock',KeyG:'lock'};
+const KEYS={KeyE:'act',Enter:'act',KeyF:'throw',KeyC:'sneak',ControlLeft:'sneak',ShiftLeft:'run',ShiftRight:'run',Space:'jump',KeyQ:'swap',KeyR:'bond',KeyV:'dodge',AltLeft:'dodge',Digit1:'m1',Digit2:'m2',Digit3:'m3',Digit4:'m4',Escape:'menu',KeyP:'menu',KeyM:'map',KeyX:'whistle',KeyT:'type',KeyZ:'trick',Tab:'lock',KeyG:'lock'};
 const PAD=['jump','dodge','act','bond','type','swap','lock','throw','map','menu','sneak','whistle','m1','m3','m4','m2'];
 /* while you ARE your buddy: its four moves lie under the fingers that never leave the sticks, RT RB LT LB. The cross still has them too. Changing sprout,
    swapping and calling mean nothing then; holding on to a foe goes to R3. */
 const PAD_BOND={7:'m1',5:'m2',6:'m3',4:'m4',11:'lock'};
-const ACTIONS=['act','throw','jump','run','sneak','dodge','bond','m1','m2','m3','m4','swap','whistle','lock','type','menu','map'];
+const ACTIONS=['act','throw','jump','run','sneak','dodge','bond','m1','m2','m3','m4','swap','whistle','lock','type','trick','menu','map'];
 export function createInput(G){
  const cv=G.canvas,src={kb:{},ui:{},mouse:{},pad:{},sim:{}},SRC=Object.values(src),P={},R={};
  let mx=0,my=0,wheel=0,lockBad=false,wantExit=false,edgeX=0,runTap=0,autoRun=false,lastDown=null;
@@ -79,7 +79,7 @@ export function createInput(G){
   if((to==='play'||to==='build')&&!stick.active)for(const[id,f]of fingers)if(f.kind==='idle'&&!f.ui&&inStick(f.x,f.y)){take(id,f);break}});
 
  const dz=(v,d=.16)=>Math.abs(v)<d?0:(v-Math.sign(v)*d)/(1-d);
- const mv=I.move,lk=I.look,as=Array(PAD.length).fill(null),PADS=new Set(PAD.concat(Object.values(PAD_BOND)));
+ const mv=I.move,lk=I.look,as=Array(PAD.length).fill(null),PADS=new Set(PAD.concat(Object.values(PAD_BOND),'trick'));
  I.update=dt=>{
   let x=0,y=0,an=false;const kb=src.kb;
   x=(kb.KeyD||kb.ArrowRight?1:0)-(kb.KeyA||kb.ArrowLeft?1:0);y=(kb.KeyW||kb.ArrowUp?1:0)-(kb.KeyS||kb.ArrowDown?1:0);
@@ -94,7 +94,7 @@ export function createInput(G){
    if(ax||ay){x+=ax;y-=ay;an=true}
    if(rx||ry){const c=G.player&&G.player.aim&&G.player.aim.active?.55:1;lk.x+=rx*Math.abs(rx)*3.4*c*s*dt+rx*.5*c*dt;lk.y+=(ry*Math.abs(ry)*2.2+ry*.4)*c*s*dt}
    /* a button keeps the meaning it had when it went down, so stepping in or out with a finger on it fires nothing */
-   const me=G.mode==='play'&&G.player&&G.player.bonded,on={};for(let i=0;i<PAD.length;i++){const b=g.buttons[i],v=!!(b&&(b.pressed||b.value>.45));if(!v){as[i]=null;continue}any=1;if(!as[i])as[i]=me&&PAD_BOND[i]||PAD[i];on[as[i]]=1}
+   const me=G.mode==='play'&&G.player&&G.player.bonded,on={};for(let i=0;i<PAD.length;i++){const b=g.buttons[i],v=!!(b&&(b.pressed||b.value>.45));if(!v){as[i]=null;continue}any=1;if(!as[i])as[i]=me&&PAD_BOND[i]||/* LB is his phone once it can do something (tricks.js). While he aims a throw it changes the sprout */(i===4&&G.mode==='play'&&G.tricks&&G.tricks.cur&&!(G.player.aim&&G.player.aim.active)?'trick':PAD[i]);on[as[i]]=1}
    for(const k of PADS)if(!!on[k]!==!!src.pad[k])put(src.pad,k,!!on[k])
    if(any)I.device='pad'}else{as.fill(null);for(const k in src.pad)if(src.pad[k])put(src.pad,k,0)}
   /* tests */

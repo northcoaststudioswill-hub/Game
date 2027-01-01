@@ -178,7 +178,7 @@ What you SEE by weight: berry 1 sprout, log 2, ingot 2, rock 3, pipe 3, somethin
 
 **Building.** Seconds with one buddy and three sprouts: cottage 60 · plot 25 · kiln, sawmill, quarry 90 · bench 30 · barn, pen 120 · statue 60 · upgrade half · small things 1 to 2 · big things 20 to 60 · greenhouse 180 · one pipe 40.
 Hands `H` = each sprout there 1 (8 at most) + each buddy 3, a fitting one 4 (3 buddies at most; the one walking with you counts within 14 m). `speed = clamp((H/6)^.585, .4, 2.5)` (calc: twice the hands, two thirds of the time).
-The very first cottage never takes more than 60 s. **Fetching:** a carrier brings .3 a second from the pile, .06 from trees, rocks and bushes within 60 m; without SMASH or QUARRY wood and stone come at a third.
+The very first cottage never takes more than 60 s. **Fetching:** a carrier brings .3 a second from the pile, .06 from trees, rocks and bushes within 60 m; without SMASH or QUARRY wood and stone come at half (it was a third: the first crop plot of a new home took four minutes and more). A site that waits for what nobody can fetch (ingots, petals) keeps its pegs but not its place among the six.
 Near home grow 130 trees, 45 bushes, 16 reeds, **6 rocks, no ore** (m), back after 90 s. A carrier: every sprout of a team, and the 3 (cottage) or 6 (barn) of the hay cart; 12 at most.
 
 **A normal day (calc, `eco.mjs` of the lead):**

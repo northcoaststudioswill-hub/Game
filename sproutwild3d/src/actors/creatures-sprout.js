@@ -11,7 +11,7 @@ vec3 sprout(vec3 p){float k=aPart.x;vec3 o=aPart.yzw;float T=uT+iB.w*7.;
  if(k>9.5&&k<12.5&&abs(k-10.-iB.x)>.5)return vec3(0.,.24,0.);
  float s=sin(iA.x),mv=iA.y,tk=max(0.,iC.w);vGo=max(0.,-iC.w);
  if(k>.5&&k<2.5){float f=k<1.5?1.:-1.;float a=s*f;p.z+=a*.045*mv;p.y+=max(0.,cos(iA.x)*f)*.035*mv;p.y+=iC.x*.92+.05*tk;p.x*=1.-.3*tk;p.z*=1.-.45*tk;return p;}
- if(k>2.5&&k<4.5){float f=k<3.5?1.:-1.;p=rZ(f*(iA.z*2.1+.12*sin(T*3.)))*(rX(-s*f*mv*.9-1.5*tk)*(p-o))+o;}
+ if(k>2.5&&k<4.5){float f=k<3.5?1.:-1.;p=rZ(f*(iA.z*1.25+.12*sin(T*3.)))*(rX(-s*f*mv*.9-1.5*tk)*(p-o))+o+iA.z*vec3(f*.022,.03,0.);}
  if(k>4.5&&k<5.5)p.y=o.y+(p.y-o.y)*(1.-.92*iB.y);
  if(k>13.5){float w=max(0.,p.y-o.y);p.x+=w*.35*sin(T*9.+p.y*20.);p.z+=w*.3*cos(T*7.7);}
  if(k>9.5&&k<13.5||k>13.5){float w=max(0.,p.y-.22);p.x+=w*(.18*sin(T*2.2)+.35*iC.y);p.z-=w*(iB.z*1.1-.12*sin(T*1.7));p.y+=w*iC.x*.25;p.z-=w*1.1*tk;p.y-=w*.8*tk;if(k<12.5&&k>9.5){vec3 q=vec3(0.,.315,0.);p=q+(p-q)*iC.z;}}

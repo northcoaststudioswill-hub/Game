@@ -1,5 +1,5 @@
 /* Will's phone in a fight, on the glass: a small taped phone with the move's word on it. Empty battery, it fills; full, the screen lights up.
-   On glass it IS the USE button (ui-hud.js hands it over: lay() and thumb()), on keys and pad a phone of its own beside the moves with E or X on it.
+   On glass it IS the USE button (ui-hud.js hands it over: lay() and thumb()), on keys and pad a phone of its own beside the moves with Z or LB on it.
    Also the note when he has learned one, the word where to go, and MOVES, the page on the big phone (G.phoneUI.addApp, if there is one). */
 import {icon} from './ui-art.js';
 const CSS=`.trk i{position:relative;display:grid;place-items:center;width:100%;height:100%;border-radius:11px;background:#1b1a26;overflow:hidden;box-shadow:inset 0 0 0 2.5px #35324a}
@@ -19,7 +19,7 @@ const CSS=`.trk i{position:relative;display:grid;place-items:center;width:100%;h
 .trp h3{margin:0;font-size:24px;font-weight:900}`;
 const face=(art,l)=>'<i><b></b>'+art+'<u'+(l.length>6?' class="lg"':'')+'>'+l+'</u></i>';
 export function createTricksUI(G,T){let dk=null,key='',box=null,hud=null,css=false,lastK=-1,tick=0;const need=()=>{if(!css){css=true;document.getElementById('ui').append(Object.assign(document.createElement('style'),{textContent:CSS}))}};
- const touch=()=>G.input.device==='touch',cap=()=>G.input.device==='pad'?'X':'E',bat=()=>!!((G.battle.active||G.battle.guardian)&&G.party.lead);
+ const touch=()=>G.input.device==='touch',cap=()=>G.input.device==='pad'?'LB':'Z',bat=()=>!!((G.battle.active||G.battle.guardian)&&G.party.lead);
  /* the glow means: press it now, somebody would feel it. Until he has used it twice it asks louder */
  const state=(e,k,CL)=>{const q=Math.round(k*40)/40;if(e._k!==q){e._k=q;e.style.setProperty('--k',q)}CL(e,'rdy',k>=1);const fresh=T.used<2;CL(e,'good',T.good&&!fresh);CL(e,'new',k>=1&&T.fight&&fresh)};
  const CL=(e,c,on)=>{on=!!on;const k='_q'+c;if(e[k]!==on){e[k]=on;e.classList.toggle(c,on)}};
@@ -34,7 +34,7 @@ export function createTricksUI(G,T){let dk=null,key='',box=null,hud=null,css=fal
   update(dt){if((tick-=dt)>0)return;tick=.1;const on=!touch()&&bat()&&!!T.cur&&!G.player.bonded&&!T.bomb&&G.mode==='play';if(!on){if(dk)dk.style.display='none';key='';return}
    need();hud=hud||document.querySelector('.hud');if(!hud)return;if(!dk){dk=document.createElement('div');dk.className='trd trk';dk.innerHTML='<span></span><span class="key"></span>';hud.append(dk);dk._f=dk.firstChild;dk._c=dk.lastChild;dk._f.style.cssText='display:block;width:100%;height:100%'}
    const mv=document.querySelector('.hud .moves'),r=mv&&!mv.classList.contains('off')?mv.getBoundingClientRect():null,k=T.cur+cap()+innerWidth+'x'+innerHeight+(r?Math.round(r.left)+','+Math.round(r.top)+','+Math.round(r.height):'');
-   if(k!==key){key=k;dk.style.display='';dk._f.innerHTML=face(T.art,T.label);dk._c.textContent=cap();dk._c.classList.toggle('rnd',cap()==='X');if(r){const left=r.left-72;if(left>150||innerWidth>innerHeight&&left>90){dk.style.left=left+'px';dk.style.top=r.bottom-68+'px'}else{dk.style.left=Math.max(12,r.left)+'px';dk.style.top=r.top-82+'px'}}}
+   if(k!==key){key=k;dk.style.display='';dk._f.innerHTML=face(T.art,T.label);dk._c.textContent=cap();dk._c.classList.toggle('rnd',false);if(r){const left=r.left-72;if(left>150||innerWidth>innerHeight&&left>90){dk.style.left=left+'px';dk.style.top=r.bottom-68+'px'}else{dk.style.left=Math.max(12,r.left)+'px';dk.style.top=r.top-82+'px'}}}
    state(dk,T.ready,CL)},
   /* he has learned one. A patch note, if somebody ships those; else a paper card */
   note(m){const lines=m.notes.map(l=>l.replace('{key}',touch()?'Tap '+m.label:'Press '+cap()));if(G.patch&&G.patch.ship){try{G.patch.ship({v:m.name+' v1.0',lines});return}catch(e){console.error('patch',e)}}

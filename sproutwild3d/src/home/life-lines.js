@@ -15,7 +15,7 @@ export const LINES={
   L("The garden's so happy. Listen to it.",'SO',rain,2,'joy'),
   L('Somebody pissed on the parsley. It was Louie or Marcus, and Louie looked sorry.','NEW',c=>c.h>=9.2&&c.h<17&&!c.rain,1.6),
   L('We had a seating chart, Will. Marcus was next to the toilets. It was perfect.','NEW',c=>!c.rain&&c.h>=11,.6),
-  L("I'm not bossy. I'm right, loudly.",'NEW'),
+  L("I'm not bossy. I'm right, loudly.",'NEW'),L('Three of them copy everything. One copied my sigh.','NEW',c=>!c.rain&&!c.night&&/bedg|avenueg/.test(c.key),1.4),L('They wiped their foreheads. They have no foreheads.','NEW',c=>!c.rain&&c.act==='wipe',2),
   L('Every flower is a plant with its junk out. I water junk for a living.','NEW',c=>!c.rain&&at(c,/tend|water|bed/),.9)]},
  MARCUS:{over:[
   L('Bro, perfect timing.','SO',null,.5,'happy'),L("Bro. I've got a guy. The guy is me.",'RB'),L("Next idea: a hot tub. Heated by Embers. Don't tell Erin yet.",'SP',c=>!c.near('ERIN',7)),

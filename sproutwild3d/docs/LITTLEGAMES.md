@@ -7,6 +7,13 @@
 > 4. The interface between desk and games is the text at the top of src/levels/shell.js (one folder per game: src/levels/games/<id>/index.js). Both
 >    game builders: please follow it.
 
+> 5. BUILT (Jan 1, `src/home/desk-trips*.js`, `src/levels/likes.js`, `tests/r8-trips.mjs`). Page GAMES on the computer: PLAY, or send one alone.
+>    ALONE: closeness step 2, WORK games only (`untitled_1`, TWO HILLS, NUMBER TWO, THE DISHES, IT'S NOT THAT DEEP). One seat a day and game, away 5 hours of the valley's clock (about 3 minutes by day).
+>    It brings what a run of yours brings, a little more of it from a game it loves. Out of THE SOCKET beside THE PILE; PULL on its legs or wait. While it is out it is in neither `party` nor `box` but in `d.desk.out`.
+>    CLOSER: a HANGOUT game counts for the first three runs of a day and buddy, a WORK game only the first. A heart on the glass fills when it did.
+>    BOXES: all six pairs of halves lie by a road (`scraps-list.js` rows 9, 15, 23, 33, 38 to 45): the woods and the Hollow, town and the Shore, the road to town, Hollow to Wastes, the Wastes, the Gloom to the Peak.
+>    `home/desk-games.js` puts everything of the valley back; whoever adds a game touches nothing else.
+
 # Will's little games
 
 > **On Will's computer there is a shelf of eight games. He wrote each of them in one weekend of his life, each of them has a bug, and he is proud of all of them.

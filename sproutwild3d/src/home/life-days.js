@@ -14,7 +14,7 @@ const VAN=[266.6,61.2,2.62],CAMP1=[118,145,.4],CAMP2=[67,-32,-.9],YUK=[-337.5,-2
 export const PLACES={
  /* Sunkeep */
  stand:[9,-34,-PI/2],mugs:[15.2,-48.6,2.45],bed1:[16.5,-37.4,PI/2],bed2:[20.2,-40.9,0],bed3:[20.5,-36.6,-PI/2],avenue1:[5.7,-34.75,-PI/2],avenue2:[-5.6,-32.6,2.6],moon:[8.3,-29.6,2.29],
- fireA:[...ring(13.2,-22,-2.2,3.2,.6,.95)],fireB:[...ring(13.2,-22,2.2,3.2,.6,.95)],fireC:[...ring(13.2,-22,.75,3.2,.6,.95)],fireD:[...ring(13.2,-22,-.75,3.2,.6,.95)],firebed:[9.2,-26,.9],
+ fireA:[...ring(13.2,-22,-2.2,2.92,.57,1.23)],fireB:[...ring(13.2,-22,2.2,2.92,.57,1.23)],fireC:[...ring(13.2,-22,.75,2.92,.57,1.23)],fireD:[...ring(13.2,-22,-.75,2.92,.57,1.23)],firebed:[9.2,-26,.9],
  chair:[16.6,-50.36,-.7,{h:.54,near:[15.6,-49.3]}],parsley:[18.4,-40.52,.06],pipes:[15.2,-49.2,2.4],lunch:[7.2,-35.6,PI/2],loaf:[7.3,-33,2.2],tea:[7.2,-37.2,PI/2],eastgate:[52,-60,-1.6],
  /* Lantern Town */
  rocker:[-182.7,75.95,0,{h:.55,deck:1,near:[-182.7,78.5]}],count:[-188,78,.35],benchA:ring(-186,102,.95,7.5,.56,-1.1),benchB:ring(-186,102,2.35,7.5,.56,-1.1),benchC:ring(-186,102,3.95,7.5,.56,-1.1),benchD:ring(-186,102,5.35,7.5,.56,-1.1),
@@ -24,7 +24,7 @@ export const PLACES={
  wick:[-201.2,113.8,to(-201.2,113.8,-203.8,116)],hatline:[-163.2,103.6,2.9],hatstep:[-166.17,109.61,-1.22,{h:.22,near:[-167.1,109.95]}],hatwait:[-169.4,110.6,-1.9],
  gymfloor:[-165,87.5,-1.6],gymstare:[-167,79.6,to(-167,79.6,-169.2,77.7)],sale:[-164.4,96.6,to(-164.4,96.6,-163.3,97.6)],door:[-162.6,94.9,PI/2-.12],
  /* the Shore */
- mama:[-330,-15,.4],shells:[-333,-12.6,2],shade:[-330.1,-18.2,.4,{h:.07,near:[-329.7,-16.6]}],yukon:by(YUK,0,-3.3),surf1:[-336,-5,-1.7],surf2:[-340,-24,-1.5],shoreRock:[-314.6,-31.4,-1.4],
+ mama:[-330,-15,.4],shells:[-333,-12.6,2],shade:[-330.5,-18.03,.4,{h:.07,near:[-329.7,-16.6]}],yukon:by(YUK,0,-3.3),surf1:[-336,-5,-1.7],surf2:[-340,-24,-1.5],shoreRock:[-314.6,-31.4,-1.4],
  /* the woods, the Hollow road, the Meadow */
  woods:[10,215,-PI/2],stump:[13.5,212.7,-1.5,{h:.56,near:[12.3,212.7]}],signpost:[13.5,215.8,-PI/2,{h:.06,near:[12.3,215.8]}],signask:[12.3,215.6,to(12.3,215.6,13.8,215.8)],
  camp1:by(CAMP1,.75,1.35,-2.7),bed1h:by(CAMP1,1.55,.05,-PI/2,{set:1,near:near(CAMP1,1.2,1.6)}),camp2:by(CAMP2,.75,1.35,-2.7),bed2e:by(CAMP2,1.55,.05,-PI/2,{set:1,near:near(CAMP2,1.2,1.6)}),tent:[17.3,158.5,-.84],
@@ -64,10 +64,10 @@ export const DAYS={
  ELDER:c=>supper(c,'ELDER',[[0,'in:elder',''],[6.5,'rocker','rock',{cyc:[[0,'rock',14],[0,'sip',9,'mug']]}],[9,'count','count'],[12,'rocker','doze'],[14,'benchC','talk',{cyc:[[0,'talk',4],[0,'',2],[0,'laugh',2],[0,'talk',5]]}],[17,'count','straighten',{cyc:[[0,'straighten',2],[0,'',14]]}],[19.5,'rocker','rock'],[21.5,'in:elder','']],['in:elder','']),
  PIP:c=>supper(c,'PIP',[[0,'in:round',''],[6.5,'stall','serve'],[14,'story','sit',{ground:1}],[15.5,'stall','serve'],[20,'chalk','tend'],[21,'in:round','']],['in:round','']),
  RANGER:c=>{const home=[21.5,'in:ranger',''],B=[
-   [[0,'in:ranger',''],[6.5,'post','sip',{item:'mug'}],[7,'on:shoreOut','',{then:['shoreRock','sip',{item:'mug'}]}],[11.2,'on:shoreBack','',{then:['post','salute',{}]}],[17,'chop','chop',{item:'axe'}],[18.5,'benchD','sip',{item:'mug'}],home],
+   [[0,'in:ranger',''],[6.5,'post','sip',{item:'mug'}],[7,'on:shoreOut','',{then:['shoreRock','sip',{item:'mug'}]}],[11.2,'on:shoreBack','',{then:['post','salute',{}]}],[17,'chop','chop',{item:'axe'}],[18.5,'benchC','sip',{item:'mug'}],home],
    [[0,'in:ranger',''],[6.5,'post','sip',{item:'mug'}],[7.4,'on:toCamp1','',{then:['camp1','sip',{item:'mug'}]}],[18,'camp1','sit',{item:'mug'}],[21.5,'bed1h','sleep']],
    [[0,'bed1h','sleep'],[6,'camp1','sip',{item:'mug'}],[6.6,'on:toTea','',{then:['tea','sip',{item:'mug'}]}],[12,'on:toCamp2','',{then:['camp2','sip',{item:'mug'}]}],[18,'camp2','sit',{item:'mug'}],[21.5,'bed2e','sleep']],
-   [[0,'bed2e','sleep'],[6,'camp2','sip',{item:'mug'}],[6.6,'on:toLodge','',{then:['post','salute',{}]}],[17,'chop','chop',{item:'axe'}],[18.5,'benchD','sip',{item:'mug'}],home]][c.rd];return c.rd%3?B:supper(c,'RANGER',B,['in:ranger',''])},
+   [[0,'bed2e','sleep'],[6,'camp2','sip',{item:'mug'}],[6.6,'on:toLodge','',{then:['post','salute',{}]}],[17,'chop','chop',{item:'axe'}],[18.5,'benchC','sip',{item:'mug'}],home]][c.rd];return c.rd%3?B:supper(c,'RANGER',B,['in:ranger',''])},
  /* the rose is part of him: nothing else in his hands */
  KISS:c=>supper(c,'KISS',[[0,'signpost','doze'],[7,'woods',''],[19,'stump','',{cyc:[[0,'',11],[0,'offer',3.4],[0,'droop',2]]}],[22,'signpost','doze']],['signpost','doze',{put:1}]),
  DEREK:c=>supper(c,'DEREK',[[0,'sill0','sip',{cyc:[[0,'sip',11,'mug'],[0,'torch',3,'torch'],[0,'laugh',2],[0,'',5]]}],[2,'in:van',''],[5.5,'van','stretch',{cyc:[[0,'stretch',4],[0,'',3],[0,'kickit',2],[0,'',5]]}],[6.5,angler(c)?'pool':'lake','fish',{item:'pipe',put:angler(c)?1:0}],[9,'bonnet','engine',{put:angler(c)?1:0,cyc:[[0,'engine',11,'pipe'],[0,'wipe',1.7],[0,'knead',9],[0,'kickit',1],[0,'',3]]}],[12,'sill0','sip',{item:'sandwich'}],[13,c.odd?'under':'van',c.odd?'under':'',{item:c.odd?'pipe':null,cyc:c.odd?null:[[0,'',10],[0,'kickit',2],[0,'chop',12,'pipe'],[0,'wipe',2]]}],

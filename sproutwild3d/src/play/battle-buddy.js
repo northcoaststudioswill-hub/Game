@@ -34,7 +34,7 @@ export function createBuddy(G,C){const T=C.T,P=G.player,pos=new THREE.Vector3(),
   tmp.set(pos.x+dx/d*m,pos.y,pos.z+dz/d*m);C.collide(tmp,Math.min(.33,A.radius*.7));pos.x=tmp.x;pos.z=tmp.z;if(m>.005)A.yaw+=clamp(angDiff(A.yaw,Math.atan2(dx,dz)),-10*dt,10*dt);return A.fspeed}
  function follow(dt){crumb();const pv=Math.hypot(P.vel.x,P.vel.z),pd=Math.hypot(P.pos.x-pos.x,P.pos.z-pos.z);if(pv<.4)still+=dt;else{still=0;if(A.mood!=='stand'){A.mood='stand';A.moodT=3.5}hasGoal=false}
   sense(dt,pv,pd);
-  if(pd>26||Math.abs(P.pos.y-pos.y)>9){far+=dt;if(far>.5||pd>45){far=0;light(pos,A.height);A.place();light(pos,A.height);A.yaw=P.yaw;show=.001;stuck=0;px=pos.x;pz=pos.z}return 0}far=0;
+  /* A.roam: until then it is on its way home from a job (gather.js), and may take its time */const lim=A.roam>G.time?52:26;if(pd>lim||lim<50&&Math.abs(P.pos.y-pos.y)>9){far+=dt;if(far>.5||pd>lim+19){far=0;light(pos,A.height);A.place();light(pos,A.height);A.yaw=P.yaw;show=.001;stuck=0;px=pos.x;pz=pos.z}return 0}far=0;
   if(N.t>=0)return noticing(dt);/* before resting, or a look that starts as you stop would never end */
   if(still>.8&&pd<5.5)return idle(dt);
   /* its place is level with you on your left. Where there is no room there (a bridge, a wall, a cliff) it drops in behind */
@@ -68,7 +68,7 @@ export function createBuddy(G,C){const T=C.T,P=G.player,pos=new THREE.Vector3(),
   if(b.uid!==uid||b.sp!==spk){const grew=b.uid===uid;const x=pos.x,y=pos.y,z=pos.z;A.away(grew);A.come(b,grew);if(grew){pos.set(x,y,z);light(pos,A.height)}return}
   if(b.hp<=0&&comeIn<=0&&nextT<=0){A.downed();return}
   A.lock=false;let v=0;
-  if(comeIn>0){v=0}else if(C.active){still=0;v=C.buddyFight(dt)}else if(stroke.on)v=stroke.move(dt);else if(C.busy(A)&&Math.hypot(P.pos.x-pos.x,P.pos.z-pos.z)<18){still=0;hasGoal=false;v=A.speed}else v=follow(dt);
+  if(comeIn>0){v=0}else if(C.active){still=0;v=C.buddyFight(dt)}else if(stroke.on)v=stroke.move(dt);else if(C.busy(A)&&Math.hypot(P.pos.x-pos.x,P.pos.z-pos.z)<(A.busy.far||18)){still=0;hasGoal=false;v=A.speed}else v=follow(dt);
   if(iron()&&!A.entry){inn=iron().hold(pos,A.radius*.7,A.height,inn);if(inn!==iron().inner(P.pos)){partT+=dt;if(partT>1.4){light(pos,A.height);A.place();light(pos,A.height);show=.001;stuck=0;px=pos.x;pz=pos.z}}else partT=0}
   /* mends slowly while nothing is wrong */
   if(!C.active&&b.hp>0){healT+=dt;if(healT>1){healT=0;const m=A.maxHp;if(b.hp<m&&C.calmFor>6)b.hp=Math.min(m,b.hp+Math.max(1,Math.round(m*.02)))}}

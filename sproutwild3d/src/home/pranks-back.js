@@ -1,18 +1,20 @@
 /* What BOTTIE does back (docs/COMPUTER.md F). On a morning after a prank hit him: six times in ten, surely after three, never two days running, one at a time. A drone drops it at dawn; he himself never comes into Sunkeep.
    Nothing of it takes, breaks, blocks or slows anything: no collider, no goal, no message. One thrown sprout, one USE, or the next dawn, and it is gone.
      sign   always the first: over the cottage door. Knocked down: 2 wood
+     faces, tube, sky (war-back.js) after those two, in that order, then whichever has not been for longest; and now and then Will, asleep, on his billboard
      gnome  by the well. Whenever nobody looks it is a step nearer the cottage; by evening it is at his desk. Broken: confetti, 1 ore
    Saved in save.d.pranks.back: {id,day,k} k: how far the gnome has come, 0..STEPS, STEPS+1 at the desk */
 import {THREE,clamp,damp,angDiff,dist2} from '../core/kit.js';import * as M from './pranks-models.js';
 const SIGN=[0,2.78,3.22],ROPE=[-1.12,3.4],WELL=[-7.4,-26.2],STEPS=9,EVENING=18,PI=Math.PI;
 const hash=n=>{let t=Math.imul(n^n>>>15,1|n)+0x6D2B79F5|0;t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296};
-export function createBack(G,{D,snd}){const P=()=>G.player,W=()=>G.world,v=new THREE.Vector3(),w=new THREE.Vector3(),fx=(n,...a)=>{try{G.fx[n](...a)}catch(e){}};let it=null,sg=null,gn=null,cour=null,bits=null,tick=0;
+/* what comes when: the first five in turn, bolder each time */const LADDER=['sign','gnome','faces','tube','sky'];
+export function createBack(G,{D,snd,more,board}){const P=()=>G.player,W=()=>G.world,v=new THREE.Vector3(),w=new THREE.Vector3(),fx=(n,...a)=>{try{G.fx[n](...a)}catch(e){}};let it=null,sg=null,gn=null,cour=null,bits=null,tick=0;
  const cottage=()=>G.home&&G.home.list?G.home.list.find(r=>r.b.k==='cottage'&&!r.con):null,out=(r,x,z)=>{const a=r.b.yaw||0,s=Math.sin(a),c=Math.cos(a);return[r.b.x+x*c+z*s,r.b.z-x*s+z*c]};
- const gone=()=>{if(!it)return;for(const f of it.off)f();const r=it.m.root;if(r.parent)r.parent.remove(r);it=null};
+ const gone=()=>{if(!it)return;for(const f of it.off)f();const r=it.m.root;if(r.parent)r.parent.remove(r);if(it.free)it.free();it=null};
  function clear(){gone();if(cour){if(cour.m.parent)cour.m.parent.remove(cour.m);cour=null}if(bits){if(bits.root.parent)bits.root.parent.remove(bits.root);bits=null}}
  /* it is over: why 'sprout', 'use' or 'dawn' */
  function end(why){const d=D(),b=d.back;if(!b)return;d.back=null;d.backDay=G.sky.day;const hit=why!=='dawn';if(b.id==='sign'||hit)d.aft=b.id;
-  if(it&&b.id==='sign'){const m=it.m;gone();if(hit){/* down it comes, on his own nail */G.scene.add(m.root);bits={root:m.root,rope:m.rope,t:0,vy:.8,y0:W().heightAt(m.root.position.x,m.root.position.z)+.5,hop:0,yaw:m.root.rotation.y};snd('break',{pos:m.root.position,vol:.8});G.save.give('wood',2)}}
+  if(more.has(b.id)){const q=it;if(q)q.over(hit);gone();if(hit&&q&&q.pay)G.save.give(...q.pay)}else if(it&&b.id==='sign'){const m=it.m;gone();if(hit){/* down it comes, on his own nail */G.scene.add(m.root);bits={root:m.root,rope:m.rope,t:0,vy:.8,y0:W().heightAt(m.root.position.x,m.root.position.z)+.5,hop:0,yaw:m.root.rotation.y};snd('break',{pos:m.root.position,vol:.8});G.save.give('wood',2)}}
   else if(it){const p=it.m.root.position;if(hit){v.copy(p);v.y+=.35;for(const c of['#ff5a8c','#ffd23f','#58d8ff','#7ee787'])fx('burst','petal',v,{n:7,color:c,size:.8});fx('burst','star',v,{n:8,color:'#ffffff',size:.7});fx('burst','spark',v,{n:12,color:'#c8dcf4'});fx('number',{x:p.x,y:p.y+1.1,z:p.z},'bzzt.','#8fd8ff');snd('confetti',{pos:p});snd('bottie_clank',{pos:p,vol:.5});G.save.give('ore',1)}gone()}else if(hit)G.save.give(b.id==='sign'?'wood':'ore',b.id==='sign'?2:1);
   G.emit('answer',{id:b.id,on:false})}
  /* ---- the sign ---- */
@@ -35,15 +37,16 @@ export function createBack(G,{D,snd}){const P=()=>G.player,W=()=>G.world,v=new T
    if(!far&&b.k<=STEPS){if(late&&it.un>.8&&G.cottage&&!(G.inside&&G.inside.in==='cottage')){b.k=STEPS+1;stand()}else if(b.k<STEPS&&(it.seen&&it.un>.7||it.un>20)){it.seen=0;it.un=0;b.k++;stand();if(dist2(m.root.position,P().pos)<14)snd('tick',{pos:m.root.position,vol:.7,rate:.6})}}}
   /* the head follows you, slowly, further than a neck should */const o=m.root.position,a=angDiff(m.root.rotation.y,Math.atan2(P().pos.x-o.x,P().pos.z-o.z));m.head.rotation.y=damp(m.head.rotation.y,a,2.4,dt)}
  /* ---- how it gets here: a drone brings it at dawn, if anybody is up to see it ---- */
- function carry(id,r){const m=cour?cour.m:M.courier();cour={m,t:0,id,r,done:0};const to=id==='sign'?out(r,0,SIGN[2]+.9):WELL,y=id==='sign'?r.y+4.4:15.6,a=Math.atan2(-300-to[1],-52-to[0]);/* from the Peak, north, where his tower is */cour.a=[to[0]+Math.cos(a)*34,y+13,to[1]+Math.sin(a)*34];cour.b=[to[0],y,to[1]];cour.next=G.time;G.scene.add(m);snd('zap',{pos:{x:to[0],y,z:to[1]},vol:.25,rate:.7})}
+ function carry(id,r){const m=cour?cour.m:M.courier();cour={m,t:0,id,r,done:0};const to=id==='sign'?out(r,0,SIGN[2]+.9):id==='gnome'?WELL:more.at(id,r),y=id==='sign'?r.y+4.4:15.6,a=Math.atan2(-300-to[1],-52-to[0]);/* from the Peak, north, where his tower is */cour.a=[to[0]+Math.cos(a)*34,y+13,to[1]+Math.sin(a)*34];cour.b=[to[0],y,to[1]];cour.next=G.time;G.scene.add(m);snd('zap',{pos:{x:to[0],y,z:to[1]},vol:.25,rate:.7})}
  function carryTick(dt){const c=cour,m=c.m;c.t+=dt;const T=2.1,k=c.t<T?1-Math.pow(1-c.t/T,2):c.t<T+.7?1:1-Math.pow(clamp((c.t-T-.7)/2,0,1),2);m.position.set(c.a[0]+(c.b[0]-c.a[0])*k,c.a[1]+(c.b[1]-c.a[1])*k+Math.sin(G.time*5)*.12,c.a[2]+(c.b[2]-c.a[2])*k);m.rotation.y+=dt*2;m.rotation.z=Math.sin(G.time*7)*.12;
   if(!c.done&&c.t>T+.35){c.done=1;show(1)}if(c.t>T+2.7){m.parent&&m.parent.remove(m);cour=null}}
- function show(fresh){const b=D().back,r=cottage();if(!b||!r||it||b.id!=='sign'&&b.id!=='gnome')return;if(b.id==='sign')putSign(r);else putGnome(r);if(fresh&&it){const p=it.m.root.position;if(b.id==='sign'){it.sw=-.5;it.vs=5}snd('plank',{pos:p});snd('talk_bot',{who:'BOTTIE',pitch:1.5,pos:p,vol:.5});fx('burst','dust',{x:p.x,y:p.y-(b.id==='sign'?.6:0),z:p.z},{n:14})}}
- function bring(id){const d=D();d.back={id,day:G.sky.day,k:0};d.owe=0;d.n++;G.emit('answer',{id,on:true});const r=cottage(),up=G.mode==='play'&&!(G.inside&&G.inside.in)&&r&&Math.hypot(P().pos.x-r.b.x,P().pos.z-r.b.z)<55;if(up)carry(id,r);else show()}
+ function show(fresh){const b=D().back,r=cottage();if(!b||!r||it||b.id!=='sign'&&b.id!=='gnome'&&!more.has(b.id))return;if(b.id==='sign')putSign(r);else if(b.id==='gnome')putGnome(r);else{const q=more.put(b.id,r,end);if(q&&D().back)it=q}if(fresh&&it){const p=it.m.root.position;if(b.id==='sign'){it.sw=-.5;it.vs=5}snd('plank',{pos:p});snd('talk_bot',{who:'BOTTIE',pitch:1.5,pos:p,vol:.5});fx('burst','dust',{x:p.x,y:p.y-(b.id==='sign'?.6:0),z:p.z},{n:14})}}
+ function bring(id){const d=D();/* every fourth time or so he does it on his own tower */if(d.n>=3&&d.n%4===3&&!d.az&&board&&board()){d.az=1;d.owe=0;d.backDay=G.sky.day;d.aft='asleep';G.emit('answer',{id:'asleep',on:true});return}d.az=0;d.bk=(d.bk||[]).filter(k=>k!==id).concat(id);d.back={id,day:G.sky.day,k:0};d.owe=0;d.n++;G.emit('answer',{id,on:true});const r=cottage(),up=G.mode==='play'&&!(G.inside&&G.inside.in)&&r&&Math.hypot(P().pos.x-r.b.x,P().pos.z-r.b.z)<55;if(up)carry(id,r);else show()}
  /* one look a day, at dawn */
  function dawn(){const d=D(),day=G.sky.day;if(G.sky.hour<6)return;if(d.back&&day>d.back.day){end('dawn');return}
-  if(d.back||!d.owe||day<=d.hit||day<=d.backDay+1||!cottage()||d.roll>=day)return;/* the dice fall once for every day he was hit */if(d.owe<3&&d.roll>d.hit)return;d.roll=day;if(d.owe<3&&hash(day*131+d.said.length*7+29)>=.6)return;bring(d.n%2?'gnome':'sign')}
+  if(d.back||!d.owe||day<=d.hit||day<=d.backDay+1||!cottage()||d.roll>=day)return;/* the dice fall once for every day he was hit */if(d.owe<3&&d.roll>d.hit)return;d.roll=day;if(d.owe<3&&hash(day*131+d.said.length*7+29)>=.6)return;bring(next(d))}
+ const next=d=>{if(d.n<LADDER.length)return LADDER[d.n];const L=d.bk||LADDER;return LADDER.slice().sort((a,b)=>L.lastIndexOf(a)-L.lastIndexOf(b))[hash(d.n*17+5)<.6?0:1]};
  return{clear,end,seen:()=>!!it&&seen(),get it(){return it},get courier(){return!!cour},reset(){clear();tick=0},
-  force(id,o={}){if(!['sign','gnome'].includes(id)||!cottage())return false;clear();const d=D();d.back={id,day:o.day||G.sky.day,k:o.k||0};d.n++;if(o.drone)carry(id,cottage());else show();return true},
-  update(dt){if(bits)fall(dt);if(cour)carryTick(dt);if(it){const r=cottage();if(!D().back)gone();else if(!r||r!==it.r){/* the cottage was moved or taken down: it waits for the next one */gone()}else if(it.id==='sign')signTick(dt);else gnomeTick(dt)}
+  force(id,o={}){if(!['sign','gnome'].includes(id)&&!more.has(id)||!cottage())return false;clear();const d=D();d.back={id,day:o.day||G.sky.day,k:o.k||0};d.n++;if(o.drone)carry(id,cottage());else show();return true},
+  update(dt){if(bits)fall(dt);if(cour)carryTick(dt);if(it){const r=cottage();if(!D().back)gone();else if(!r||r!==it.r){/* the cottage was moved or taken down: it waits for the next one */gone()}else if(it.id==='sign')signTick(dt);else if(it.id==='gnome')gnomeTick(dt);else if(G.mode!=='menu')it.tick(dt)}
    if((tick-=dt)>0)return;tick=.5;if(G.mode!=='play'&&G.mode!=='menu')return;dawn();if(D().back&&!it&&!cour)show()}}}

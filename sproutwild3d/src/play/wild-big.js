@@ -64,7 +64,7 @@ export function createBig(G,K){
 
  /* ---- the body ---- */
  const LIES={/* z: rolled onto its side. up: metres. b: extra turns of the bones. h: how high it is then */
-  FERNHOWL:{clip:'sleep',z:.16,up:-.08,h:.62,b:{neck:[1.02,.5,0],head:[-.62,.5,.1],tail1:[.3,-1,0],tail2:[0,-.9,0],tail3:[0,-.6,0]}},MOSSCANO:{clip:'sleep',z:0,up:0,h:.86,b:{}},MELONARCH:{clip:'curl',z:0,up:0,h:.72,b:{}},LILYTIDE:{clip:'curl',z:0,up:0,h:.8,b:{}},DUNKLUMP:{clip:'sleep',z:0,up:0,h:.72,b:{}},ABYSMAL:{clip:'sleep',z:0,up:0,h:.5,b:{}},HICCENTAUR:{clip:'sleep',z:0,up:0,h:.62,b:{}},'':{clip:'sleep',z:0,up:0,h:.8,b:{}}};
+  FERNHOWL:{clip:'sleep',z:.16,up:-.08,h:.62,b:{neck:[1.02,.5,0],head:[-.62,.5,.1],tail1:[.8,-1,0],tail2:[.38,-.9,0],tail3:[.26,-.6,0]}},MOSSCANO:{clip:'sleep',z:0,up:0,h:.86,b:{}},MELONARCH:{clip:'curl',z:0,up:0,h:.72,b:{}},LILYTIDE:{clip:'curl',z:0,up:0,h:.8,b:{}},DUNKLUMP:{clip:'sleep',z:0,up:0,h:.72,b:{}},ABYSMAL:{clip:'sleep',z:0,up:0,h:.5,b:{}},HICCENTAUR:{clip:'sleep',z:0,up:0,h:.62,b:{}},'':{clip:'sleep',z:0,up:0,h:.8,b:{}}};
  function dress(w){const m=w.model,b=w.bg,mat=m.mesh.material,B={};for(const q of m.mesh.skeleton.bones)B[q.name]=q;b.bones=B;b.L=LIES[w.sp]||LIES[''];b.wink=new THREE.Vector3(1,1,0);
   /* one eye at a time: the same shader with a lid for each side */
   const was=mat.onBeforeCompile;mat.onBeforeCompile=(s,r)=>{was.call(mat,s,r);const A='uniform float uFlashK',C='lid=clamp(uFace.x,0.,1.);',f=s.fragmentShader;if(!f.includes(A)||!f.includes(C))return;s.uniforms.uWink={value:b.wink};s.fragmentShader=f.replace(A,'uniform vec3 uWink;'+A).replace(C,'lid=clamp(mix(uFace.x,side>0.?uWink.x:uWink.y,uWink.z),0.,1.);')};mat.customProgramCacheKey=()=>'buddy3wink';

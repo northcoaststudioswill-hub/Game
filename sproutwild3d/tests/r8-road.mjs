@@ -1,0 +1,16 @@
+/* THE FIRST TWENTY-FIVE MINUTES, from New Game, by a player who only does what the goal line says (tests/r8-road-bot.js). node tests/r8-road.mjs fast|slow|wander|nobond|flee|sneak|die [minutes] [shots folder]
+   Is there always a next goal, is he ever stuck, how many boxes in a row, two goals at once, and BOND v1.0 no more than twenty minutes after the first taste (docs/LORE.md). He knows how to do things, so his minutes are shorter than a person's. */
+import {open} from '../tools/lab.mjs';import fs from 'fs';
+const here=n=>fs.readFileSync(new URL(n,import.meta.url),'utf8'),way=process.argv[2]||'fast',min=+(process.argv[3]||25);let fail=0;const ok=(n,c,i='')=>{if(!c)fail++;console.log((c?'PASS ':'FAIL ')+n+(i!==''?'  '+JSON.stringify(i):''))};
+const WAYS={fast:{read:.5,thr:.7,fight:'GOOD'},slow:{read:2.6,thr:1.9,walk:1,look:7,fight:'POOR',pick:0},wander:{read:1.2,thr:1.1,wander:1,look:2,fight:'FAIR',pick:2},nobond:{read:.8,thr:1,bond:0,fight:'FAIR'},flee:{read:.8,thr:1,flee:1,fight:'FAIR',pick:3},sneak:{read:1,thr:1,sneak:1,fight:'FAIR'},die:{read:.8,thr:1,fight:'FAIR',die:[95,190,260,420,640,760]}};
+const L=await open('r8-road-'+way,{w:390,h:700,touch:true,start:false});
+try{for(const f of['./bot.js','./r7-relay-bot.js','./r8-road-bot.js'])await L.page.addScriptTag({content:here(f)});
+ await L.ev(`G.startNew();const o=${JSON.stringify(WAYS[way])};o.fight=window[o.fight];window.B=ROAD(o);0`);
+ let last='';for(let i=0;i<min*60;i++){const s=await L.ev(`for(let i=0;i<30;i++){B.step();await 0;await 0;await 0}await new Promise(r=>setTimeout(r,0));return[Math.round(B.t),G.save.d.quest,B.goals[B.goals.length-1][1],B.goals[B.goals.length-1][0]]`);if(process.env.V&&i%30===0)console.log(s.join(' | '),JSON.stringify(await L.ev('[G.mode,G.inside.in,+G.player.pos.x.toFixed(0),+G.player.pos.z.toFixed(0),G.battle.active,G.save.d.res.wood,G.player.frozen]')));
+  /* the same goal for six minutes: no need to go on */if(s[0]-s[3]>360&&!/stone|sigils|free/.test(s[1])/* a Guardian may take him an evening */&&!(await L.ev('G.inside.in==="relay"'))){last='the same goal for six minutes: '+s[2];break}if(process.argv[4]&&i%60===0)await L.shot(`${process.argv[4]}/${way}-${String(i).padStart(4,'0')}.png`)}
+ const r=await L.ev('return B.out()');console.log('-- goals: at, for how long, step, words');for(const g of r.goals)console.log('   '+g.join(' · '));console.log('-- '+r.ev.map(e=>e.filter(x=>x!=='').join(' ')).join(' | '));
+ ok('nobody is stuck',!last,last||[r.quest,r.goals[r.goals.length-1][3]]);const nog=r.goals.filter(g=>!g[3]&&g[1]>(/first|bond/.test(g[2])?80:20));ok('there is always a next goal, but for the first fight, which nobody explains',!nog.length,nog);
+ ok('never five boxes in a row outside the opening',(r.row[0]||0)<5,[r.row[0],r.rows]);ok('one goal at a time',!r.two.length,r.two);
+ ok('BOND v1.0 is in, at most twenty minutes after the taste',r.patch&&r.clock<=1200,[r.patch,(r.clock/60).toFixed(1)+' min']);ok('what the goal asks for is in the list',!r.ev.some(e=>/NOT IN/.test(e[1])));ok('nothing hangs at the end',!r.frozen||r.mode!=='play',[r.mode,r.pos,r.label,r.inn,r.shown,r.lost,r.asks]);ok('no errors on the page',!L.errs.length,L.errs.slice(0,4));
+}finally{await L.close()}
+console.log(fail?fail+' FAILED':'all passed');process.exit(fail?1:0);

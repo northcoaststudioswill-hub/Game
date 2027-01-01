@@ -1,13 +1,13 @@
 /* The land's faults and the small animals. node tests/next-small.mjs [land|animals|all] [folder for pictures]
    land: far landmarks only while near, level sea, whole trees make way, nothing that grows or hides has moved, flowers off the paving
    animals: no one in a wall, under the ground or in the water, nobody pops up in view, they get out of the way, and what it all costs */
-import {open} from '../tools/lab.mjs';import {planNodes,planPatches,planUnder} from '../src/world/flora-plan.js';import {roadDist} from '../src/core/height.js';
+import {open} from '../tools/lab.mjs';import {planNodes,planPatches,planUnder} from '../src/world/flora-plan.js';import {roadDist} from '../src/core/height.js';import {GIANTS} from '../src/world/flora-big.js';
 const part=['land','animals'].includes(process.argv[2])?process.argv[2]:'all',shots=process.argv[3];let bad=0;const ok=(c,t)=>{console.log((c?'ok    ':'FAIL  ')+t);if(!c)bad++};
 /* a sum that changes if anything moves by a centimetre */
 const sum=L=>{let h=7;for(const v of L)h=Math.imul(h^Math.round(v*100),16777619)>>>0;return h};
-function plants(){const far=o=>Math.hypot(o.x+55,o.z+389)>40&&Math.hypot(o.x+141,o.z+330)>12,P=planPatches(),N=planNodes(P).filter(far),U=[];for(let i=0;i<40;i+=3)for(let j=0;j<40;j+=2){const x=(i-19.5)*25,z=(j-19.5)*25;if(Math.hypot(x+185,z-85)<70||Math.hypot(x,z+40)<70||Math.hypot(x+55,z+389)<=95)continue;for(const o of planUnder(i,j))if(roadDist(o.x,o.z)>4.05)U.push(o.x,o.z,o.s)}
- return[sum(P.filter(far).flatMap(o=>[o.x,o.z,o.r])),N.length,sum(N.flatMap(o=>[o.x,o.z,o.s])),U.length,sum(U)]}
-const WAS=[1689785883,7177,2835431955,43821,3839485938]; /* read out before round four touched the planner */
+function plants(){const far=o=>Math.hypot(o.x+55,o.z+389)>40&&Math.hypot(o.x+141,o.z+330)>12,/* the ten big ones have room round them, and young trees are small now */wide=o=>far(o)&&!GIANTS.some(g=>Math.hypot(o.x-g.x,o.z-g.z)<13.5),P=planPatches(),N=planNodes(P).filter(wide),U=[];for(let i=0;i<40;i+=3)for(let j=0;j<40;j+=2){const x=(i-19.5)*25,z=(j-19.5)*25;if(Math.hypot(x+185,z-85)<70||Math.hypot(x,z+40)<70||Math.hypot(x+55,z+389)<=95)continue;for(const o of planUnder(i,j))if(roadDist(o.x,o.z)>4.05)U.push(o.x,o.z,o.s)}
+ return[sum(P.filter(far).flatMap(o=>[o.x,o.z,o.r])),N.length,sum(N.flatMap(o=>[o.x,o.z,o.young&&o.shape!=='sapling'&&o.shape!=='firlet'?o.s/.56:o.s])),U.length,sum(U)]}
+const WAS=[1689785883,7127,2670931799,43821,3839485938]; /* read out before round four touched the planner; the trees again, from the planner as it was before the big ones */
 const FIND=1026222957;
 if(part!=='animals'){const n=plants();ok(n.join()===WAS.join(),'tall grass, trees, rocks, bushes, reeds and wild flowers stand where they stood (all but Bottie\'s own yard): '+n.join(' '))}
 const L=await open('next-small-'+process.pid,{w:844,h:390,touch:true});

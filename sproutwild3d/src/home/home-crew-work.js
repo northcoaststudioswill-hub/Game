@@ -6,16 +6,18 @@
 import {THREE,dist2,clamp,damp} from '../core/kit.js';import {wayAt,skillAt,talentOf,workOf} from '../core/species-work.js';
 const R=Math.random,PI=Math.PI;
 /* clips for a blow, the first the body knows; what flies, from it to the work, and how it sounds */
-const WAY={QUARRY:{c:['b_smash','thump','strong'],b:'rock',s:'mine',at:.34},KINDLING:{c:['roar'],b:'fire',s:'breath',at:.5,stream:1},WATERING:{c:['b_swim','strong'],b:'water',s:'pour',at:.3,stream:1},PLANTING:{c:['b_dig','attack'],b:'leaf',s:'rustle',at:.26},CHARGE:{c:['b_glow','shakeoff','strong'],b:'spark',s:'attack_zip',at:.4,stream:1},SAW:{c:['strong','attack'],b:'dust',s:'chop',at:.42},NONE:{c:['attack','tilt','attack'],b:'dust',s:'hit_soft',at:.28}};
+export const WAY={QUARRY:{c:['b_smash','thump','strong'],b:'rock',s:'mine',at:.34},KINDLING:{c:['roar'],b:'fire',s:'breath',at:.5,stream:1},WATERING:{c:['b_swim','strong'],b:'water',s:'pour',at:.3,stream:1},PLANTING:{c:['b_dig','attack'],b:'leaf',s:'rustle',at:.26},CHARGE:{c:['b_glow','shakeoff','strong'],b:'spark',s:'attack_zip',at:.4,stream:1},SAW:{c:['strong','attack'],b:'dust',s:'chop',at:.42},NONE:{c:['attack','tilt','attack'],b:'dust',s:'hit_soft',at:.28}};
 const KIND={wood:'dust',stone:'rock',ore:'rock',fiber:'leaf',berry:'leaf'};
 export function createCrewWork(G,H,A,{free,spot}){const v=new THREE.Vector3(),fx=(k,...a)=>G.fx[k]&&G.fx[k](...a),snd=(n,p,vol=.4)=>G.audio.play&&G.audio.play(n,{pos:p,vol}),later=[],holes=[];
  const S=()=>G.sprouts.work,C=()=>G.sprouts.loads,put=(...q)=>{const c=C();if(c)c.thing(...q)};
  const hours=()=>{const h=G.sky.hour;return h>=6.2&&h<12||h>=12.9&&h<18.4},after=(t,f)=>later.push({t,f});
  const placed=a=>{const i=H.placeOf(a.b.uid);return i<0?null:H.list[i]};
  const at=r=>{for(const a of A)if(a.st==='job'&&a.of===r){a.on=!!a.here;return a}return null};
+ /* ERIN kneels at these beds too: not on her */
+ const hers=(x,z,rad)=>{const g=G.garden;if(g&&g.spot)for(let i=0;i<6;i++){const s=g.spot(i);if(s&&Math.hypot(x-s[0],z-s[1])<rad*.8+.5)return true}return false};
  /* beside the building where you can see it, never on the spot where Will uses it */
  function stand(a,r){if(a.jobAt&&a.jobAt.r===r&&a.jobAt.n===H.list.length&&a.jobAt.rad===a.rad)return a.jobAt;const f=r.f,fr=Math.atan2(r.front.x-r.b.x,r.front.z-r.b.z);let got=null;
-  for(let need=1;need>=0&&!got;need--)for(const q of[.72,-.72,.5,-.5,.95,-.95,1.3,-1.3,1.7,-1.7,2.2,-2.2]){const an=fr+q,s=Math.sin(an),c=Math.cos(an),d=Math.min(f[0]*.5/Math.max(.01,Math.abs(s)),f[1]*.5/Math.max(.01,Math.abs(c)))+Math.min(a.rad,1.1)*.8+.15,x=r.b.x+s*d,z=r.b.z+c*d;if(Math.hypot(x,z+40)>39.3||!free(x,z,Math.min(a.rad,1)*(need?.85:.4))||Math.hypot(x-r.front.x,z-r.front.z)<.75+a.rad*.8)continue;got={x,z};break}
+  for(let need=1;need>=0&&!got;need--)for(const q of[.72,-.72,.5,-.5,.95,-.95,1.3,-1.3,1.7,-1.7,2.2,-2.2]){const an=fr+q,s=Math.sin(an),c=Math.cos(an),d=Math.min(f[0]*.5/Math.max(.01,Math.abs(s)),f[1]*.5/Math.max(.01,Math.abs(c)))+Math.min(a.rad,1.1)*.8+.15,x=r.b.x+s*d,z=r.b.z+c*d;if(Math.hypot(x,z+40)>39.3||!free(x,z,Math.min(a.rad,1)*(need?.85:.4))||Math.hypot(x-r.front.x,z-r.front.z)<.75+a.rad*.8||need&&hers(x,z,a.rad))continue;got={x,z};break}
   if(!got)got={x:r.front.x+1.4,z:r.front.z};return a.jobAt=Object.assign(got,{r,n:H.list.length,rad:a.rad})}
  function job(a){const r=placed(a);if(!r||r.con||!hours()||r.full&&R()<.75)return false;const q=stand(a,r);a.st='job';a.of=r;a.tx=q.x;a.tz=q.z;a.t=45+R()*40;a.run=0;a.pose=null;a.away=0;a.n=2+R()*3|0;a.hit=.4;return true}
  const ways=a=>{const r=a.of,k=wayAt(a.sp,r.b.k);return k?r.b.k==='sawmill'&&k!=='CHARGE'?WAY.SAW:WAY[k]:WAY.NONE};

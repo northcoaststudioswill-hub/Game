@@ -22,5 +22,5 @@ export function createWorld(G){const S=createSpace(heightAt),ground=createGround
  G.finds=createFinds(G,W);
  /* once the plants exist, part them round walls, decks and standing stones */
  G.on('ready',()=>{const F=G.flora;if(!F||!F.clearArea)return;for(const b of W.bridges)for(let d=0;d<=b.L;d+=4)F.clearArea(b.a[0]+(b.b[0]-b.a[0])*d/b.L,b.a[1]+(b.b[1]-b.a[1])*d/b.L,4.2);for(const s of W.secrets)F.clearArea(s.pos.x,s.pos.z,5.4);
-  for(const[x,z,r]of[[27,377,9],[-55,-389,14],[207,207,10],[25,295.5,9],[CRAG.x,CRAG.z,12.6]])F.clearArea(x,z,r);for(const n of F.nodes||[])if(n.kind!=='bush'&&S.solidMark(n.pos.x,n.pos.z,n.kind==='tree'?.5:.1))F.clearArea(n.pos.x,n.pos.z,.05)});
+  for(const[x,z,r]of[[27,377,9],[-55,-389,14],[207,207,10],[25,295.5,9],[CRAG.x,CRAG.z,12.6],/* two bushes on the sharp top beside the Peak's post: they hung in the air */[-13.35,-356.14,.5],[-11.44,-361.34,.5]])F.clearArea(x,z,r);for(const n of F.nodes||[])if(n.kind!=='bush'&&S.solidMark(n.pos.x,n.pos.z,n.kind==='tree'?.5:.1))F.clearArea(n.pos.x,n.pos.z,.05)});
  S.seal();return W}

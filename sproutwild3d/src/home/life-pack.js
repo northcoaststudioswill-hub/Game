@@ -61,7 +61,7 @@ export function createPack(G,mat){const W=G.world,N=COATS.length,g=body(),R=rng(
   scare(p,r=9){let n=0;for(const d of dogs){const x=d.pos.x-p.x,z=d.pos.z-p.z,l=hypot(x,z);if(l<r){d.fear=2+random()*1.5;d.fx=x/(l||1);d.fz=z/(l||1);d.act='go';n++}}if(n)snd('dogs',dogs[0].pos,.5);return n},settle,get heapAt(){return heapAt},
   update(dt){if(G.chars&&G.chars.update)G.chars.update(dt);const cam=G.camera.position,will=G.player.pos,D=dogs[0].pos,dd=hypot(D.x-cam.x,D.z-cam.z);if(first){first=false;settle()}
    if((met-=dt)<-1e6)met=0;hourAt=(hourAt||0)-dt;if(hourAt<=0){hourAt=.5;clock()}
-   let any=false;for(const d of dogs)if(hypot(d.pos.x-cam.x,d.pos.z-cam.z)<95)any=true;
+   let any=false;for(const d of dogs)if(hypot(d.pos.x-cam.x,d.pos.z-cam.z)<(G.phone?62:95))any=true;
    /* nobody near: a walk goes on by the leader's place, everything else waits and is put right when you come back */
    if(!any&&mode!=='walk'&&mode!=='escape'){near=false;mesh.visible=leads.visible=false;api.dots.length=0;return}if(!near&&any){near=true;if(mode==='heap'||mode==='home')settle()}
    /* standing about near them: one of them sits down on your foot */

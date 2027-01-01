@@ -77,7 +77,7 @@ export function createTales(G){const P=()=>G.player,W=G.world,snd=(n,o)=>{try{G.
   tk.off.push(()=>{removeEventListener('pointerdown',down,true);removeEventListener('pointermove',move,true);const m=p.model;m.seat&&m.seat(null);m.play(null);m.lookAt(null);if(!tk.dead){p.shot(null,1.1);p.frozen=false;if(G.mode==='scene')G.setMode('play')}});
   p.frozen=true;await G.ui.fade(1,.28);if(run!==tk)throw CUT;
   for(const[id,key]of[['ERIN','fireA'],['MARCUS','fireD']])if(!claim(tk,id)){/* somebody else has them: they talk from where they are */}else fetch(id,key,{act:'',item:id==='ERIN'?'mug':null});
-  const at=G.life.seat&&G.life.seat('fireB')&&!G.life.seat('fireC')?[15.38,-19.66]:[15.79,-23.88];p.teleport(at[0],at[1],Math.atan2(FIRE[0]-at[0],FIRE[1]-at[1]));tk.sit={x:at[0],z:at[1],y:W.heightAt(...at)};if(p.model.seat)p.model.seat(.6);else p.model.play('sit');
+  const at=G.life.seat&&G.life.seat('fireB')&&!G.life.seat('fireC')?[15.19,-19.86]:[15.56,-23.72];p.teleport(at[0],at[1],Math.atan2(FIRE[0]-at[0],FIRE[1]-at[1]));tk.sit={x:at[0],z:at[1],y:W.heightAt(...at)};if(p.model.seat)p.model.seat(.57);else p.model.play('sit');
   await wait(.05);const y=W.heightAt(...FIRE),up=innerWidth<innerHeight,eye=up?[16.6,y+2.9,-6.4]:[15.3,y+1.9,-12.6],to=up?[12.6,y+3.4,-26]:[10.6,y+2.2,-27];p.shot({pos:V(...eye),look:V(...to),fov:up?66:46,t:0});await wait(.1);G.ui.fade(0,.8);
   const u=V(eye[0],eye[1],eye[2]).lerp(V(FIRE[0],y+1.8,FIRE[1]),.17);p.shot({pos:u,look:V(to[0],to[1]+(up?.7:.5),to[2]),fov:up?64:41,t:19});
   const eyes=V(9.9,y+1.2,-22);p.model.lookAt(eyes);const O=[{},{act:'talk'},{act:'talk'}],I=G.input;

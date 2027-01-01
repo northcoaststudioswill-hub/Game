@@ -22,7 +22,8 @@ export function createPlayer(G){
  const run=list=>{I.seq=list;I.seqT=0};
  function stepSeq(dt){if(!I.seq)return;I.seqT+=dt;while(I.seq&&I.seq.length&&I.seqT>=I.seq[0][0]){const f=I.seq.shift()[1];f()}if(I.seq&&!I.seq.length)I.seq=null}
 
- P.teleport=(x,z,yaw)=>{if(typeof x==='object'){yaw=z;z=x.z;x=x.x}const far=Math.hypot(x-pos.x,z-pos.z)>12;const w=G.world.waterAt(x,z),g=ground(x,z,H(x,z)+STEP);pos.set(x,w!==null&&w-g>DEEP?w-DEEP:g,z);vel.set(0,0,0);I.peak=pos.y;I.air=0;I.dodge=0;I.soft=false;I.slide=0;P.grounded=true;P.gliding=false;P.diving=false;P.locked=null;aim.cancel();{const D=G.world.dome;I.inn=!!D&&D.side(pos)}
+ /* on a bridge, not in the water under it: a save only knows x and z */const onBridge=(x,z)=>(G.world.bridges||[]).some(b=>{const dx=b.b[0]-b.a[0],dz=b.b[1]-b.a[1],k=((x-b.a[0])*dx+(z-b.a[1])*dz)/(dx*dx+dz*dz);return k>0&&k<1&&Math.hypot(x-b.a[0]-dx*k,z-b.a[1]-dz*k)<3.2});
+ P.teleport=(x,z,yaw)=>{if(typeof x==='object'){yaw=z;z=x.z;x=x.x}const far=Math.hypot(x-pos.x,z-pos.z)>12;const w=G.world.waterAt(x,z),g=ground(x,z,H(x,z)+(onBridge(x,z)?30:STEP));pos.set(x,w!==null&&w-g>DEEP?w-DEEP:g,z);vel.set(0,0,0);I.peak=pos.y;I.air=0;I.dodge=0;I.soft=false;I.slide=0;P.grounded=true;P.gliding=false;P.diving=false;P.locked=null;aim.cancel();{const D=G.world.dome;I.inn=!!D&&D.side(pos)}
   if(bond.burrow)bond.dig(false,true);if(yaw!==undefined)P.yaw=yaw;I.slid=false;I.top=0;for(const s of safe)s.copy(pos);shore.copy(pos);I.stuckT=0;I.anchor.copy(pos);place(0);if(far){if(yaw!==undefined)P.camYaw=yaw+Math.PI;cam.snap()}};
  P.hurt=(n,fromPos)=>{if(!G.playing||P.dead||P.invuln>0||I.seq||bond.burrow||!(n>0))return false;n=Math.max(1,Math.round(n));if(!P.bonded&&n>=P.hp&&bond.stand())return false;P.invuln=.7;aim.cancel();
   if(P.bonded){const b=P.bonded;b.hp=Math.max(0,b.hp-n);if(bond.model){bond.model.play&&bond.model.play('hurt');bond.model.flash&&bond.model.flash('#ffffff')}}

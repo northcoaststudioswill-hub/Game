@@ -8,7 +8,7 @@
      crops, things, pipes, sup (a supper was had), sav (Sav came), visits, trips, f what you did once (learn.js, bits)}
    Every line in here is ours. */
 export const HOME_=['ERIN','MARCUS','WILL','BUDDY','SPROUTS'];/* who shows things at Sunkeep. The others do it where they live */
-const plot2=c=>c.lv2;
+const plot2=c=>c.lv2||c.n>=3;
 export const ROWS=[
  /* ---- the nine buildings ---- */
  {id:'cottage',keys:['cottage'],free:1},
@@ -22,7 +22,7 @@ export const ROWS=[
  {id:'statue',keys:['statue'],deed:c=>c.n>=1&&c.met('ELDER'),late:c=>c.lv>=3,who:'ELDER',how:'thing',small:.34,say:'They made one of me, once. It faces the wall. Make yours of a sprout.',as:'LANTERN STATUE'},
  /* ---- water, by Flow Pros ---- */
  {id:'pump',keys:['y27','pipe'],deed:c=>c.met('MARCUS')&&c.met('DEREK'),late:plot2,who:'MARCUS',how:'thing',say:"She sucks here, she blows there. That's plumbing, bro. That's also my dating life.",as:'THE PUMP'},
- {id:'sprinkler',keys:['y28'],deed:c=>c.pipes>=1,late:c=>c.pipes>=5,who:'MARCUS',how:'thing',say:'It spins and it spits. Like my uncle at a wedding.'},
+ {id:'sprinkler',keys:['y28'],deed:c=>c.pipes>=1,late:c=>c.pipes>=5||c.n>=4,who:'MARCUS',how:'thing',say:'It spins and it spits. Like my uncle at a wedding.'},
  {id:'shower',keys:['y33'],deed:c=>c.n>=2&&c.met('GYM'),late:c=>c.pipes>=5||c.n>=4,who:'GYM',how:'thing',say:'OUTSIDE. COLD. NAKED. Then breakfast.'},
  {id:'tub',keys:['y34'],deed:c=>c.did('tub'),late:c=>c.pipes>=5||c.n>=4,who:'MARCUS',how:'thing',say:'A HOT one, bro. Four asses, one water. Civilization.'},
  {id:'fountain',keys:['y32'],deed:c=>c.n>=1&&c.f.square,late:c=>c.pipes>=5||c.n>=2},
@@ -60,7 +60,7 @@ export const ROWS=[
  {id:'swing',keys:['y71'],deed:c=>c.bond('CLIMB'),late:c=>c.lv>=3||c.n>=2,who:'BUDDY',fit:'CLIMB',how:'dirt'},
  {id:'seesaw',keys:['y70'],deed:c=>c.day>=2,late:c=>c.day>=4,who:'SPROUTS',how:'plank',say:'...Did that one just leave the picture?'},
  {id:'mud',keys:['y72'],deed:c=>c.f.rain,late:c=>c.lv>=3||c.day>=9},
- {id:'trampoline',keys:['y76'],deed:c=>c.met('GYM'),late:c=>c.n>=3,who:'GYM',how:'thing',say:"JUMP. HIGHER. My knees went in June. I don't miss them."},
+ {id:'trampoline',keys:['y76'],deed:c=>c.met('GYM'),late:c=>c.n>=3,who:'GYM',how:'thing',say:"JUMP. HIGHER. My knees went in May. I don't miss them."},
  {id:'bag',keys:['y80'],deed:c=>c.met('GYM')&&c.f.s_trampoline,late:c=>c.n>=3,who:'GYM',how:'thing',say:'HIT IT. It called your buddy small.'},
  {id:'pinata',keys:['y79'],deed:c=>c.visits>=2,late:c=>c.n>=4||c.visits>=2,who:'MARCUS',how:'thing',say:'I made him out of a barrel. Hit him in the barrels, bro.'},
  /* ---- Pip's odd things: what stands on his counter today. After Will's phone has a signal there is no counter any more, and all of them are known ---- */
@@ -71,5 +71,5 @@ export const ROWS=[
 export const DIRT=["It's drawing something. That's either a NAME or a cow.","With its foot. In the dirt. ...A NAME? With a dick? No. That's the handle.",'It drew a NAME. It is very bad and I love it.','That is a NAME. It pissed on it to sign it.'];
 /* what anything nobody wrote a row for goes by: things others bring along with a `by` of their own */
 export const by=s=>{if(!s)return{free:1};const[a,b]=String(s).split(':'),late=c=>c.lv>=2||c.n>=1;if(a==='lit')return{deed:c=>/^[A-Z]+$/.test(b)&&(c.lit(b)||c.bond(b)),late};if(a==='home')return{deed:c=>c.lv>=+b,late:c=>c.lv>=+b};if(a==='ask')return{deed:c=>c.did(b),late:c=>c.did(b)||c.n>=2};if(a==='walk')return{deed:c=>c.been(b),late};if(a==='sigil')return{deed:c=>c.n>=+b,late:c=>c.n>=+b};return{deed:late,late}};
-/* what each of them calls out on the way over to you */
-export const HEY={ERIN:'Will. Look here.',MARCUS:'Bro. Bro. Watch this.',RANGER:'A word, keeper.',ELDER:'Keeper. Closer. No. Closer.',HATS:'Hold still, dear.',GYM:'YOU. WATCH.',SAV:'Yo. Quick one.'};
+/* what each of them calls out on the way over to you. The two who do it all the time have more than one (ours) */
+export const HEY={ERIN:['Will. Look here.','Babe. Two minutes. Eyes here.','You. Cap. Come see this.','Will! Hands out of your pants, I am teaching.'],MARCUS:['Bro. Bro. Watch this.',"Stop what you're doing. Nobody cares. Look.",'Yo, J. Come learn something.','You got a second? You got a second.'],RANGER:'A word, keeper.',ELDER:'Keeper. Closer. No. Closer.',HATS:'Hold still, dear.',GYM:'YOU. WATCH.',SAV:'Yo. Quick one.'};

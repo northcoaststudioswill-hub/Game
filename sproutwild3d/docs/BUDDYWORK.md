@@ -60,6 +60,25 @@ GROWERS: every DEW buddy at home counts as a waterer and every LEAF buddy as a p
 holds the place at a plot. DEW: ripens quicker. LEAF: replants by itself and gives more. One of each on the same bed is the best. ERIN leads
 them and adds a little to whatever is near her; without her it all still grows.
 
+### 1e. The same numbers out in the valley (built: src/play/gather.js, tests/r8-gather.mjs)
+A tree asks what the sawmill asks, a rock and a vein what the quarry asks (`fieldAt` in core/species-work.js, beside `skillAt`). A fire burns through a trunk as well as it runs a kiln; whoever can SMASH gets
+trees and rocks apart somehow (1); DIG gets ore out as well as it does anything, and finds one more in a vein; FORTUNE sometimes finds one more in anything.
+
+| skill | an ordinary one | wood · stone · ore | a big one | wood · stone · ore |
+|---|---|---|---|---|
+| no idea how | 5 runs at it, head first, about 13 s | 2 · 1 · 1 | gives up | |
+| good `>` | 4 blows, 5 s | 3 · 2 · 2 | 9 blows | 14 · 10 · 5 |
+| very good `>>` | 3 blows, 3.5 s | 4 · 3 · 2 | 7 blows | 18 · 14 · 7 |
+| nobody better `>>>` | 2 blows, 2.5 s | 5 · 4 · 3 | 5 blows | 24 · 18 · 9 |
+
+Sprouts alone: a young tree at once (1 wood), a grown one in 5 to 10 s for 1. Until the first cottage stands they are as quick as they always were, and get as much.
+A minute of nothing else, by a bot that walks from one to the next: six sprouts 15 wood, 7 stone, 6 ore · good 23, 12, 12 · very good 39, 16, 14 · nobody better 49, 21, 16 · no idea 7, 4, 3.
+Beside that Sunkeep: a sawmill with the same very good buddy, fed, and sprouts to carry makes 5.4 a minute (76 a day) at level 1 and 10 at level 3, all day, whatever you are doing.
+Sending from afar (play/gather-far.js): the grown tree, rock or vein he looks at, up to 18 m off and in sight, gets a pin with the face of whoever would go and its arrows; USE sends it. While a throw is aimed USE sends
+the buddy to what is aimed at, as far as a throw goes, and no sprout leaves. Another press: there next (three at most). CALL brings it back. Whatever is within reach has USE first; in a fight nothing is chosen.
+Out of a fight the phone's own move only has USE where nothing is chosen.
+The ten big ones are in world/flora-big.js. They come back after three days; hours waited away at a post do not count.
+
 ### 2. Everybody else has a home talent, by their BOND ability, so all 56 have one
 | ability | what you see | what you get, into THE PILE (or beside the Lantern before level 4) |
 |---|---|---|

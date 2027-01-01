@@ -15,7 +15,7 @@ const PI=Math.PI,{sin,cos,abs}=Math;export const INK='#1c1218';
 const EASE={io:k=>k*k*(3-2*k),in:k=>k*k,out:k=>1-(1-k)*(1-k),pop:k=>1+2.7*(k-1)**3+1.7*(k-1)**2,lin:k=>k,/* falls and comes to rest with one bounce */drop:k=>k<.7?(k/.7)**2:1-.12*sin((k-.7)/.3*PI)};
 /* ---- poses nobody needed before ---- */
 /* both arms and one leg round a trunk that is not going anywhere */
-LOOP.hug=(P,c,t)=>{const b=sin(t*2.1);P[SX]+=.06;P[NX]-=.05+.03*b;P[NZ]+=.1*sin(t*.8);H(c,0,0,.05,c.sy-.1*c.q,c.F+.36,0,-1.35,0);H(c,1,0,-.05,c.sy-.24*c.q,c.F+.36,0,1.35,0);elbow(c,0,1.4,-.2,.1);elbow(c,1,-1.4,-.5,.1);P[PL]=1;P[FL]=.12;P[FL+1]=.18;P[FL+2]=.26;P[FL+3]=-.3;P[FR]=.1;P[FR+1]=.02;P[FR+2]=.2;P[FR+3]=.1};
+LOOP.hug=(P,c,t)=>{const b=sin(t*2.1);P[SX]+=.06;P[NX]-=.05+.03*b;P[NZ]+=.1*sin(t*.8);H(c,0,0,.47,c.sy-.1*c.q,c.F+.22,0,-.35,0);H(c,1,0,-.1,c.sy-.24*c.q,c.F+.3,0,.75,0);elbow(c,0,1.4,-.2,.1);elbow(c,1,-1.4,-.5,.1);P[PL]=1;P[FL]=.12;P[FL+1]=.18;P[FL+2]=.26;P[FL+3]=-.3;P[FR]=.1;P[FR+1]=.02;P[FR+2]=.2;P[FR+3]=.1};
 /* down on his heels, for a reason */
 LOOP.squat=(P,c,t)=>{const k=c.k,p=.5+.5*sin(t*1.3);P[PL]=1;P[BX]=0;P[BZ]=-.12*k;P[BY]=-(c.hip-.3*k)-.012*p;P[FL]=.11;P[FL+1]=.03;P[FL+2]=.02*k;P[FL+3]=.15;P[FL+4]=.35;P[FR]=.11;P[FR+1]=.03;P[FR+2]=.02*k;P[FR+3]=.15;P[FR+4]=.35;P[HX]=.3;P[SX]=.2+.05*p;P[CX]=.12;P[NX]=-.36+.05*p;P[NZ]=.05*sin(t*.7);for(const i of[0,1]){const s=i?-1:1;H(c,i,2,s*.17,.42*k,.32*k,.4,-s*.5,0);elbow(c,i,s*1.2,-.2,-.3)}};
 /* a can on a string, at one ear; the other hand explains */

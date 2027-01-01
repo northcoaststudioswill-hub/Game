@@ -94,7 +94,7 @@ export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V()
  const near=[];C.foesNear=()=>{near.length=0;const L=G.wild.list||[];for(const w of L)if(w&&w.pos&&w.hp>0&&w.state!=='calm'&&(w.pos.x-P.pos.x)**2+(w.pos.z-P.pos.z)**2<2500){if(!w.side)w.side='them';near.push(w)}for(const w of extra)if(w.hp>0&&!near.includes(w))near.push(w);return near};
  const extra=[];C.extra=extra;
  /* a tree, a rock, or something that lies over a patch. One blow a move, a STRONG one counts double */
- function hitNode(mv){const n=mv.node;if(n.alive===false)return;if(n.gate){if(G.sprouts.hitGate)G.sprouts.hitGate(n,{type:mv.m.t,stage:0,power:mv.strong?4:2,by:'buddy'});return}for(let i=0;i<(mv.strong?2:1)&&n.alive!==false&&G.flora.hitNode;i++)G.flora.hitNode(n,1.5,'buddy')}
+ function hitNode(mv){const n=mv.node;if(n.alive===false)return;if(n.gate){if(G.sprouts.hitGate)G.sprouts.hitGate(n,{type:mv.m.t,stage:0,power:mv.strong?4:2,by:'buddy'});return}/* as well as it does its job at home */const b=P.bonded||buddy.data;if(b)G.gather.blow(n,b.sp,{k:mv.strong?2:1,pos:C.body(buddy)})}
  /* ---- who is in the fight ---- */
  const foes=[];C.foes=foes;
  /* light slides off a buddy that is still on its feet and angry. Soften it first, and throw most when it is OPEN */
@@ -108,7 +108,7 @@ export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V()
  function over(won){if(!C.active)return;for(const w of[...foes])leave(w);C.active=B.active=false;C.main=B.foe=null;C.cancel(buddy);queue=null;C.slow=1;C.slowT=0;C.calmFor=0;buddy.buff={};if(!boss.on){G.emit('battleEnd',{won});try{G.audio.music(null)}catch(e){}}}C.over=over;
  const gd=w=>Math.hypot(w.pos.x-P.pos.x,w.pos.z-P.pos.z);
  function watchFoes(){const L=G.wild.list||[];for(const w of L)if(w&&w.pos&&w.state==='fight'&&w.hp>0&&!w.boss&&!foes.includes(w)&&gd(w)<RUN)join(w);
-  for(let i=foes.length-1;i>=0;i--){const w=foes[i];if(w.boss)continue;const gone=!L.includes(w)&&!extra.includes(w)||w.hp<=0||w.state==='calm';if(gone){C.won=true;leave(w)}else if(w.state!=='fight'){leave(w)}else if(gd(w)>RUN){w.state='roam';w.awareness=0;leave(w);C.won=false}}
+  for(let i=foes.length-1;i>=0;i--){const w=foes[i];if(w.boss)continue;const gone=!L.includes(w)&&!extra.includes(w)||w.hp<=0||w.state==='calm';if(gone){C.won=true;leave(w)}else if(w.state!=='fight'){leave(w)}else if(gd(w)>RUN){w.state='roam';w.awareness=0;leave(w);C.won=false}else if(w.gang&&Math.hypot(w.pos.x,w.pos.z+40)<46){/* the first group ran after him all the way home: not past the wall, the Lantern keeps them off */w.gang=0;w.state='flee';w.act='run';w.t=4;w.far=24;w.caught=0;leave(w);C.won=false}}
   if(C.active&&!foes.length&&!boss.on){over(!!C.won);C.won=false}}
  G.on('calmed',({wild})=>xpGive(wild,1));G.on('lostBuddy',({wild})=>xpGive(wild,.5));
  function xpGive(w,k){if(!w||w.xpDone||w.minion)return;w.xpDone=true;const n=(8+6*(w.lv||1))*k*(w.guardian?3:w.big?2:1)*TUNE.xp,lead=G.party.lead;for(const b of G.party.list)if(b.hp>0||b===lead)G.party.xp(b,Math.round(b===lead?n:n*.6))}C.xpGive=xpGive;

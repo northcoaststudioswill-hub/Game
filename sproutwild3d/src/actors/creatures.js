@@ -15,7 +15,7 @@ export function createCreatures(G){
  let lastT=-1;const clock=()=>{const t=G.time||0;if(t!==lastT){motes.U.uT.value=t;lastT=t}return motes.U.uT.value};
  function def(id){if(cache[id])return cache[id];const S=sculptor();(ART[id]||ART.CINDERCAP)(S);const D=S.finish();
   /* where a rider sits, and where the smoke comes out */
-  const long=D.opt.rig==='quad'||D.opt.rig==='flipper'||D.opt.rig==='beetle';const q=S.on([0,.5,long?-.08:0],[0,-1,0]),mb=long?'body':D.opt.rig==='serpent'?'neck':'head';const p=new THREE.Vector3(...(q?q.p:[0,.8,0])).multiplyScalar(D.k);D.mount={b:mb,p:p.sub(D.bones[D.bi[mb]].w)};D.lay=long?.13:.2;
+  const long=D.opt.rig==='quad'||D.opt.rig==='flipper'||D.opt.rig==='beetle';const q=S.on([0,.5,long?-.08:0],[0,-1,0]),mb=long?'body':D.opt.rig==='serpent'?'neck':'head';const p=new THREE.Vector3(...(q?q.p:[0,.8,0])).multiplyScalar(D.k);D.mount={b:mb,p:p.sub(D.bones[D.bi[mb]].w)};D.lay=D.opt.lay||(long?.13:.2);/* beaten: how high its side is, a thin one lies lower */
   return cache[id]=D}
  function make(id,o={}){
   const s=sp(id)||sp('CINDERCAP');id=s.id;const D=def(id),h=s.h*(o.scale||1),root=new THREE.Group(),mat=buddyMat({iris:D.opt.iris,lash:D.opt.lash,fang:D.opt.fang,mouthW:D.opt.mouthW,lamps:D.opt.lamps,cross:D.opt.cross,oneEye:D.opt.oneEye,kin:TYPES[s.t[0]].c,fold:(o.scale||1)>1.5?8.5:6}),U=mat.U,mesh=new THREE.SkinnedMesh(D.geo,mat),B=D.bones.map(b=>{const k=new THREE.Bone();k.name=b.n;return k});

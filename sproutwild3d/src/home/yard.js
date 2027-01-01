@@ -9,7 +9,9 @@ import {clamp} from '../core/kit.js';import {LIST,FAMS,MOREFAMS} from './yard-li
 export const MAX=120,DENSE=40;const num=(v,d)=>typeof v==='number'&&isFinite(v)?v:d;
 export function createYard(G,H){
  const W=G.world,d=()=>G.save.d,kinds=[],byN={},things=[],off=new Map(),later=[];let nid=1,odd=[],dirty=false,shed={},got={};
- const floor=t=>W.heightAt(t.x,t.z)+(t.def.flat?.006+(t.id%7)*.004:0);
+ /* a rug lies on the path and not in it */
+ const onPath=t=>{let h=0;for(const o of things)if(o!==t&&o.def.flat&&o.n!==84&&!o.site&&o.def.h>h&&hit(box(t.def,t.x,t.z,t.yaw),box(o.def,o.x,o.z,o.yaw)))h=o.def.h;return h};
+ const floor=t=>W.heightAt(t.x,t.z)+(t.def.flat?.006+(t.id%7)*.004+(t.n===84?onPath(t):0):0);
  const Y={key:'yard',kinds,things,stamp:0,max:MAX,fams:FAMS.map(f=>f.slice()),get shed(){return shed},get got(){return got},def:n=>byN[n]||null,floor};
  const D=createDraw(G,floor);Y.draw=D;const map=Y.map=createMap(G,Y);
  /* how many colours, and what they are called */

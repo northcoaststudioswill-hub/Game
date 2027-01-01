@@ -13,7 +13,7 @@
    Saved: d.tricks={v,own,cur,idea,bad,fights,n:{flash:3}}. Made here on newgame, or on loaded when it is not there: an old save simply starts without a move.
 
    For the four files: K.start(generator) runs over game time (`yield s` waits, `yield 0` waits a frame and gives back dt). Whatever cuts it short (a menu, a faint, a bond) calls return() on it, so clean up in `finally`. */
-import {THREE,part,merge,MAT,GLOWMAT,clamp,angDiff} from '../core/kit.js';import {rbox,cylr} from '../actors/chars-geo.js';import {H,elbow} from '../actors/chars-poses.js';import {NX,NZ,CX} from '../actors/chars-rig.js';import {pose} from './tricks-pose.js';
+import {THREE,part,merge,MAT,GLOWMAT,clamp,angDiff} from '../core/kit.js';import {rbox,cylr} from '../actors/chars-geo.js';import {H,elbow} from '../actors/chars-poses.js';import {NX,NZ,CX} from '../actors/chars-rig.js';import {pose} from './tricks-pose.js';import {grab,drop,look} from '../ui/phone-hold.js';
 import {createFlash} from './tricks-flash.js';import {createBike} from './tricks-bike.js';import {createLaser} from './tricks-laser.js';import {createHasbara} from './tricks-hasbara.js';import {createTricksUI} from '../ui/ui-tricks.js';
 /* near: 2, 4, 6 s sooner for a buddy that is close to him. floor: he never takes the last fifth of anybody. slow: how long a Guardian's next blow is held up (they run at a fifth of their speed meanwhile,
    the same as after a PERFECT dodge, so a warning on the ground never lies): 1.55 s of it is 1.2 s. bad, most: when he has the idea. low: hearts that count as badly */
@@ -21,7 +21,7 @@ export const TUNE={near:2,floor:.2,slow:1.55,bad:2,most:6,low:30,calm:3,out:5};
 const {sin,cos,PI}=Math;
 /* the carrot, and then the thing in his other pocket */
 pose('carrot',(P,c,t)=>{P[NX]+=.2;P[CX]+=.03;P[NZ]+=.05*sin(t*1.4);H(c,1,0,-.03,c.sy-.17*c.q,c.F+.2,-.2,.3,-.2);elbow(c,1,-.9,-1,-.2);c.down=.5});
-pose('peek',(P,c,t)=>{const tap=Math.max(0,sin(t*7));P[NX]+=.24;P[CX]+=.05;H(c,1,0,-.05,c.sy-.19*c.q,c.F+.24,.35,.5,-.35);H(c,0,0,.07,c.sy-.19*c.q+tap*.012,c.F+.23-tap*.012,.35,-.55,.4);elbow(c,1,-.9,-1,-.3);elbow(c,0,.9,-1,-.3);c.down=.75});
+pose('peek',look);
 export function createTricks(G){const P=G.player,B=G.battle,C=B.C,V=()=>new THREE.Vector3(),v=V(),rnd=(a,b)=>a+Math.random()*(b-a);
  const DEF=()=>({v:1,own:{},cur:null,idea:0,bad:0,fights:0,n:{}}),D=()=>G.save.d.tricks||(G.save.d.tricks=DEF()),snd=(n,o)=>{try{G.audio.play(n,Object.assign({pos:P.pos},o))}catch(e){}};
  const left={};let job=null,spent=false,went=0,low=false,fighting=false,quiet=0,goodT=0,opening=false,held=null,carrot=null,game=0;
@@ -29,7 +29,7 @@ export function createTricks(G){const P=G.player,B=G.battle,C=B.C,V=()=>new THRE
  let ph=null,glass=null;
  function phone(on,o={}){if(!ph){ph=new THREE.Mesh(merge([part(rbox(.105,.205,.02,{},.22,12,6),'#24222e'),part(rbox(.111,.045,.024,{p:[0,.055,0],r:[0,0,.32]},.12,8,4),'#d8cba4'),part(rbox(.034,.034,.012,{p:[.027,.07,-.012]},.3,8,4),'#14101e'),part(cylr(.011,.011,.014,8,{p:[.027,.07,-.014],r:[PI/2,0,0]}),'#ffe9a0')]),MAT);ph.castShadow=true;
    glass=new THREE.Mesh(part(new THREE.PlaneGeometry(.09,.18),'#e4f6ff'),GLOWMAT);glass.position.z=.0125;ph.add(glass)}
-  if(!on){if(ph.parent)ph.parent.remove(ph);return ph}/* null: only hand it over */if(!o)return ph;const{x=0,y=1.1,z=.5,rx=0,ry=PI,rz=0,s=1.55}=o;P.model.root.add(ph);ph.position.set(x,y,z);ph.rotation.set(rx,ry,rz,'YXZ');ph.scale.setScalar(s);return ph}
+  if(!on)return drop(ph);/* null: only hand it over */return o?grab(ph,P.model,o.side,o):ph}
  /* put something where his hand is right now. side 'L' or 'R'; x, y, z: from the middle of the palm, as he faces */
  const bones={};function grip(o,side,x=0,y=0,z=0){const r=P.model.root,n='hand'+side,b=bones[n]&&bones[n].m===P.model?bones[n].b:(bones[n]={m:P.model,b:P.model.mesh.skeleton.bones.find(q=>q.name===n)}).b;r.updateWorldMatrix(true,true);v.set(0,-.085,.02).applyMatrix4(b.matrixWorld);r.worldToLocal(v);o.position.set(v.x+x,v.y+y,v.z+z)}
  /* where the phone is, in the world */
@@ -71,7 +71,7 @@ export function createTricks(G){const P=G.player,B=G.battle,C=B.C,V=()=>new THRE
   pick(id){if(!by[id]||!D().own[id])return false;D().cur=id;return true},
   learn(id,{quiet:q}={}){const m=by[id],d=D();if(!m||d.own[id])return false;d.own[id]=1;d.cur=id;if(d.idea<2)d.idea=2;left[id]=0;G.emit('trickLearned',{id});if(!q)T.ui.note(m);return true},
   /* he opens the phone up. Everything else at the desk is the desk's */
-  async fix(id){if(opening||D().own[id]||!by[id])return false;opening=true;const m=P.model,g0=game;try{phone(1,{y:1.03,z:.45,rx:-.75,x:-.01,s:1.15});m.play('peek');const wait=s=>new Promise(r=>{const t=G.time+s;held={t,r}});await wait(.8);snd('tick',{vol:.7});await wait(.55);for(let i=0;i<2;i++){lens(v);C.fx('burst','spark',v.clone(),{color:'#ffe9a0',n:7,size:.6});snd('zap',{vol:.35,rate:1.5});await wait(.35)}snd('craft',{vol:.7});await wait(.45)}finally{held=null;phone(0);m.play(null);opening=false}return g0===game&&T.learn(id)},
+  async fix(id){if(opening||D().own[id]||!by[id])return false;opening=true;const m=P.model,g0=game;try{phone(1,{s:1.15});m.play('peek');const wait=s=>new Promise(r=>{const t=G.time+s;held={t,r}});await wait(.8);snd('tick',{vol:.7});await wait(.55);for(let i=0;i<2;i++){lens(v);C.fx('burst','spark',v.clone(),{color:'#ffe9a0',n:7,size:.6});snd('zap',{vol:.35,rate:1.5});await wait(.35)}snd('craft',{vol:.7});await wait(.45)}finally{held=null;phone(0);m.play(null);opening=false}return g0===game&&T.learn(id)},
   stop:()=>K.stop(),force(k){if(k==='idea'){D().bad=9;quiet=99}else if(k==='ready'){for(const i in left)left[i]=0;spent=false}},update};
  /* ---- the idea. Two fights that went badly, or six, once he can be a buddy at will: then three quiet seconds, and there he stands ---- */
  const patched=()=>G.bond?!!G.bond.on:!!G.save.d.flags.bonded,due=()=>{const d=D();return d.idea===0&&!d.own.flash&&patched()&&(d.bad>=TUNE.bad||d.fights>=TUNE.most)};
@@ -81,7 +81,7 @@ export function createTricks(G){const P=G.player,B=G.battle,C=B.C,V=()=>new THRE
  const say=(t,s)=>{try{return G.voice&&G.voice.over('WILL',t,{t:s,now:1,far:99})}catch(e){return false}};
  function*moment(){const m=P.model,c=thing();try{m.root.add(c);c.position.set(-.03,1.12,.42);c.rotation.set(.5,0,.35);c.scale.setScalar(1.25);m.play('carrot');snd('pick',{vol:.4});/* he turns to you, if he is standing about anyway */const turn=dt=>{if(Math.hypot(P.vel.x,P.vel.z)<.3)K.face(P.yaw+angDiff(P.yaw,P.camYaw+.4)*(1-Math.exp(-7*dt)))},hold=function*(t){while(t>0){const dt=yield 0;t-=dt;turn(dt);if(c.parent)grip(c,'R',.005,.07,.02)}};yield*hold(.7);
    /* LORE, his own thought */say("I'm standing here holding a carrot.",2.8);yield*hold(3);D().idea=1;G.emit('trickIdea',{});m.root.remove(c);snd('munch');yield*hold(.35);
-   phone(1,{y:1.03,z:.45,rx:-.75,x:-.01,s:1.15});m.play('peek');snd('tick',{vol:.5});yield*hold(.5);/* ours */say('The phone has a flash. The carrot does not.',2.8);yield*hold(2.9)}finally{m.root.remove(c);phone(0);if(m.playing==='carrot'||m.playing==='peek')m.play(null)}}
+   phone(1,{s:1.15});m.play('peek');snd('tick',{vol:.5});yield*hold(.5);/* ours */say('The phone has a flash. The carrot does not.',2.8);yield*hold(2.9)}finally{m.root.remove(c);phone(0);if(m.playing==='carrot'||m.playing==='peek')m.play(null)}}
  function mind(dt){const d=D();if(d.idea===1){/* told once where to go. A fight in between only makes it later */if(able()&&!inFight()&&idle()&&!G.ui.bannerOn&&!(G.voice&&G.voice.busy)&&(quiet+=dt)>.4){d.idea=2;T.ui.tell()}return}
   if(!due()||!able()||inFight()||C.calmFor<TUNE.calm||!idle()||G.ui.bannerOn||G.visits&&G.visits.now||G.voice&&G.voice.busy||P.aim&&P.aim.active){quiet=0;return}if((quiet+=dt)<TUNE.calm&&quiet<90)return;quiet=0;K.start(moment())}
  /* the stand-in for the desk, while there are no scraps in this tree: the box in the cottage */
@@ -93,7 +93,9 @@ export function createTricks(G){const P=G.player,B=G.battle,C=B.C,V=()=>new THRE
   for(const k in left)if(left[k]>0)left[k]=Math.max(0,left[k]-dt);
   const m=cur(),I=G.input,f=inFight();
   if(job){if(P.dead||P.bonded||P.swimming||P.dodging)K.stop();else step(dt)}
-  if(m&&!P.bonded&&!P.frozen&&I.pressed('act')){if(f){if(!bomb()){I.eat('act');T.use()}}else if(!G.interact.now&&!opening&&T.ready>=1&&able()&&idle()&&!(P.aim&&P.aim.active)){if(T.use())I.eat('act')}}
+  /* a button of its own on pad and keys: USE belongs to people, doors and trees. On glass it stays the USE button, which shows its face */
+  if(m&&!P.bonded&&!P.frozen&&I.pressed('trick')){I.eat('trick');if(f||!opening&&able()&&idle())T.use()}
+  else if(I.device==='touch')if(m&&!P.bonded&&!P.frozen&&I.pressed('act')){if(f){if(!bomb()){I.eat('act');T.use()}}else if(!G.interact.now&&!opening&&T.ready>=1&&able()&&idle()&&!(P.aim&&P.aim.active)){if(T.use())I.eat('act')}}
   for(const q of all)q.tick&&q.tick(dt,true);
   if((goodT-=dt)<=0){goodT=.2;T.good=!!(m&&f&&T.ready>=1&&able()&&m.good&&m.good())}
   mind(dt);T.ui.update(dt)}

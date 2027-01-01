@@ -17,7 +17,7 @@ const rust=(c,x,y,k=.62)=>mix(c,'#a8663e',(noise(x*.7+3,y*.16+x)-k)*2.4),CREAM='
 export const LEAVES=[[1,0,.62],[1,PI-.62,PI],[-1,0,PI/2-.3],[-1,PI-.5,PI]];
 export function outer(){const L=[],nx=14,nt=16;L.push(sheet((u,v)=>at(-HX+u*2*HX,v*PI),nx,nt,(i,j,q)=>{const top=j>6&&j<9;return top&&i%2?'#bfe3ea':rust(i%2?CREAM:TEAL,q[0][0]+i,q[0][1]).getHex()},false));
  for(const[w,a,b]of LEAVES)L.push(sheet((u,v)=>peel(v*PI/2*.995,a+(b-a)*u,w),max(2,Math.round((b-a)*3.4)),8,(i,j,q)=>rust(i%2?YEL:YED,q[0][2],q[0][1],.66).getHex(),w<0));
- /* the lip where the hall ends */for(const w of[-1,1])for(let i=0;i<16;i++){const p=at(w*HX,(i+.5)/16*PI),q0=at(w*HX,i/16*PI),q1=at(w*HX,(i+1)/16*PI),l=hypot(q1[1]-q0[1],q1[2]-q0[2]);L.push(part(box(.7,.5,l*1.04),i%2?'#e2673c':'#fff4dc',{p:[p[0],(q0[1]+q1[1])/2,(q0[2]+q1[2])/2],r:[Math.atan2(-(q1[1]-q0[1]),q1[2]-q0[2]),0,0]}))}
+ /* the lip where the hall ends */for(const w of[-1,1])for(let i=0;i<16;i++){const p=at(w*HX,(i+.5)/16*PI),q0=at(w*HX,i/16*PI),q1=at(w*HX,(i+1)/16*PI),l=hypot(q1[1]-q0[1],q1[2]-q0[2]);L.push(part(box(i%2?.7:.64,i%2?.5:.46,l*1.04),i%2?'#e2673c':'#fff4dc',{p:[p[0],(q0[1]+q1[1])/2,(q0[2]+q1[2])/2],r:[Math.atan2(-(q1[1]-q0[1]),q1[2]-q0[2]),0,0]}))}
  /* a gutter pipe down the south side. It is running, whatever the sky says */L.push(part(cyl(.22,.22,3.2,7),'#8e98a4',{p:[-6,2.2,-HW-.35]}),part(cyl(.24,.24,.9,7),'#8e98a4',{p:[-6,.7,-HW-.6],r:[.9,0,0]}));
  return merge(L)}
 export function inside(low){const L=[],add=(g,c,o)=>L.push(part(g,c,o));
@@ -33,7 +33,7 @@ export function inside(low){const L=[],add=(g,c,o)=>L.push(part(g,c,o));
  /* gratings: a dark hole with bars over it, and a lip painted for people who do not look */
  for(const[x,z]of GRATES){add(box(3.5,.02,3.5),'#17131c',{p:[x,.02,z]});for(let i=0;i<7;i++)add(box(.1,.07,3.4),'#6c7480',{p:[x-1.5+i*.5,.045,z]});add(box(3.4,.05,.09),'#565e6a',{p:[x,.04,z]});for(const s of[-1,1])for(let i=0;i<6;i++){add(box(.62,.06,.22),i%2?'#2b2430':'#ffd23c',{p:[x-1.55+i*.62,.04,z+s*1.82]});add(box(.22,.06,.62),i%2?'#ffd23c':'#2b2430',{p:[x+s*1.82,.04,z-1.55+i*.62]})}}
  /* the rafters. One can walk on them, and out at the end */
- for(let k=0;k<5;k++){const x=-15+k*7.5,w=wideAt(CAT,x)-.5;add(box(.62,.34,w*2),'#8a5a34',{p:[x,CAT-.17,0]});for(const s of[-1,1])add(box(.22,.22,hypot(3,3.6)),'#a8713f',{p:[x,CAT+1.3,s*(w-3.2)],r:[s*-.86,0,0]})}
+ for(let k=0;k<5;k++){const x=-15+k*7.5,w=wideAt(CAT,x)-.5;add(box(.62,.32,w*2+.4),'#8a5a34',{p:[x,CAT-.2,0]});for(const s of[-1,1])add(box(.22,.22,3.8),'#a8713f',{p:[x,CAT+1.12,s*(w-3.3)],r:[s*-.86,0,0]})}
  for(let i=0;i<20;i++){const x=-19.5+i*2.05;add(box(1.98,.16,3.1),i%3?'#c08a52':'#d49c60',{p:[x,CAT-.08+(i*7%3)*.012,0],r:[0,(i%4-1.5)*.012,0]})}
  for(let i=0;i<4;i++)add(box(1.2,.14,2.8-.08*i),i%2?'#fff4dc':'#e2503c',{p:[HX+.4+i*1.2,CAT-.07,0]});for(const s of[-1,1])add(box(5.4,.2,.22),'#8a5a34',{p:[HX+1.6,CAT-.24,s*.8]});
  for(const s of[-1,1])for(let i=0;i<11;i++)add(box(.09,.95,.09),'#7a5233',{p:[-19.6+i*3.85,CAT+.45,s*1.62]});for(const s of[-1,1])add(box(39,.09,.09),'#e8d9b0',{p:[-.4,CAT+.9,s*1.62]});
