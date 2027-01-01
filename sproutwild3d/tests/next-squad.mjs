@@ -7,7 +7,7 @@ const GROWN=`G.ui.auto=true;G.wild.off=true;const D=G.save.d;D.party.length||G.p
 const T3=`const T3=()=>{let b=[0,0];for(let i=0;i<4;i++){G.draw();if(G.sky.tris>b[0])b=[G.sky.tris,G.sky.calls]}return b};`;
 if(!part||part==='out'){const L=await open('next-squad-out-'+process.pid,{w:320,h:200}),ev=L.ev;try{await ev(GROWN);await L.step(30);
  /* every sprout there is: with you, in the soil, on the road, or named in a sentence that was said or is still owed */
- await ev(`window.TOLD=0;window.CUT=0;G.voice={update(){},busy:false,play:async L=>{if(CUT-->0)return'cut';if(L[0][1]==='One stayed out there to carry the light on.')TOLD++;return'done'}};window.ALL=()=>G.sprouts.count()+G.sprouts.soil.length+G.sprouts.out.reduce((a,e)=>a+e.n+(e.stay?1:0),0)+TOLD;window.calmT=0;0`);
+ await ev(`window.TOLD=0;window.CUT=0;G.voice={update(){},busy:false,over(){return false},stop(){},play:async L=>{if(CUT-->0)return'cut';if(L[0][1]==='One stayed out there to carry the light on.')TOLD++;return'done'}};window.ALL=()=>G.sprouts.count()+G.sprouts.soil.length+G.sprouts.out.reduce((a,e)=>a+e.n+(e.stay?1:0),0)+TOLD;window.calmT=0;0`);
  const fill=(a)=>ev(`G.sprouts.clear();const p=G.player.pos;for(const t of ${JSON.stringify(a)})G.sprouts.add(t,p,2);0`);
  await ev('G.player.teleport(0,-6,0);0');
  await ev("G.save.d.quest='home';G.save.d.builds=G.save.d.builds.filter(b=>b.k==='pen');0");await fill([0,0,0,0,0,0]);ok('closed until there is a home',!!await ev('G.sprouts.send(0)')&&!await ev('G.sprouts._.expeditions.open()'));await ev(GROWN);
